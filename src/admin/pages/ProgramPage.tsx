@@ -22,7 +22,7 @@ export function ProgramPage() {
 
   useEffect(() => {
     let cancelled = false;
-    void run(() => getLineup(), "Couldn't load the program.").then((lineup) => { if (!cancelled && lineup) setSlots(lineup); });
+    void run(() => getLineup(true), "Couldn't load the program.").then((lineup) => { if (!cancelled && lineup) setSlots(lineup); });
     // Fans per set only exist once there are recaps (A4); without them the column stays empty
     getConcertStats().then(
       (stats) => { if (!cancelled) setFans(new Map(stats.map((s) => [s.slot.id, s.fans]))); },
