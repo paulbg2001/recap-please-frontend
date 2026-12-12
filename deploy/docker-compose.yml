@@ -33,6 +33,9 @@ services:
       SERVER_ADDRESS: 0.0.0.0
       ADMIN_TOKEN: "${ADMIN_TOKEN:?ADMIN_TOKEN lipseste din .env}"
       WEB_ORIGIN: "https://${RECAP_HOST}"
+      # A6: og:image and the redirect of the share page are built from these
+      BACKEND_URL: "https://${RECAP_HOST}"
+      WEB_URL: "https://${RECAP_HOST}"
       # 4 GB RAM pe server, impartiti cu jurnalul, scoala23 si vault-ul
       JAVA_TOOL_OPTIONS: "-Xmx512m -XX:+UseSerialGC"
       TZ: Europe/Bucharest
