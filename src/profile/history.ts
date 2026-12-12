@@ -48,8 +48,8 @@ export function hasRecap(profile: string, recapId: string): boolean {
   return loadHistory(profile).some((r) => r.recapId === recapId);
 }
 
-/** Once per recap, however often it is opened. Only for the fan's own recaps: never the demo or a friend's. */
+/** Once per recap, as it is now: an answer can still change it. Only for the fan's own: never the demo or a friend's. */
 export function recordRecap(profile: string, recap: Recap): void {
-  if (hasRecap(profile, recap.id)) return;
-  write(storageKey(profile), JSON.stringify([...loadHistory(profile), snapshot(recap)]));
+  const others = loadHistory(profile).filter((r) => r.recapId !== recap.id);
+  write(storageKey(profile), JSON.stringify([...others, snapshot(recap)]));
 }

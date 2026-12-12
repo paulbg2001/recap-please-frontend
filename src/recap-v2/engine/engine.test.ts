@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { LookAround, wrap } from './LookAround';
-import { isReading, isWordShown, overlayOpacity, sceneAt, trackAt, worldsAt } from './scroll';
+import { isReading, isWordShown, overlayOpacity, sceneAt, stepCalm, storySpeed, trackAt, worldsAt } from './scroll';
 
 const layout = { heroH: 800, chapterH: 1600, tracks: 3 };
 
@@ -24,6 +24,20 @@ describe('scroll math', () => {
   it('fades the overlay in and out, and reveals words in order', () => {
     expect([0, .025, .3, .64, .68, .9].map((l) => Math.round(overlayOpacity(l) * 100) / 100)).toEqual([0, .5, 1, .5, 0, 0]);
     expect([0, 1, 2, 3].filter((j) => isWordShown(.15, j, 4))).toEqual([0, 1]);
+  });
+
+  it('calms the background while reading, and wakes it with the scroll', () => {
+    const run = (from: { still: number; calm: number }, seconds: number, velocity: number, reading = true) => {
+      let state = from;
+      for (let t = 0; t < seconds; t += .01) state = stepCalm(state, .01, velocity, reading);
+      return state;
+    };
+    const start = { still: 0, calm: 0 };
+    expect(run(start, .45, 0).calm).toBe(0);
+    const calm = run(start, 2.5, 0);
+    expect(storySpeed(calm.calm)).toBeLessThan(.25);
+    expect(run(calm, 2, 1).calm).toBeLessThan(.07);
+    expect(run(start, 3, 0, false).calm).toBe(0);   // not on the way between tracks
   });
 
   it('gives the shader two neighbouring worlds', () => {

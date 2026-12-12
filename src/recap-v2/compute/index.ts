@@ -57,6 +57,7 @@ export function computeRecap(input: RecapInput): RecapData {
     nightRewind: nightRewind(placed, lineup, stages, plan, firstDay),
     rememberThis: rememberThis(placed, recap.festival.nights, input.favourites),
     festivalId: festivalId(raw, aggregates.percentiles),
+    rawStats: raw,
     outroNumbers: {
       days: new Set(placed.map((p) => p.night)).size,
       sets: new Set(placed.flatMap((p) => (p.set ? [p.set.id] : []))).size,

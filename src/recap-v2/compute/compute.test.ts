@@ -169,7 +169,7 @@ describe('festival ID (rules 13–15)', () => {
 
   it('has no rank without percentiles for every stat, and no ID from a single stat', () => {
     expect(festivalId({ lateNight: .5, headliners: .25 })).toMatchObject({ rank: undefined, stats: [{ text: '50%' }, { text: '25%' }] });
-    expect(festivalId({ lateNight: .5, headliners: .25 }, { lateNight: 90 })?.rank).toBeUndefined();
+    expect(festivalId({ lateNight: .5, headliners: .25 }, { lateNight: 90 })).toMatchObject({ rank: undefined, stats: [{ text: '50%' }, { text: '25%' }] });
     expect(festivalId({ lateNight: .5, headliners: 0 })).toBeUndefined();
   });
 

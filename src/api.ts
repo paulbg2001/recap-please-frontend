@@ -111,6 +111,16 @@ export function createRecap(recap: CreateRecapRequest): Promise<Recap> {
   return getJson('/api/recaps', { method: 'POST', json: recap });
 }
 
+/** The fan placed another photo inside the story: the same recap, computed again. Takes the same body as a new one. */
+export function updateRecap(id: string, recap: CreateRecapRequest): Promise<Recap> {
+  return getJson(`/api/recaps/${encodeURIComponent(id)}`, { method: 'PUT', json: recap });
+}
+
+/** The fan's festival ID stats → where each stands among all fans, 0–100; null under 10 fans or without shareStats. */
+export function rankStats<K extends string>(recapId: string, stats: Partial<Record<K, number>>): Promise<Partial<Record<K, number | null>>> {
+  return getJson(`/api/recaps/${encodeURIComponent(recapId)}/stats`, { method: 'PUT', json: stats });
+}
+
 export function getRecap(id: string): Promise<Recap> {
   return getJson(`/api/recaps/${encodeURIComponent(id)}`);
 }

@@ -1,6 +1,6 @@
 // What App shows for the scroll story: gets the festival program, computes the recap and keeps the fan's answers.
 import { useEffect, useMemo, useState } from 'react';
-import { getLineup, getMyVote, getStages, sendEvent, sendVote } from '../api';
+import { getLineup, getMyVote, getStages, rankStats, sendEvent, sendVote } from '../api';
 import { Prep } from '../story/screens/Prep';
 import type { PhotoPoint, Recap, Shot, Slot, Stage } from '../types';
 import { AppFrame } from '../ui/AppFrame';
@@ -8,6 +8,7 @@ import { computeRecap } from './compute';
 import { DEMO_INPUT, DEMO_SHOTS } from './data/demo';
 import { toItems, toThumbs, turnUpright } from './prepare';
 import { RecapStory, type StoryPlace } from './RecapStory';
+import type { Aggregates, StatKey } from './types';
 
 type Props = {
   recap: Recap;
@@ -22,6 +23,9 @@ type Props = {
   /** The clip left for the story to ask about. */
   question: string | null;
   scannedNights: number[] | null;
+  shareStats: boolean;
+  /** An answer from inside the story, to save with the recap. */
+  onAnswer: (clipId: string, slotId: number) => void;
   place?: StoryPlace;
   avatarUrl: string | null;
   onProfile: (place: StoryPlace) => void;
@@ -41,10 +45,11 @@ async function loadProgram(): Promise<Program | null> {
   }
 }
 
-export function RecapScreen({ recap, demo, own, points, shots: readShots, files: picked, choices, question, scannedNights, place, avatarUrl, onProfile, onAgain }: Props) {
+export function RecapScreen({ recap, demo, own, points, shots: readShots, files: picked, choices, question, scannedNights, shareStats, onAnswer, place, avatarUrl, onProfile, onAgain }: Props) {
   const [program, setProgram] = useState<Program | null | 'loading'>(demo ? null : 'loading');
   const [answers, setAnswers] = useState<Record<string, number>>(place?.answers ?? {});
   const [upright, setUpright] = useState<ReadonlyMap<string, string>>(new Map());
+  const [percentiles, setPercentiles] = useState<Aggregates['percentiles']>(undefined);
   const shots = demo ? DEMO_SHOTS : readShots;
 
   useEffect(() => {
@@ -74,12 +79,26 @@ export function RecapScreen({ recap, demo, own, points, shots: readShots, files:
       lineup: program?.lineup ?? recap.concerts.map((c) => c.slot),
       choices: { ...choices, ...answers },
       scannedNights,
+      aggregates: { percentiles },
     });
     // Clips the fan has already skipped are not asked about again
     return computed.unplacedClip?.id === question ? computed : { ...computed, unplacedClip: undefined };
     // The larger copies change readShots, never what is computed from it
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [program, demo, recap, points, choices, answers, question, scannedNights]);
+  }, [program, demo, recap, points, choices, answers, question, scannedNights, percentiles]);
+
+  // The rank comes while the story plays: without it, the ID shows the plain numbers
+  const ranked = own && !demo && shareStats && data?.festivalId ? JSON.stringify(data.rawStats) : null;
+  useEffect(() => {
+    if (!ranked) return;
+    let cancelled = false;
+    rankStats<StatKey>(recap.id, JSON.parse(ranked) as Partial<Record<StatKey, number>>).then((answer) => {
+      if (cancelled) return;
+      const known = Object.entries(answer).filter((entry): entry is [StatKey, number] => typeof entry[1] === 'number');
+      setPercentiles(Object.fromEntries(known));
+    }, () => { /* no rank this time */ });
+    return () => { cancelled = true; };
+  }, [ranked, recap.id]);
 
   const thumbs = useMemo(() => (data ? toThumbs(shots, upright, data.clipLabels) : []), [shots, upright, data]);
   const files = useMemo(() => new Map(picked.map((file, i) => [`p${i}`, file])), [picked]);
@@ -99,7 +118,10 @@ export function RecapScreen({ recap, demo, own, points, shots: readShots, files:
       shared={!demo && !own}
       place={place}
       avatarUrl={avatarUrl}
-      onAnswer={(clipId, slotId) => setAnswers((all) => ({ ...all, [clipId]: slotId }))}
+      onAnswer={(clipId, slotId) => {
+        setAnswers((all) => ({ ...all, [clipId]: slotId }));
+        if (own && !demo) onAnswer(clipId, slotId);
+      }}
       onVote={(artist) => (demo ? Promise.resolve() : sendVote(artist))}
       savedVote={program?.vote ?? null}
       onShared={() => { if (own && !demo) void sendEvent(recap.id, 'SHARE'); }}

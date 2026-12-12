@@ -95,7 +95,7 @@ export function RecapStory({ recapId, data, thumbs, files, artists, demo = false
 
   const byId = useMemo(() => new Map(thumbs.map((t) => [t.id, t])), [thumbs]);
   const story: Story = {
-    data, demo, shared, files, look, reduced, keepers, setKeepers, question, song, setSong, remembered, setRemembered, nickname, reroll,
+    recapId, data, demo, shared, files, look, reduced, keepers, setKeepers, question, song, setSong, remembered, setRemembered, nickname, reroll,
     thumb: (id) => (id === undefined ? undefined : byId.get(id)),
     answer: onAnswer,
     vote: myVote ?? savedVote,

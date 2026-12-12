@@ -445,6 +445,8 @@
   .v-swb { position:relative;z-index:20 }
   &.v-inout .v-demo { opacity:0 }
   .v-c2 .v-foot { width:100% }
+  .v-hide { display:flex;justify-content:center;gap:16px }
+  .v-hide button { min-height:44px;padding:0 8px;border:0;background:none;color:var(--dim);font-size:13px;text-decoration:underline;text-underline-offset:3px }
   .v-c4 .v-stamp { top:54% }
   .v-c5 dl { gap:6px }
   .v-c5 dt { line-height:1.3 }

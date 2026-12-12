@@ -46,6 +46,8 @@ export type RecapData = {
   rememberThis?: { clipId?: string; t: string; night: number; stage: string; artist: string; minutes: number; items: number; score: number };
   twin?: Twin;
   festivalId?: { stats: Stat[]; nicknames: Nickname[]; rank?: Rank };
+  /** What festivalId is made of: shares as 0–1, distance in km. Goes to the backend for the percentiles. */
+  rawStats?: Partial<Record<StatKey, number>>;
   voteOptions: VoteOption[];
   topArtists: { name: string; stage: string; night: number }[];
   outroNumbers: { days: number; sets: number; clips: number; latestOut: string; outRaved?: number };

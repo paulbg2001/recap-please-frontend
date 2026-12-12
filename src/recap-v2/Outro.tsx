@@ -9,6 +9,7 @@ import { cardText, playlist, shortHours, storyText } from './components/text';
 import { drawCard, numberRows, type CardKind } from './export/shareCard';
 import { isOn } from './flags';
 import { useStory } from './story';
+import { read, write } from '../profile/localStore';
 
 /** Gates open at Beach, Please! 2027: 7 July, 16:00 in Costinești. */
 const NEXT_FESTIVAL = Date.parse('2027-07-07T16:00:00+03:00');
@@ -112,9 +113,22 @@ function useCards(): Card[] {
   return cards.filter((c): c is Card => !!c && typeof c === 'object');
 }
 
+/** Cards the fan doesn't want in their deck, remembered on this device for this recap. */
+function useHidden(recapId: string): [string[], (kinds: string[]) => void] {
+  const key = `recap:hidden:${recapId}`;
+  const [hidden, setHidden] = useState(() => (read(key) ?? '').split(',').filter(Boolean));
+  return [hidden, (kinds) => {
+    setHidden(kinds);
+    write(key, kinds.join());
+  }];
+}
+
 function Deck({ onShared }: { onShared: () => void }) {
-  const { data, keepers, thumb, nickname, song } = useStory();
-  const cards = useCards();
+  const { recapId, data, keepers, thumb, nickname, song } = useStory();
+  const [hidden, setHidden] = useHidden(recapId);
+  const all = useCards();
+  const left = all.filter((c) => !hidden.includes(c.kind));
+  const cards = left.length ? left : all.slice(0, 1);
   const rail = useRef<HTMLDivElement>(null);
   const [current, setCurrent] = useState(0);
   const [near, setNear] = useState(false);
@@ -204,6 +218,10 @@ function Deck({ onShared }: { onShared: () => void }) {
       <div className="v-acts">
         <button type="button" className="v-pill v-main" aria-live="polite" onClick={() => void share()}>{status?.key === key ? status.text : 'Share this card'}</button>
         <CopyButton text={storyText(data, { song, nickname: name })} label="Copy my story" done="Copied ✓" />
+      </div>
+      <div className="v-hide">
+        {cards.length > 1 && <button type="button" onClick={() => setHidden([...hidden, card.kind])}>Hide this card</button>}
+        {cards.length < all.length && <button type="button" onClick={() => setHidden([])}>Show hidden cards ({all.length - cards.length})</button>}
       </div>
     </div>
   );

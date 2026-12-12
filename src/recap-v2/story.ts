@@ -7,6 +7,7 @@ import type { RecapData } from './types';
 export type Thumb = { id: string; src: string | null; label: string; video: boolean; seconds: number | null };
 
 export type Story = {
+  recapId: string;
   data: RecapData;
   demo: boolean;
   /** Someone else's recap, opened from a link. */

@@ -11,7 +11,7 @@
 //   ?check: after loading, the C1 check screen (what was read + timings) instead of the story
 //   /admin, /admin/map, /admin/program… (M2): the organizer dashboard; an organizer who logs in on the first page lands there too
 import { useEffect, useRef, useState } from 'react';
-import { ApiError, createRecap, getLineup, getPersonaStats, getRecap, isMyRecap, match, sendEvent } from './api';
+import { ApiError, createRecap, getLineup, getPersonaStats, getRecap, isMyRecap, match, sendEvent, updateRecap } from './api';
 import { Login } from './account/Login';
 import { AdminApp } from './admin/AdminApp';
 import { isAdminPath } from './admin/routes';
@@ -121,6 +121,7 @@ function FanApp() {
   const run = useRef(0);
   // How common each persona is; null until it arrives, or when it can't
   const personaStats = useRef<PersonaStats | null>(null);
+  const saving = useRef<Promise<void>>(Promise.resolve());
   // The recap on screen is the fan's: not the demo, not a friend's
   const ownRecap = useRef(false);
 
@@ -303,6 +304,20 @@ function FanApp() {
     if (await buildRecap(points, answers, current)) startStory();
   };
 
+  /** An answer from inside the scroll story. One save after another, so that the last answer is the one that stays. */
+  const onStoryAnswer = (clipId: string, slotId: number) => {
+    if (!recap) return;
+    const current = run.current;
+    const answers = { ...choices, [clipId]: slotId };
+    setChoices(answers);
+    saving.current = saving.current
+      .then(() => updateRecap(recap.id, { photos: points, choices: answers, shareStats }))
+      .then((saved) => {
+        recordRecap(profile, saved);
+        if (run.current === current) setRecap(saved);
+      }, () => { /* the story on this phone has the answer anyway */ });
+  };
+
   const onErrorAction = () => {
     if (screen.name === 'error' && screen.kind === 'SESSION') return leave();
     // A lost signal keeps the photos already read: try again with them
@@ -349,6 +364,8 @@ function FanApp() {
         choices={choices}
         question={storyQuestion}
         scannedNights={account?.nights ?? null}
+        shareStats={shareStats}
+        onAnswer={onStoryAnswer}
         place={screen.place}
         avatarUrl={avatar.url}
         onProfile={(place) => openProfile({ ...screen, place })}

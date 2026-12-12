@@ -4,7 +4,7 @@ import { buzz } from '../../ui/buzz';
 import { Background } from './Background';
 import { Beat, BPM } from './Beat';
 import type { LookAround } from './LookAround';
-import { clamp01, isBodyShown, isReading, isWidgetShown, isWordShown, OVERLAY_END, overlayOpacity, sceneAt, trackAt, trackTop, worldsAt, type Layout } from './scroll';
+import { clamp01, isBodyShown, isReading, isWidgetShown, isWordShown, OVERLAY_END, overlayOpacity, sceneAt, stepCalm, storySpeed, trackAt, trackTop, worldsAt, type Calm, type Layout } from './scroll';
 
 /** The 360° main stage: the only world that follows the beat. */
 const PANO_WORLD = 13;
@@ -195,8 +195,7 @@ export class StoryEngine {
     let scene = this.target;
     let velocity = 0;
     let storyTime = 0;
-    let calm = reduced ? 1 : 0;
-    let still = 0;
+    let rest: Calm = { still: 0, calm: reduced ? 1 : 0 };
     let halfBeat = 0;
     const mouse: [number, number] = [0, 0];
 
@@ -219,11 +218,8 @@ export class StoryEngine {
       }
       this.kick *= .02 ** dt;
 
-      if (!reduced) {
-        still = Math.abs(velocity) < .3 ? still + dt : 0;
-        calm += ((isReading(y, this.layout()) && still > .5 ? 1 : 0) - calm) * (1 - .25 ** dt);
-      }
-      storyTime += dt * (1 - .85 * calm);
+      if (!reduced) rest = stepCalm(rest, dt, velocity, isReading(y, this.layout()));
+      storyTime += dt * storySpeed(rest.calm);
       look.step(dt, time, !reduced);
       mouse.forEach((m, i) => { mouse[i] = m + (this.pointer[i] - m) * .05; });
 

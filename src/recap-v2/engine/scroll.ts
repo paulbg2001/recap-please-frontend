@@ -36,6 +36,20 @@ export const isReading = (y: number, layout: Layout) => {
   return index >= 0 && index < layout.tracks && local < READING;
 };
 
+/** still: seconds without scrolling. calm: 0–1, how much the background has slowed down. */
+export type Calm = { still: number; calm: number };
+const STILL_SPEED = .3;
+const STILL_AFTER_S = .5;
+
+/** The background slows down while the fan reads, over about a second, and comes back with the scroll. */
+export function stepCalm({ still, calm }: Calm, dt: number, velocity: number, reading: boolean): Calm {
+  const next = Math.abs(velocity) < STILL_SPEED ? still + dt : 0;
+  return { still: next, calm: calm + ((reading && next > STILL_AFTER_S ? 1 : 0) - calm) * (1 - .25 ** dt) };
+}
+
+/** Story time goes at full speed, or at 15% when calm. */
+export const storySpeed = (calm: number) => 1 - .85 * calm;
+
 /** The shader's two worlds and how far between them. */
 export function worldsAt(scene: number, worlds: number[]): { from: number; to: number; mix: number } {
   const i = Math.min(Math.floor(scene), worlds.length - 1);
