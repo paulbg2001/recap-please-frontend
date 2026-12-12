@@ -1,13 +1,15 @@
-// The only place that calls fetch. Owned by C (task C3 implements every function).
+// The only place that calls fetch. Owned by C (task C3).
 // Routes and bodies: the API table in tasks/00-reguli-comune.md.
-import { mockRecap } from './mockRecap';
 import type {
   ConcertStat, CreateRecapRequest, Heatmap, MatchResult, PhotoPoint, Reach, Recap, RecapEventType, Slot, Stage,
 } from './types';
 
 export const API_URL = import.meta.env.VITE_API_URL ?? 'http://127.0.0.1:8080';
 
-/** code: the backend's `{ error }` (e.g. "NO_CONCERTS"), or "NETWORK" when the request never got an answer. */
+/** A phone on festival Wi-Fi can be slow, but a fan won't wait longer than this. */
+const TIMEOUT_MS = 15_000;
+
+/** code: the backend's `{ error }` (e.g. "NO_CONCERTS"), "NETWORK" when the request never got an answer, or "HTTP_<status>". */
 export class ApiError extends Error {
   readonly status: number;
   readonly code: string;
@@ -19,53 +21,81 @@ export class ApiError extends Error {
   }
 }
 
-function notImplemented(name: string): never {
-  throw new Error(`api.${name}: not implemented yet (C3)`);
+type RequestOptions = { method?: string; json?: unknown; body?: BodyInit; token?: string };
+
+async function request(path: string, { method = 'GET', json, body, token }: RequestOptions = {}): Promise<Response> {
+  const headers: Record<string, string> = {};
+  if (json !== undefined) headers['Content-Type'] = 'application/json';
+  if (token) headers['X-Admin-Token'] = token;
+
+  let response: Response;
+  try {
+    response = await fetch(`${API_URL}${path}`, {
+      method,
+      headers,
+      body: json !== undefined ? JSON.stringify(json) : body,
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+  } catch {
+    throw new ApiError(0, 'NETWORK');
+  }
+  if (!response.ok) {
+    const error = await response.json().then((b: { error?: unknown }) => b?.error, () => undefined);
+    throw new ApiError(response.status, typeof error === 'string' && error ? error : `HTTP_${response.status}`);
+  }
+  return response;
+}
+
+async function getJson<T>(path: string, options?: RequestOptions): Promise<T> {
+  const response = await request(path, options);
+  return response.json() as Promise<T>;
 }
 
 // Public
 
-export async function getStages(): Promise<Stage[]> {
-  return notImplemented('getStages');
+export function getStages(): Promise<Stage[]> {
+  return getJson('/api/stages');
 }
 
-export async function getLineup(): Promise<Slot[]> {
-  return notImplemented('getLineup');
+export function getLineup(): Promise<Slot[]> {
+  return getJson('/api/lineup');
 }
 
-export async function match(_photos: PhotoPoint[]): Promise<MatchResult> {
-  return notImplemented('match');
+export function match(photos: PhotoPoint[]): Promise<MatchResult> {
+  return getJson('/api/match', { method: 'POST', json: { photos } });
 }
 
-/** Until C3: answers with mockRecap, so the story works without a backend. */
-export async function createRecap(_request: CreateRecapRequest): Promise<Recap> {
-  return mockRecap;
+export function createRecap(recap: CreateRecapRequest): Promise<Recap> {
+  return getJson('/api/recaps', { method: 'POST', json: recap });
 }
 
-/** Until C3: answers with mockRecap. */
-export async function getRecap(_id: string): Promise<Recap> {
-  return mockRecap;
+export function getRecap(id: string): Promise<Recap> {
+  return getJson(`/api/recaps/${encodeURIComponent(id)}`);
 }
 
-/** Until C3: does nothing. Events are counters; a lost one never breaks the flow. */
-export async function sendEvent(_recapId: string, _type: RecapEventType): Promise<void> {}
-
-export async function uploadRecapImage(_recapId: string, _png: Blob): Promise<void> {
-  return notImplemented('uploadRecapImage');
+/** Events are counters: a lost one never breaks the flow. */
+export async function sendEvent(recapId: string, type: RecapEventType): Promise<void> {
+  try {
+    await request(`/api/recaps/${encodeURIComponent(recapId)}/events`, { method: 'POST', json: { type } });
+  } catch {
+    // counters only
+  }
 }
 
-export async function sendRatings(_recapId: string, _ratings: { slotId: number; stars: number }[]): Promise<void> {
-  return notImplemented('sendRatings');
+export async function uploadRecapImage(recapId: string, png: Blob): Promise<void> {
+  const form = new FormData();
+  form.append('file', png, 'recap.png');
+  await request(`/api/recaps/${encodeURIComponent(recapId)}/image`, { method: 'POST', body: form });
+}
+
+export async function sendRatings(recapId: string, ratings: { slotId: number; stars: number }[]): Promise<void> {
+  await request(`/api/recaps/${encodeURIComponent(recapId)}/ratings`, { method: 'POST', json: { ratings } });
 }
 
 /** Upload timings from real phones (C1), until the demo. Fire and forget: never blocks or breaks the flow. */
 export async function sendDiagnostics(report: { userAgent: string; photos: Record<string, unknown>[] }): Promise<void> {
   try {
-    await fetch(`${API_URL}/api/diagnostics`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(report),
-    });
+    await request('/api/diagnostics', { method: 'POST', json: report });
   } catch {
     // diagnostics only
   }
@@ -73,26 +103,29 @@ export async function sendDiagnostics(report: { userAgent: string; photos: Recor
 
 // Admin (X-Admin-Token)
 
-export async function uploadProgram(_token: string, _stages: File, _slots: File): Promise<{ stages: number; slots: number }> {
-  return notImplemented('uploadProgram');
+export function uploadProgram(token: string, stages: File, slots: File): Promise<{ stages: number; slots: number }> {
+  const form = new FormData();
+  form.append('stages', stages);
+  form.append('slots', slots);
+  return getJson('/api/admin/program', { method: 'POST', body: form, token });
 }
 
-export async function getConcertStats(_token: string): Promise<ConcertStat[]> {
-  return notImplemented('getConcertStats');
+export function getConcertStats(token: string): Promise<ConcertStat[]> {
+  return getJson('/api/admin/stats/concerts', { token });
 }
 
-export async function getHeatmap(_token: string): Promise<Heatmap> {
-  return notImplemented('getHeatmap');
+export function getHeatmap(token: string): Promise<Heatmap> {
+  return getJson('/api/admin/stats/heatmap', { token });
 }
 
-export async function getReach(_token: string): Promise<Reach> {
-  return notImplemented('getReach');
+export function getReach(token: string): Promise<Reach> {
+  return getJson('/api/admin/stats/reach', { token });
 }
 
-export async function simulate(_token: string, _fans: number): Promise<{ created: number }> {
-  return notImplemented('simulate');
+export function simulate(token: string, fans: number): Promise<{ created: number }> {
+  return getJson(`/api/admin/simulate?fans=${fans}`, { method: 'POST', token });
 }
 
-export async function clearSimulated(_token: string): Promise<{ deleted: number }> {
-  return notImplemented('clearSimulated');
+export function clearSimulated(token: string): Promise<{ deleted: number }> {
+  return getJson('/api/admin/simulate', { method: 'DELETE', token });
 }
