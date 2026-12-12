@@ -23,7 +23,9 @@ const VIEW_H = 177.8;
 type LoadingProps = {
   /** Empty: demo mode, with fake tiles. */
   files: File[];
-  /** Sets found, once the recap is back (C3). The screen waits on the last line until then. */
+  /** The match or the recap is back (C3). Until then the screen waits on its last line. */
+  ready: boolean;
+  /** Sets found, for the last line; null when the backend could not tell yet. */
   sets: number | null;
   /** All photos read: C3 sends the points while the animation finishes. Shots keep the order of `files`. */
   onRead: (points: PhotoPoint[], shots: Shot[]) => void;
@@ -33,7 +35,7 @@ type LoadingProps = {
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-export function Loading({ files, sets, onRead, onDone }: LoadingProps) {
+export function Loading({ files, ready, sets, onRead, onDone }: LoadingProps) {
   const screenRef = useRef<HTMLElement>(null);
   const tilesRef = useRef<HTMLDivElement>(null);
   const pinsRef = useRef<SVGSVGElement>(null);
@@ -124,7 +126,7 @@ export function Loading({ files, sets, onRead, onDone }: LoadingProps) {
 
   // Finish when the photos have landed and the recap is back
   useEffect(() => {
-    if (!landed || sets == null) return;
+    if (!landed || !ready) return;
     let cancelled = false;
     mark('done');
     reportTiming(files, shotsRef.current, PICKER_ACCEPT);
@@ -132,11 +134,11 @@ export function Loading({ files, sets, onRead, onDone }: LoadingProps) {
     return () => { cancelled = true; };
     // onDone and files belong to this pick
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [landed, sets]);
+  }, [landed, ready]);
 
   const lines = statusLines(demo, photoCount, seen.gps, seen.latest);
-  const status = landed && sets != null
-    ? <><b>{plural(sets, 'set')}</b> found. Here we go.</>
+  const status = landed && ready
+    ? (sets ? <><b>{plural(sets, 'set')}</b> found. Here we go.</> : 'Here we go.')
     : lines[Math.min(step, lines.length - 1)];
 
   return (
