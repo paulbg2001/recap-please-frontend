@@ -119,3 +119,13 @@ export type PrizeInput = { name: string; description: string | null; sponsor: st
 // O tragere: emailurile vin mascate („an***@gmail.com”); cele întregi doar în CSV-ul câștigătorilor.
 export type RaffleWinner = { prizeId: number; prize: string; walletId: string; tickets: number; emailMasked: string };
 export type RaffleDraw = { id: number; at: string; seed: number; ticketsTotal: number; entrants: number; winners: RaffleWinner[] };
+
+// Finalul recapului, setat din /admin/recap; fanii îl citesc (GET /api/recap/settings). Ore locale ale festivalului.
+// ticketsUrl null: fără butonul de bilete; priorityAccess cere ticketsOnSaleAt.
+export type RecapSettings = { nextGatesOpenAt: string | null; nextDates: string | null; location: string | null; ticketsUrl: string | null;
+  ticketsOnSaleAt: string | null; priorityAccess: boolean };
+// Votul pentru anul viitor, în admin. votes: null sub 10 voturi. relatedTo: artiști din line-up ai căror fani văd numele întâi.
+export type ArtistVotes = { artist: string; votes: number | null };
+export type VoteCandidate = { name: string; relatedTo: string[] };
+// defaults: lista noastră (related-artists.csv), până salvează organizatorul una; o listă goală revine la ea.
+export type VoteCandidates = { candidates: VoteCandidate[]; defaults: boolean };

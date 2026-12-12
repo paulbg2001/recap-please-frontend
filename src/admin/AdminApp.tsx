@@ -7,6 +7,8 @@ import { hoverLight } from '../ui/hoverLight';
 import { WorldBackdrop } from '../ui/WorldBackdrop';
 import { AdminContext, type AdminShell } from './AdminContext';
 import { OrganizerLogin } from './OrganizerLogin';
+import { FansPage } from './fans/FansPage';
+import { RecapPage } from './pages/RecapPage';
 import { MapPage } from './pages/MapPage';
 import { OverviewPage } from './pages/OverviewPage';
 import { ProgramPage } from './pages/ProgramPage';
@@ -22,7 +24,7 @@ import './shell.css';
 import '../ui/motion.css';
 
 /** The story's world behind each page, dimmed. */
-const WORLDS: Record<AdminPageKey, number> = { overview: 8, map: 14, program: 10, activations: 11, raffle: 2, settings: 8 };
+const WORLDS: Record<AdminPageKey, number> = { overview: 8, map: 14, program: 10, activations: 11, raffle: 2, fans: 3, recap: 12, settings: 8 };
 
 const SAMPLE = new URLSearchParams(location.search).has('sample');
 
@@ -161,6 +163,8 @@ function Page({ page }: { page: AdminPageKey }): ReactNode {
     case 'program': return <ProgramPage />;
     case 'activations': return <ActivationsPage />;
     case 'raffle': return <RafflePage />;
+    case 'fans': return <FansPage />;
+    case 'recap': return <RecapPage />;
     case 'settings': return <SettingsPage />;
   }
 }

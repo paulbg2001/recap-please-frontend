@@ -1,9 +1,10 @@
 // The C4 dashboard: reach, top audience per concert, the heatmap. With ?sample, the same on sample numbers.
 import { useEffect, useState, type ReactNode } from 'react';
-import { ApiError, getConcertStats, getHeatmap, getReach } from '../../api';
-import type { ConcertStat, Heatmap, Reach } from '../../types';
+import { ApiError, getConcertStats, getHeatmap, getReach, getVoteResults } from '../../api';
+import type { ArtistVotes, ConcertStat, Heatmap, Reach } from '../../types';
 import { useAdmin } from '../AdminContext';
 import { CrowdWaves } from '../CrowdWaves';
+import { TopVotes } from '../fans/TopVotes';
 import { HeatmapGrid } from '../HeatmapGrid';
 import { ReachRow } from '../ReachRow';
 import { SAMPLE_CONCERTS, SAMPLE_HEATMAP, SAMPLE_REACH } from '../sampleStats';
@@ -48,14 +49,29 @@ export function OverviewPage({ sample }: { sample: boolean }) {
 
   const stats = sample ? SAMPLE_STATS : loaded?.simulated === simulated ? loaded.stats : LOADING;
 
+  // The same night in the waves and in the heatmap; null: the busiest
+  const [night, setNight] = useState<string | null>(null);
+
+  // The vote is a glance here, the whole of it on /admin/fans
+  const [votes, setVotes] = useState<ArtistVotes[] | null>(null);
+  useEffect(() => {
+    if (sample) return;
+    let cancelled = false;
+    getVoteResults().then((v) => { if (!cancelled) setVotes(v); }, () => {});
+    return () => { cancelled = true; };
+  }, [sample]);
+
   return (
     <>
       <Load section={stats.reach} what="Reach">{(reach) => <ReachRow reach={reach} />}</Load>
       {/* While it loads or when it can't, the heatmap below says so */}
-      {stats.heatmap.status === 'ok' && <div className="mt-[clamp(14px,1.4vw,24px)]"><CrowdWaves heatmap={stats.heatmap.data} /></div>}
+      {stats.heatmap.status === 'ok' && <div className="mt-[clamp(14px,1.4vw,24px)]"><CrowdWaves heatmap={stats.heatmap.data} picked={night} onPick={setNight} /></div>}
       <div className="admin-grid mt-[clamp(14px,1.4vw,24px)]">
         <Load section={stats.concerts} what="Concert audiences">{(concerts) => <TopConcerts stats={concerts} />}</Load>
-        <Load section={stats.heatmap} what="Heatmap">{(heatmap) => <HeatmapGrid heatmap={heatmap} />}</Load>
+        <div className="flex min-w-0 flex-col gap-[clamp(14px,1.4vw,24px)]">
+          <Load section={stats.heatmap} what="Heatmap">{(heatmap) => <HeatmapGrid heatmap={heatmap} picked={night} onPick={setNight} />}</Load>
+          {!sample && votes && <TopVotes results={votes} />}
+        </div>
       </div>
     </>
   );

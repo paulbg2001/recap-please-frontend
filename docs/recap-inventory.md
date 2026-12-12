@@ -44,7 +44,10 @@ It stays in place behind the flag.
 3. `VITE_RECAP_V2` at build time
 4. on
 
-`recap.priorityAccess` works the same way (`VITE_RECAP_PRIORITY_ACCESS`) and is off.
+`recap.priorityAccess` works the same way (`VITE_RECAP_PRIORITY_ACCESS`) and is off. The organizer turns priority access on
+in /admin/recap (with the sale date), which wins over the flag; the same page sets the countdown, dates, place and tickets link
+of the outro (`GET /api/recap/settings`, defaults in `src/recap-v2/nextYear.ts`).
+The artists fans vote from are set in /admin/fans; until the organizer saves a list, `related-artists.csv` is used.
 
 ## Data we do not have
 
@@ -77,7 +80,7 @@ The story always has all 14 tracks. A track without its data says what is true i
 In the backend: the vote (`POST /api/votes`, `GET /api/votes/mine`, `GET /api/admin/stats/votes`), the answer of track 02
 (`PUT /api/recaps/{id}`) and the percentiles (`PUT /api/recaps/{id}/stats`, only with shareStats).
 
-Still needed for M5: 360° footage from the organizer, a friends list for distances in Squad Sync, the real setlists, and the date of the ticket sale (`TICKETS_ON_SALE_AT`) before `recap.priorityAccess` goes on.
+Still needed for M5: 360° footage from the organizer, a friends list for distances in Squad Sync, the real setlists, and the date of the ticket sale (/admin/recap) before priority access goes on.
 Of section 8, rules 8 and 11 are simplified as above, and rules 12 and 16 are computed by the backend.
 
 ## Known differences from the brief

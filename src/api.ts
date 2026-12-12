@@ -3,9 +3,9 @@
 // Routes and bodies: the API table in tasks/00-reguli-comune.md.
 import { clearSession, getSession, setSession } from './session';
 import type {
-  ActivationStat, ActivationTotals, AdminPrize, CheckinRequest, CheckinResult, ConcertStat, CreateRecapRequest, FestivalMap,
-  Heatmap, MatchResult, PersonaStats, PhotoPoint, PriorityAccess, PrizeInput, Raffle, RaffleDraw, Reach, Recap, RecapEventType, Session, Setlist, Slot,
-  Stage, TwinSearch, VoteSuggestion, Wallet,
+  ActivationStat, ActivationTotals, AdminPrize, ArtistVotes, CheckinRequest, CheckinResult, ConcertStat, CreateRecapRequest, FestivalMap,
+  Heatmap, MatchResult, PersonaStats, PhotoPoint, PriorityAccess, PrizeInput, Raffle, RaffleDraw, Reach, Recap, RecapEventType, RecapSettings, Session, Setlist, Slot,
+  Stage, TwinSearch, VoteCandidate, VoteCandidates, VoteSuggestion, Wallet,
 } from './types';
 
 export const API_URL = import.meta.env.VITE_API_URL ?? 'http://127.0.0.1:8080';
@@ -157,8 +157,13 @@ export async function isMyRecap(id: string): Promise<boolean> {
   return (await getJson<{ mine: boolean }>(`/api/recaps/${encodeURIComponent(id)}/mine`)).mine;
 }
 
-export function getPersonaStats(): Promise<PersonaStats> {
-  return getJson('/api/stats/personas');
+export function getPersonaStats(asOrganizer = false): Promise<PersonaStats> {
+  return getJson('/api/stats/personas', { organizer: asOrganizer });
+}
+
+/** Next year, the tickets link and priority access, as the organizer set them. */
+export function getRecapSettings(asOrganizer = false): Promise<RecapSettings> {
+  return getJson('/api/recap/settings', { organizer: asOrganizer });
 }
 
 /** "Who should play next year?" (recap v2, track 14): one vote per fan, a name from the list or their own. */
@@ -226,6 +231,24 @@ export function uploadProgram(stages: File, slots: File): Promise<{ stages: numb
   form.append('stages', stages);
   form.append('slots', slots);
   return getJson('/api/admin/program', { method: 'POST', body: form });
+}
+
+export function saveRecapSettings(settings: RecapSettings): Promise<RecapSettings> {
+  return getJson('/api/admin/recap/settings', { method: 'PUT', json: settings });
+}
+
+/** Every name fans voted for, the most wanted first. */
+export function getVoteResults(): Promise<ArtistVotes[]> {
+  return getJson('/api/admin/stats/votes');
+}
+
+export function getVoteCandidates(): Promise<VoteCandidates> {
+  return getJson('/api/admin/vote/candidates');
+}
+
+/** Replaces the whole list; an empty one goes back to ours. */
+export function saveVoteCandidates(candidates: VoteCandidate[]): Promise<VoteCandidates> {
+  return getJson('/api/admin/vote/candidates', { method: 'PUT', json: { candidates } });
 }
 
 /** setlists.csv (artist,stage,startsAt,title,minutes): replaces every setlist, or nothing when a line is wrong. */

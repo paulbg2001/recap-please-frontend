@@ -28,11 +28,11 @@ export const SAMPLE_CONCERTS: ConcertStat[] = SETS.map(([artist, stage, startsAt
 }));
 
 const STAGES = ['Main Stage', 'Beach Stage', 'Club Stage'];
-/** 18:00 → 05:30, every 30 minutes. */
+/** One night, 18:00 → 05:30, every 30 minutes, dated like the API's. */
 const TIMES = Array.from({ length: 24 }, (_, i) => {
   const minutes = 18 * 60 + i * 30;
   const h = Math.floor(minutes / 60) % 24;
-  return `${String(h).padStart(2, '0')}:${minutes % 60 === 0 ? '00' : '30'}`;
+  return `2026-07-${minutes < 24 * 60 ? '08' : '09'}T${String(h).padStart(2, '0')}:${minutes % 60 === 0 ? '00' : '30'}:00`;
 });
 
 // Each stage peaks at its own hour: main around midnight, beach at sunset, club late

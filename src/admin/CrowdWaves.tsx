@@ -1,6 +1,8 @@
 // The night as waves, one per stage, like the story's "peak" world. The same numbers as the heatmap, on one scale.
-import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
 import type { Heatmap } from '../types';
+import { clockOf, heatmapNights, pickNight } from './heatmapNights';
+import { NightTabs } from './NightTabs';
 import { formatCount, maxOf } from './stats';
 import { peakOf, runs, smoothLine } from './waves';
 import './charts.css';
@@ -15,28 +17,34 @@ const LABELS = 84;
 /** Fainter copies under each line, at these shares of its height. */
 const ECHOES = [.72, .46, .22];
 
-export function CrowdWaves({ heatmap }: { heatmap: Heatmap }) {
+export function CrowdWaves({ heatmap, picked, onPick }: { heatmap: Heatmap; picked: string | null; onPick: (night: string) => void }) {
   const box = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
   const [at, setAt] = useState<number | null>(null);
-  const { stages, times, values } = heatmap;
-  const max = maxOf(values);
+  const { stages } = heatmap;
+  const nights = useMemo(() => heatmapNights(heatmap), [heatmap]);
+  const night = pickNight(nights, picked);
+  const times = useMemo(() => (night?.times ?? []).map(clockOf), [night]);
+  const values = night?.values ?? [];
+  // The same scale for every night, so they compare
+  const max = maxOf(heatmap.values);
+  const drawable = night !== undefined && times.length > 1;
 
   useEffect(() => {
     if (!box.current) return;
     const resized = new ResizeObserver(([entry]) => setWidth(Math.round(entry.contentRect.width)));
     resized.observe(box.current);
     return () => resized.disconnect();
-  }, []);
+  }, [drawable]);
 
-  if (!max || times.length < 2) return null;
+  if (!drawable) return null;
 
   const x = (t: number) => LABELS + (t / (times.length - 1)) * (width - LABELS - 8);
   const baseline = (s: number) => TOP + RIDGE + s * STEP;
   const rise = (v: number) => (v / max) * RIDGE;
   const height = baseline(stages.length - 1) + AXIS;
   // On a narrow screen every hour would run into the next
-  const every = width < 640 ? 4 : 2;
+  const every = Math.max(1, Math.ceil((times.length * 46) / Math.max(1, width - LABELS) / 2)) * 2;
 
   const onKey = (e: KeyboardEvent) => {
     const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
@@ -49,6 +57,7 @@ export function CrowdWaves({ heatmap }: { heatmap: Heatmap }) {
     <section className="admin-card waves-card" aria-label="The night, wave by wave">
       <p className="admin-kicker">The night, wave by wave</p>
       <p className="mt-1 text-[.85em] text-mute">Fans at each stage every 30 minutes, all on the same scale</p>
+      <NightTabs nights={nights} night={night} onPick={(n) => { setAt(null); onPick(n); }} />
       <div
         ref={box} className="waves" style={{ height }} tabIndex={0} role="img"
         aria-label={stages.map((stage, s) => {
@@ -64,7 +73,7 @@ export function CrowdWaves({ heatmap }: { heatmap: Heatmap }) {
         onPointerLeave={() => setAt(null)}
       >
         {width > 0 && (
-          <svg width={width} height={height} aria-hidden="true">
+          <svg key={night.night} width={width} height={height} aria-hidden="true">
             <defs>
               <linearGradient id="wave-fill" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0" stopColor="#00ff00" stopOpacity=".5" />
