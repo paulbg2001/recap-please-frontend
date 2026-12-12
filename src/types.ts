@@ -61,8 +61,14 @@ export type Session = { token: string; role: UserRole; account: DemoAccount | nu
 // Harta festivalului (M1): imaginea organizatorului + 3–8 puncte de calibrare pixel ↔ GPS (pixelii imaginii originale).
 // imageUrl e relativ la backend ("/api/map/image?v=…"): se pune în fața lui API_URL.
 export type FestivalMap = { imageUrl: string | null; width: number; height: number; calibration: { x: number; y: number; lat: number; lng: number }[] };
-// Portofelul de puncte (N8).
-export type Wallet = { id: string; total: number; items: { zone: string; points: number; night: number; at: string }[]; inRaffle: boolean };
+// Portofelul anonim de tokeni BP (M4). raffle.entered: false până la tombolă (M6).
+export type Wallet = { id: string; total: number; items: { placeId: number; place: string; tokens: number; at: string; night: number }[];
+  raffle: { entered: boolean } };
+// Check-in la o activare (M4). La server ajung doar acestea, niciodată poza.
+export type CheckinRequest = { walletId: string; placeId: number; lat: number; lng: number; accuracyMeters: number };
+export type CheckinStatus = 'OK' | 'INACTIVE' | 'NOT_FESTIVAL' | 'CLOSED' | 'INACCURATE' | 'TOO_FAR' | 'ALREADY_TODAY';
+// tokens: câștigați acum, 0 dacă nu e OK. distanceMeters: doar la TOO_FAR.
+export type CheckinResult = { status: CheckinStatus; tokens: number; distanceMeters: number | null; wallet: Wallet };
 
 export type RecapEventType = 'SHARE' | 'LINK_VISIT' | 'TICKETS_CLICK' | 'PRESALE_SHOWN' | 'AFTERMOVIE_OPT_IN';
 

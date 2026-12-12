@@ -3,7 +3,7 @@
 // Routes and bodies: the API table in tasks/00-reguli-comune.md.
 import { clearSession, getSession, setSession } from './session';
 import type {
-  ActivationStat, ActivationTotals, ConcertStat, CreateRecapRequest, FestivalMap, Heatmap, MatchResult, PersonaStats, PhotoPoint, Reach, Recap, RecapEventType, Session, Slot, Stage,
+  ActivationStat, ActivationTotals, CheckinRequest, CheckinResult, ConcertStat, CreateRecapRequest, FestivalMap, Heatmap, MatchResult, PersonaStats, PhotoPoint, Reach, Recap, RecapEventType, Session, Slot, Stage, Wallet,
 } from './types';
 
 export const API_URL = import.meta.env.VITE_API_URL ?? 'http://127.0.0.1:8080';
@@ -150,6 +150,15 @@ export async function sendDiagnostics(report: { userAgent: string; photos: Recor
   } catch {
     // diagnostics only
   }
+}
+
+/** A check-in at an activation (M4): the wallet, the place and where the phone is. Never the photo. */
+export function checkin(request: CheckinRequest): Promise<CheckinResult> {
+  return getJson('/api/checkins', { method: 'POST', json: request });
+}
+
+export function getWallet(id: string): Promise<Wallet> {
+  return getJson(`/api/wallets/${encodeURIComponent(id)}`);
 }
 
 // Organizers only

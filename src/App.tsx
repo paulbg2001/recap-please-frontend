@@ -8,6 +8,7 @@
 //   login (demo accounts, N6) or guest ─▶ home ─▶ intro (the recap) or points (placeholder); the top menu links these three
 //   My Profile opens from the home, the top menu and the story, and goes back to that same screen
 //   ?check: after loading, the C1 check screen (what was read + timings) instead of the story
+//   /tokens (M5): BP tokens, the map and "snap to earn"; nothing links to it yet
 //   /admin, /admin/map, /admin/program… (M2): the organizer dashboard; an organizer who logs in on the first page lands there too
 import { useEffect, useRef, useState } from 'react';
 import { ApiError, createRecap, getLineup, getPersonaStats, getRecap, isMyRecap, match, sendEvent } from './api';
@@ -25,6 +26,7 @@ import { rarestCard } from './profile/rarity';
 import { useAvatar } from './profile/useAvatar';
 import { Prep } from './story/screens/Prep';
 import { Intro } from './story/screens/Intro';
+import { TokensHub } from './tokens/TokensHub';
 import { clearSession, getSession } from './session';
 import { SLIDES, withRarest } from './story/slides';
 import { StoryPlayer, type SlideDef } from './story/StoryPlayer';
@@ -74,6 +76,7 @@ const CHECK_MODE = new URLSearchParams(location.search).has('check');
 
 /** /admin and its pages (M2) are the organizer dashboard, full width; everything else is the fan app. */
 export function App() {
+  if (/^\/tokens\/?$/.test(location.pathname)) return <AppFrame><TokensHub /></AppFrame>;
   return isAdminPath(location.pathname) ? <AdminApp /> : <FanApp />;
 }
 
