@@ -220,6 +220,10 @@
   .v-bars .v-b.v-you { background:var(--neon);color:#050505;box-shadow:0 0 30px rgba(98,255,59,.5) }
   .v-bars .v-res { font:400 clamp(24px,4vw,44px)/1 var(--d);text-transform:uppercase;margin-top:4px }
   .v-heat { position:relative;width:min(100cqw,95cqh,440px);aspect-ratio:1.05 }
+  .v-heatmap { width:min(100cqw,calc(95cqh*var(--ratio)),560px);aspect-ratio:var(--ratio);overflow:hidden }
+  .v-heatmap img { position:absolute;inset:0;width:100%;height:100%;filter:saturate(.4) brightness(.6) }
+  .v-heatmap .v-blob { background:radial-gradient(circle,rgba(235,255,120,.95),rgba(98,255,59,.75) 28%,rgba(98,255,59,.3) 52%,transparent 70%) }
+  .v-heatmap .v-tag { font-size:10px;padding:3px 8px }
   .v-blob { position:absolute;border-radius:50%;background:radial-gradient(circle,rgba(98,255,59,.85),rgba(98,255,59,.15) 45%,transparent 70%);filter:blur(2px);animation:v-pulse 2.2s ease-in-out infinite }
   .v-tag { position:absolute;transform:translate(-50%,-50%);background:#f4f4ef;color:#050505;font-size:11px;font-weight:700;padding:5px 10px;border-radius:99px;white-space:nowrap }
   .v-sea { position:absolute;left:0;right:0;bottom:0;text-align:center;font-size:11px;letter-spacing:.3em;color:rgba(244,244,239,.6) }

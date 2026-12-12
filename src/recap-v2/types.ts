@@ -20,7 +20,7 @@ export type Twin = { anonId: string; overlap: number; sharedSets: number };
 export type VoteOption = { name: string; percent?: number };
 
 /** A place on the stylised 300 × 200 festival plan. */
-export type PlanStage = { name: string; label: string; x: number; y: number; w: number; h: number; color: string };
+export type PlanStage = { name: string; label: string; x: number; y: number; w: number; h: number; color: string; lat: number; lng: number };
 
 export type RewindPoint = { tMin: number; zone: string; x: number; y: number; clipId?: string };
 export type SetSpan = { from: number; to: number; artist: string };

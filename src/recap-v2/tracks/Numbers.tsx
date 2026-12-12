@@ -1,9 +1,11 @@
 // Tracks 01, 02, 03, 04 and 06: what the clips say by themselves.
 import { useState, type CSSProperties } from 'react';
+import type { FestivalMap } from '../../types';
 import { formatClock, plural } from '../../lib/format';
 import { stageLabel } from '../../story/recapViews';
 import { CountUp, Pick, Polaroid } from '../components/parts';
 import { shortHours } from '../components/text';
+import { heatSpots, type HeatSpot } from '../data/festivalMap';
 import { PLAN } from '../data/mapPlan';
 import { useStory, type WidgetProps } from '../story';
 
@@ -127,6 +129,35 @@ export function SongWidget() {
 }
 
 export function HomeBaseWidget() {
+  const { data, festivalMap } = useStory();
+  const [broken, setBroken] = useState(false);
+  const spots = festivalMap?.imageUrl && !broken ? heatSpots(data, festivalMap) : null;
+  return spots && festivalMap ? <HeatMap map={festivalMap} spots={spots} onBroken={() => setBroken(true)} /> : <HeatPlan />;
+}
+
+/** The organizer's own map, dimmed, with the heat in front of each stage. */
+function HeatMap({ map, spots, onBroken }: { map: FestivalMap; spots: HeatSpot[]; onBroken: () => void }) {
+  const left = (x: number) => `${(x / map.width) * 100}%`;
+  const top = (y: number) => `${(y / map.height) * 100}%`;
+  return (
+    <div className="v-heat v-heatmap v-glass" style={{ '--ratio': map.width / map.height } as CSSProperties}>
+      <img src={map.imageUrl ?? ''} alt="Festival map" draggable={false} onError={onBroken} />
+      {spots.map((s, i) => (
+        <div key={s.name} className="v-blob" style={{
+          left: left(s.x - s.radius), top: top(s.y - s.radius), width: left(s.radius * 2), height: top(s.radius * 2), animationDelay: `${i * .5}s`,
+        }} />
+      ))}
+      {/* Off the heat, above and below in turn: neighbouring stages are closer than their labels are wide */}
+      {spots.map((s, i) => (
+        <div key={s.name} className="v-tag" style={{
+          left: `clamp(15%, ${left(s.x)}, 85%)`, top: `clamp(6%, ${top(s.y + (i % 2 ? .8 : -.8) * s.radius)}, 94%)`,
+        }}>{s.label} · {shortHours(s.hours).toUpperCase()}</div>
+      ))}
+    </div>
+  );
+}
+
+function HeatPlan() {
   const { plan, zoneHours } = useStory().data;
   const zones = zoneHours.flatMap(({ stage, hours }) => {
     const place = plan.find((s) => s.name === stage);

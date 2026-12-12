@@ -6,7 +6,7 @@ import type { PlanStage } from '../types';
 export const PLAN = { width: 300, height: 200 };
 
 /** From the prototype. Any other set of stages is laid out by its GPS positions. */
-const KNOWN: Record<string, Omit<PlanStage, 'name' | 'label'>> = {
+const KNOWN: Record<string, Omit<PlanStage, 'name' | 'label' | 'lat' | 'lng'>> = {
   MAIN: { x: 150, y: 31, w: 90, h: 34, color: '#62ff3b' },
   CLUB: { x: 253, y: 81, w: 62, h: 34, color: '#ff4fd8' },
   BEACH: { x: 57, y: 143, w: 78, h: 30, color: '#ffc878' },
@@ -25,13 +25,15 @@ function position(value: number, all: number[]): number {
 export function planOf(stages: Stage[]): PlanStage[] {
   const music = stages.filter((s) => s.type === 'STAGE');
   if (music.every((s) => KNOWN[label(s.name)])) {
-    return music.map((s) => ({ name: s.name, label: label(s.name), ...KNOWN[label(s.name)] }));
+    return music.map((s) => ({ name: s.name, label: label(s.name), lat: s.lat, lng: s.lng, ...KNOWN[label(s.name)] }));
   }
   const lats = music.map((s) => s.lat);
   const lngs = music.map((s) => s.lng);
   return music.map((s, i) => ({
     name: s.name,
     label: label(s.name),
+    lat: s.lat,
+    lng: s.lng,
     x: 50 + position(s.lng, lngs) * 200,
     y: 140 - position(s.lat, lats) * 110,
     w: 70,

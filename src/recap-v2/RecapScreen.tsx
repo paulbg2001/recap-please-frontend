@@ -1,8 +1,8 @@
 // What App shows for the scroll story: gets the festival program, computes the recap and keeps the fan's answers.
 import { useEffect, useMemo, useState } from 'react';
-import { getLineup, getMyVote, getStages, rankStats, sendEvent, sendVote } from '../api';
+import { getFestivalMap, getLineup, getMyVote, getStages, rankStats, sendEvent, sendVote } from '../api';
 import { Prep } from '../story/screens/Prep';
-import type { PhotoPoint, Recap, Shot, Slot, Stage } from '../types';
+import type { FestivalMap, PhotoPoint, Recap, Shot, Slot, Stage } from '../types';
 import { AppFrame } from '../ui/AppFrame';
 import { computeRecap } from './compute';
 import { DEMO_INPUT, DEMO_SHOTS } from './data/demo';
@@ -50,7 +50,15 @@ export function RecapScreen({ recap, demo, own, points, shots: readShots, files:
   const [answers, setAnswers] = useState<Record<string, number>>(place?.answers ?? {});
   const [upright, setUpright] = useState<ReadonlyMap<string, string>>(new Map());
   const [percentiles, setPercentiles] = useState<Aggregates['percentiles']>(undefined);
+  const [festivalMap, setFestivalMap] = useState<FestivalMap | null>(null);
   const shots = demo ? DEMO_SHOTS : readShots;
+
+  // Comes while the story plays; without it, the home base is drawn on the stylised plan
+  useEffect(() => {
+    let cancelled = false;
+    getFestivalMap().then((map) => { if (!cancelled) setFestivalMap(map); }, () => { /* the stylised plan */ });
+    return () => { cancelled = true; };
+  }, []);
 
   useEffect(() => {
     if (demo) return;
@@ -111,6 +119,7 @@ export function RecapScreen({ recap, demo, own, points, shots: readShots, files:
     <RecapStory
       recapId={recap.id}
       data={data}
+      festivalMap={festivalMap}
       thumbs={thumbs}
       files={demo ? new Map() : files}
       artists={[...new Set(lineup.map((s) => s.artist))]}

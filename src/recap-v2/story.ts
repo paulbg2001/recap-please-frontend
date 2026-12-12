@@ -1,5 +1,6 @@
 // What every track can read and change. One story = one recap, until the fan leaves the screen.
 import { createContext, useContext } from 'react';
+import type { FestivalMap } from '../types';
 import type { LookAround } from './engine/LookAround';
 import type { RecapData } from './types';
 
@@ -9,6 +10,8 @@ export type Thumb = { id: string; src: string | null; label: string; video: bool
 export type Story = {
   recapId: string;
   data: RecapData;
+  /** The organizer's map; null until it arrives, or when it can't. */
+  festivalMap: FestivalMap | null;
   demo: boolean;
   /** Someone else's recap, opened from a link. */
   shared: boolean;
