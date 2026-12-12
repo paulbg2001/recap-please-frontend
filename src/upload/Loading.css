@@ -80,3 +80,16 @@
   width: 19cqw;
   height: 15cqw;
 }
+
+/* A video's frame: a small play badge with the clip's length */
+.loading-tile.video i {
+  position: absolute;
+  top: 1cqw;
+  right: 1cqw;
+  font: 800 2.2cqw/1 var(--font-sans);
+  font-style: normal;
+  padding: .5cqw 1cqw;
+  border-radius: 999px;
+  background: #000a;
+  color: #fff;
+}

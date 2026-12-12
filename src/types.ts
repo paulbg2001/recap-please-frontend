@@ -7,7 +7,9 @@ export type Stage = { id: number; name: string; type: StageType; lat: number; ln
 export type Slot = { id: number; artist: string; stage: string; startsAt: string; endsAt: string; spotifyArtistId?: string | null };
 
 // Ce trimite browserul pentru fiecare poză. Niciodată poza.
-export type PhotoPoint = { id: string; takenAt: string | null; offset?: string | null; lat?: number | null; lng?: number | null };
+// durationSeconds: doar la videouri; fanul a fost acolo de la takenAt cât ține clipul.
+export type PhotoPoint = { id: string; takenAt: string | null; offset?: string | null; lat?: number | null; lng?: number | null;
+  durationSeconds?: number | null };
 
 export type MatchStatus = 'MATCHED_GPS' | 'MATCHED_TIME' | 'AMBIGUOUS' | 'AWAY_FROM_STAGES' | 'NO_SET_AT_THAT_TIME' | 'NO_TIME';
 export type PhotoMatch = { photoId: string; status: MatchStatus; slot: Slot | null; candidates: Slot[]; distanceMeters: number | null };
@@ -59,6 +61,8 @@ export type Shot = {
   rotate: 0 | 90 | 180 | -90;  // miniaturile EXIF nu sunt rotite; rotește-le la afișare
   time: string | null;     // "23:41", pentru etichete
   bigUrl: string | null;   // copie ~720px, deja rotită, apare în fundal după loading
+  video?: boolean;         // un cadru dintr-un video: url și bigUrl sunt imagini, nu clipul
+  durationSeconds?: number | null;
 };
 
 // Ce primește fiecare ecran al poveștii (B).

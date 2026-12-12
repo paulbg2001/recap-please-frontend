@@ -54,7 +54,8 @@ export function App() {
 }
 
 function FanApp() {
-  const sharedId = recapIdFromPath();
+  // Read once, on arrival: after a recap is built the address becomes /recap/{id} too, and that must not reopen it
+  const [sharedId] = useState(recapIdFromPath);
   const [screen, setScreen] = useState<Screen>(sharedId ? { name: 'opening' } : { name: 'intro' });
   const [artists, setArtists] = useState(DEMO_ARTISTS);
   const [shareStats, setShareStats] = useState(true);
