@@ -69,6 +69,10 @@ const MAX_LARGE_V2 = 20;
 /** How long an opened recap waits for the profile's extras (whose it is, card rarity) before it shows without them. */
 const EXTRAS_MS = 1500;
 const SECTION_SCREENS: Record<Exclude<Section, 'profile'>, Screen> = { home: { name: 'home' }, recap: { name: 'intro' }, points: { name: 'points' } };
+/** The story's world behind each screen (recap-v2/engine/worlds.frag.ts). */
+const WORLDS: Record<Screen['name'], number> = {
+  login: 2, home: 0, intro: 10, points: 12, profile: 14, prep: 3, loading: 1, ambiguous: 11, building: 3, opening: 3, story: 8, check: 8, error: 6,
+};
 const DEMO_ARTISTS = [...new Set(mockRecap.concerts.map((c) => c.slot.artist))];
 
 /** /recap/{id}, or the share link /r/{id}: Caddy gives people the app there, and only preview bots the backend page (A6). */
@@ -94,8 +98,8 @@ const TEST_MODE = testMode();
 
 /** /admin and its pages (M2) are the organizer dashboard, full width; everything else is the fan app. */
 export function App() {
-  if (/^\/tokens\/?$/.test(location.pathname)) return <AppFrame><TokensHub /></AppFrame>;
-  if (/^\/tokens\/raffle\/?$/.test(location.pathname)) return <AppFrame><RaffleScreen /></AppFrame>;
+  if (/^\/tokens\/?$/.test(location.pathname)) return <AppFrame world={14}><TokensHub /></AppFrame>;
+  if (/^\/tokens\/raffle\/?$/.test(location.pathname)) return <AppFrame world={9}><RaffleScreen /></AppFrame>;
   return isAdminPath(location.pathname) ? <AdminApp /> : <FanApp />;
 }
 
@@ -395,7 +399,7 @@ function FanApp() {
   }
 
   return (
-    <AppFrame>
+    <AppFrame world={WORLDS[screen.name]}>
       {TEST_MODE && (
         <div className="pointer-events-none fixed left-1/2 top-2 z-50 -translate-x-1/2 rounded-full bg-[#ffd36e] px-3 py-1 text-[11px] font-extrabold tracking-widest text-black">
           TEST MODE

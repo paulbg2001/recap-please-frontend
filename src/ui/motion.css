@@ -1,0 +1,47 @@
+/* Hover and entrances in the style of the scroll story, shared by the fan app and the dashboard. --hx, --hy, --lean-*: hoverLight.ts */
+@property --lit { syntax: "<number>"; inherits: false; initial-value: 0; }
+
+.home-card, .soon-steps li, .profile-panel, .tk-row, .tk-prize-card, .admin-card, .raffle-prize {
+  background-image: radial-gradient(circle max(9em, 60%) at var(--hx, 50%) var(--hy, 50%), rgb(98 255 59 / calc(var(--lit) * .2)), transparent);
+  transition: --lit .35s, transform .25s var(--ease-out), box-shadow .3s, opacity .3s; }
+
+/* Glass, so that the world behind shows through */
+.home-card:not(.main), .soon-steps li, .profile-panel, .tk-row, .tk-prize-card {
+  background-color: color-mix(in srgb, var(--color-bg) 62%, transparent); backdrop-filter: blur(14px); }
+
+@media (hover: hover) {
+  .home-card:hover, .soon-steps li:hover, .profile-panel:hover, .tk-row:hover, .tk-prize-card:hover, .admin-card:hover, .raffle-prize:hover { --lit: 1; }
+  .home-card:not(.main):hover, .soon-steps li:hover, .profile-panel:hover, .tk-row:hover, .tk-prize-card:hover {
+    box-shadow: inset 0 0 0 1px #00ff0080, 0 18px 50px -18px #00ff0070; }
+  .home-card:hover, .soon-steps li:hover, .profile-tiles .profile-panel:hover, .tk-prize-card:hover, .admin-figure:hover, .raffle-prize:hover {
+    transform: perspective(900px) rotateX(var(--lean-x, 0deg)) rotateY(var(--lean-y, 0deg)) scale(1.025); }
+  .tk-row:not(.closed):hover { transform: translateX(1.2cqw); }
+  .tk-row em { transition: transform .45s var(--ease-pop), text-shadow .3s; }
+  .tk-row:hover em { transform: scale(1.2) rotate(-5deg); text-shadow: 0 0 24px #00ff00a0; }
+  .tk-polaroid { transition: transform .45s var(--ease-pop), box-shadow .3s; }
+  .tk-history .tk-polaroid:hover { transform: rotate(3deg) scale(1.07); z-index: 1; box-shadow: 0 26px 60px #000c, 0 0 40px #00ff0040; }
+}
+
+/* Buttons: light under the mouse, a sweep across, a lift */
+.btn:not(.glass), .admin-btn:not(.glass, .secondary, .danger) {
+  background-image: radial-gradient(circle 6em at var(--hx, 50%) var(--hy, 50%), rgb(255 255 255 / calc(var(--lit) * .55)), transparent),
+    linear-gradient(105deg, transparent 40%, #ffffffa0 50%, transparent 60%);
+  background-size: 100% 100%, 300% 100%; background-position: 0 0, 130% 0; background-repeat: no-repeat;
+  transition: --lit .3s, transform .2s var(--ease-out), box-shadow .3s; }
+.btn.glass, .admin-btn.secondary {
+  background-image: radial-gradient(circle 7em at var(--hx, 50%) var(--hy, 50%), rgb(98 255 59 / calc(var(--lit) * .35)), transparent);
+  transition: --lit .3s, transform .2s var(--ease-out), box-shadow .3s; }
+@media (hover: hover) {
+  .btn:hover:not(:disabled), .admin-btn:hover:not(:disabled) { --lit: 1; transform: translateY(-2px) scale(1.015); }
+  .btn:not(.glass):hover:not(:disabled), .admin-btn:not(.glass, .secondary, .danger):hover:not(:disabled) {
+    animation: sweep .9s var(--ease-out); box-shadow: inset 0 1px #ffffff80, 0 16px 44px -8px #00ff00; }
+  .btn.glass:hover:not(:disabled), .admin-btn.secondary:hover:not(:disabled) { box-shadow: inset 0 0 0 1px var(--color-green); }
+  .btn:active:not(:disabled), .admin-btn:active:not(:disabled) { transform: scale(.95); }
+  .linkbtn { transition: color .2s, text-underline-offset .2s; }
+  .linkbtn:hover { color: var(--color-green); text-underline-offset: 6px; }
+}
+@keyframes sweep { from { background-position: 0 0, 130% 0; } to { background-position: 0 0, -30% 0; } }
+
+/* Out of the blur, like the story's titles */
+@keyframes focus-in { from { opacity: 0; filter: blur(12px); transform: translateY(.3em) scale(.96); } }
+.profile-head h1, .profile-artist, .profile-year h2, .tk-total, .tk-title, .prep-title, .admin-page-header h1 { animation: focus-in .8s var(--ease-out) backwards; }

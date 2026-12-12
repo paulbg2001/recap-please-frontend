@@ -1,6 +1,11 @@
 /* Organizer dashboard (C4): the only full-width page. Same identity, sized to read from the back of a room. */
 .admin { min-height: 100dvh; background: radial-gradient(90% 60% at 80% -10%, #0a2a0a 0%, var(--color-bg) 60%); color: var(--color-ink);
   padding: clamp(20px, 3vw, 56px); font-size: clamp(14px, .9vw, 18px); }
+/* Above the page's own background, under everything else */
+.admin { isolation: isolate; }
+.admin-world { position: fixed; z-index: -1; opacity: .32; }
+.admin-world.bright { opacity: .9; }
+.admin-logo { --logo-h: 64px; margin: 0 0 10px -8px; }
 .admin-grid { display: grid; gap: clamp(14px, 1.4vw, 24px); grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: start; }
 @media (max-width: 1100px) { .admin-grid { grid-template-columns: minmax(0, 1fr); } }
 
@@ -23,12 +28,12 @@
 
 /* Concert bars grow in, one after another */
 .admin-bar { height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--color-green-3), var(--color-green));
-  box-shadow: 0 0 18px #00ff0060; transform-origin: left; animation: admin-grow 1.2s var(--ease-out) both; animation-delay: var(--d, 0s); }
+  box-shadow: 0 0 18px #00ff0060; transform-origin: left; animation: admin-grow 1.2s var(--ease-out) backwards; animation-delay: var(--d, 0s); }
 @keyframes admin-grow { from { transform: scaleX(0); } }
 
 /* Heatmap: green intensity; hidden (null) cells hatched */
-.admin-cell { border-radius: 4px; aspect-ratio: 1 / 1.6; transition: transform .15s; }
-.admin-cell:hover { transform: scale(1.18); position: relative; z-index: 1; box-shadow: 0 0 0 1.5px var(--color-ink); }
-.admin-cell.hidden { background: repeating-linear-gradient(45deg, #ffffff12 0 3px, transparent 3px 7px); }
+.admin-cell { border-radius: 4px; aspect-ratio: 1 / 1.6; }
+.admin-cell:hover { position: relative; z-index: 1; }
+.admin-cell.masked { background: repeating-linear-gradient(45deg, #ffffff12 0 3px, transparent 3px 7px); }
 
 @media (prefers-reduced-motion: reduce) { .admin-bar { animation: none; } }

@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { getActivationStats, getActivationTotals, getAdminPlaces } from '../../api';
 import type { ActivationTotals } from '../../types';
 import { useAdmin } from '../AdminContext';
+import { Figure } from '../Figure';
 import { formatCount } from '../stats';
 import { AdminButton, Card, EmptyState, Status } from '../ui/components';
 import { saveFile } from '../ui/download';
@@ -83,17 +84,6 @@ export function ActivationsPage() {
   );
 }
 
-function Figure({ label, value, hot }: { label: string; value: number | null; hot?: boolean }) {
-  return (
-    <div className="admin-card">
-      <p className="admin-kicker">{label}</p>
-      <p className={`admin-big mt-3 tabular-nums ${hot && value != null ? 'admin-glow' : ''}`} title={value == null ? HIDDEN : undefined}>
-        {value == null ? '—' : formatCount(value)}
-      </p>
-    </div>
-  );
-}
-
 function Count({ value }: { value: number | null }) {
   return value == null ? <span className="text-mute" title={HIDDEN}>—</span> : <>{formatCount(value)}</>;
 }
@@ -106,7 +96,7 @@ function HourBars({ byHour }: { byHour: (number | null)[] }) {
     <span className="act-hours" role="img" aria-label={`Check-ins by hour: ${label}`}>
       {byHour.map((v, h) => (
         <span key={h} className={v == null ? 'act-hour act-hour-hidden' : 'act-hour'}
-          style={v == null ? undefined : { height: `${max ? Math.max(6, (v / max) * 100) : 6}%` }}
+          style={v == null ? undefined : { height: `${max ? Math.max(6, (v / max) * 100) : 6}%`, ['--i' as string]: h }}
           title={`${String(h).padStart(2, '0')}:00 · ${v == null ? HIDDEN : `${v} check-ins`}`} />
       ))}
     </span>

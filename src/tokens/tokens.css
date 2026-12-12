@@ -6,6 +6,13 @@
 .tk-sub { font: 500 3.6cqw/1.3 var(--font-sans); color: var(--color-mute); }
 .tk-warn { margin-top: 1cqh; font: 700 3.2cqw/1.3 var(--font-sans); color: var(--color-green-2); }
 
+.tk-total { width: fit-content; margin-inline: auto; transition: scale .5s var(--ease-pop), text-shadow .4s; }
+.tk-total:hover { scale: 1.08; text-shadow: 0 0 70px #00ff00c0; }
+/* .tk-raffle > * + * would push it down */
+.tk .tk-logo { margin: 0; --logo-h: 10cqw; position: absolute; right: 3cqw; top: calc(1cqh + env(safe-area-inset-top)); }
+.tk-pin rect { transition: filter .2s; }
+.tk-pin:hover rect { filter: drop-shadow(0 0 8px var(--color-green)); stroke: var(--color-ink); }
+
 .tk-map, .tk-nomap { flex: 0 0 38cqh; box-shadow: inset 0 1px var(--color-edge), inset 0 -1px var(--color-edge); }
 .tk-nomap { display: grid; place-items: center; padding: 0 10cqw; text-align: center; color: var(--color-mute); font: 600 3.6cqw/1.4 var(--font-sans); }
 .tk-pin { cursor: pointer; }
@@ -63,6 +70,8 @@
 .tk-title { font-size: 17cqw; }
 .tk-prize-card { overflow: hidden; border-radius: 4cqw; background: var(--color-surface); box-shadow: inset 0 0 0 1px var(--color-edge); }
 .tk-prize-card img { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; }
+.tk-prize-card img { transition: transform .8s var(--ease-out); }
+.tk-prize-card:hover img { transform: scale(1.07); }
 .tk-prize-card > div { display: grid; gap: 1cqh; padding: 5cqw; }
 .tk-prize-card h2 { font-size: 10cqw; line-height: .95; }
 .tk-prize-card p:not(.kicker) { color: var(--color-mute); font: 500 3.6cqw/1.4 var(--font-sans); }
@@ -70,7 +79,9 @@
 .tk-tickets { text-align: center; }
 .tk-tickets > p:not(.tk-sub, .tk-odds) { font: 800 3.4cqw/1.2 var(--font-sans); letter-spacing: .14em; text-transform: uppercase; color: var(--color-mute); }
 .tk-bar { height: 4px; margin: 2cqh 0 1.5cqh; border-radius: 999px; overflow: hidden; background: var(--color-edge); }
-.tk-bar i { display: block; height: 100%; background: var(--color-green); box-shadow: 0 0 16px #00ff0080; transform-origin: left; transition: transform .6s var(--ease-out); }
+.tk-bar i { display: block; height: 100%; background: var(--color-green); box-shadow: 0 0 16px #00ff0080; transform-origin: left; transition: transform .6s var(--ease-out);
+  background: linear-gradient(90deg, var(--color-green) 40%, var(--color-ink) 50%, var(--color-green) 60%) 0 0 / 250% 100%; animation: tk-run 2.2s linear infinite; }
+@keyframes tk-run { from { background-position: 125% 0; } to { background-position: -41% 0; } }
 .tk-odds { margin-top: 1cqh; font: 800 5cqw/1.3 var(--font-sans); }
 .tk-action { display: grid; gap: 2cqh; }
 .tk-action .btn:disabled { opacity: .75; }

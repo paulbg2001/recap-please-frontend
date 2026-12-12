@@ -6,6 +6,7 @@ import {
 } from '../../api';
 import type { AdminPrize, PrizeInput, Raffle, RaffleDraw } from '../../types';
 import { useAdmin, useUnsavedChanges } from '../AdminContext';
+import { Figure } from '../Figure';
 import { formatCount } from '../stats';
 import { AdminButton, Card, EmptyState, Field, Status, TextInput, Toggle } from '../ui/components';
 import { saveFile } from '../ui/download';
@@ -177,15 +178,8 @@ export function RafflePage() {
             )}
           </Field>
         </div>
-        <div className="admin-card">
-          <p className="admin-kicker">Entrants</p>
-          <p className="admin-big mt-3 tabular-nums">{formatCount(raffle.entrants)}</p>
-        </div>
-        <div className="admin-card">
-          <p className="admin-kicker">Tickets</p>
-          <p className="admin-big admin-glow mt-3 tabular-nums">{formatCount(raffle.totalTickets)}</p>
-          <p className="mt-2 text-[.8em] font-semibold text-mute">1 BP token = 1 ticket</p>
-        </div>
+        <Figure label="Entrants" value={raffle.entrants} />
+        <Figure label="Tickets" value={raffle.totalTickets} note="1 BP token = 1 ticket" hot />
       </section>
 
       <Card title="Prizes" actions={prizes.length > 0 && <AdminButton onClick={() => open(NEW)}>New prize</AdminButton>}>

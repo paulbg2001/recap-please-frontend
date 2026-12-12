@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { ApiError, enterRaffle, getRaffle, getStages, getWallet } from '../api';
 import type { Raffle, Stage, Wallet } from '../types';
+import { BpLogo } from '../ui/BpLogo';
 import { Button } from '../ui/Button';
 import { confetti } from '../ui/confetti';
 import { Display } from '../ui/Display';
@@ -72,6 +73,7 @@ export function RaffleScreen() {
     <div className="tk">
       <div className="tk-raffle">
         <a className="linkbtn tk-back" href="/tokens">‹ Tokens</a>
+        <BpLogo className="tk-logo" />
         <header className="tk-head">
           <p className="kicker">Raffle</p>
           <Display as="h1" className="tk-title">Win <span className="text-green">prizes</span></Display>

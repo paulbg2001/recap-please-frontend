@@ -1,6 +1,7 @@
 // Recap, Please! v2: one continuous story, driven by scroll (docs/RECAP_PLEASE_UPGRADE.md).
 // Full page, outside the 9:16 frame of the rest of the app: it scrolls the window itself.
 import { useEffect, useMemo, useRef, useState, type FC } from 'react';
+import { BpLogo } from '../ui/BpLogo';
 import { reducedMotion } from '../ui/reducedMotion';
 import { read, write } from '../profile/localStore';
 import type { FestivalMap } from '../types';
@@ -136,9 +137,12 @@ export function RecapStory({ recapId, data, festivalMap, thumbs, files, artists,
         <div className="v-segs" aria-hidden="true">{[...tracks, null].map((_, i) => <i key={i}><b data-bar /></i>)}</div>
 
         <header>
-          <button type="button" className="v-mark" aria-label="Recap, Please! Back to the start" onClick={() => engine.current?.scrollTo(0)}>
-            RECAP, <span className="v-g">PLEASE!</span>
-          </button>
+          <div className="v-brand">
+            <BpLogo className="v-bp" />
+            <button type="button" className="v-mark" aria-label="Recap, Please! Back to the start" onClick={() => engine.current?.scrollTo(0)}>
+              RECAP, <span className="v-g">PLEASE!</span>
+            </button>
+          </div>
           <div className="v-ctl">
             <button type="button" className="v-pill" aria-pressed={auto} aria-label="Autoplay" data-auto onClick={() => engine.current?.toggleAuto()}>
               <svg width="10" height="12" viewBox="0 0 10 12" aria-hidden="true"><path d={auto ? 'M0 0h3v12H0zM7 0h3v12H7z' : 'M0 0l10 6-10 6z'} fill="currentColor" /></svg>

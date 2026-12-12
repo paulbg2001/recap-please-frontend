@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { ApiError, checkin, getFestivalMap, getStages, getWallet } from '../api';
 import type { FestivalMap, Stage, Wallet } from '../types';
+import { BpLogo } from '../ui/BpLogo';
 import { Button } from '../ui/Button';
 import { buzz } from '../ui/buzz';
 import { confetti } from '../ui/confetti';
@@ -142,6 +143,7 @@ export function TokensHub() {
     <div className="tk">
       <header className="tk-top">
         <a className="linkbtn tk-back" href="/">‹ Home</a>
+        <BpLogo className="tk-logo" />
         <p className="kicker">Your BP tokens</p>
         <Display as="h1" className="tk-total">{total}</Display>
         <p className="tk-sub">

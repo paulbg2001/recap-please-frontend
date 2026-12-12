@@ -1,0 +1,4 @@
+.world { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+/* Over the world, under the content: keeps small text readable on any of them */
+.world-shade { position: absolute; inset: 0; z-index: 0; pointer-events: none;
+  background: radial-gradient(120% 90% at 50% 45%, #05050520, #05050590), linear-gradient(#05050560, #05050500 30%); }

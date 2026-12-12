@@ -9,7 +9,7 @@ type Props = { message: string; progress: number | null; onCancel: () => void };
 export function Prep({ message, progress, onCancel }: Props) {
   return (
     <section className="prep">
-      <div className="orb" aria-hidden="true"><i /><i /><i /><b /></div>
+      <div className="orb" aria-hidden="true"><i /><i /><i /><b /><s /><s /><s /><s /></div>
       <Display className="prep-title">
         Getting your<br /><span className="text-green">shots</span> ready
       </Display>

@@ -2,6 +2,7 @@
 // Only masked emails here: the full ones are in the downloaded CSV alone.
 import { useEffect, useRef, useState } from 'react';
 import type { AdminPrize, RaffleDraw } from '../../types';
+import { WorldBackdrop } from '../../ui/WorldBackdrop';
 import { confetti } from '../../ui/confetti';
 import { AdminButton } from '../ui/components';
 import { formatCount } from '../stats';
@@ -52,6 +53,7 @@ export function DrawReveal({ draw, prizes, live, onDownload, onClose }: Props) {
 
   return (
     <div ref={box} className="raffle-reveal" data-app-frame role="dialog" aria-modal="true" aria-label="Raffle winners">
+      <WorldBackdrop world={done ? 8 : 2} light className="raffle-reveal-world" />
       <button type="button" className="raffle-reveal-close" onClick={onClose} aria-label="Close">×</button>
 
       {!done && (

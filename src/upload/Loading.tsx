@@ -145,11 +145,13 @@ export function Loading({ files, ready, sets, onRead, onDone }: LoadingProps) {
     <section ref={screenRef} className="loading absolute inset-0 overflow-hidden">
       <div className="loading-scan" />
       <svg ref={pinsRef} className="absolute inset-0 h-full w-full" viewBox={`0 0 100 ${VIEW_H}`} preserveAspectRatio="none" aria-hidden="true">
-        <path d="M-5 120 C 20 112, 35 128, 55 118 S 90 112, 105 120 L105 190 L-5 190 Z" fill="#04140a" stroke="#00ff0040" strokeWidth=".3" />
+        <path d="M-5 120 C 20 112, 35 128, 55 118 S 90 112, 105 120 L105 190 L-5 190 Z" fill="#04140a90" stroke="#00ff0080" strokeWidth=".3" />
         <path d="M0 40 H100 M0 60 H100 M0 80 H100 M0 100 H100 M20 0 V180 M40 0 V180 M60 0 V180 M80 0 V180" fill="none" stroke="#ffffff10" strokeWidth=".2" />
         {PINS.map(([x, y], i) => (
           <g key={i} className="loading-pin" data-pin={i}>
             <circle className="ring" cx={x} cy={y} r="4" />
+            <circle className="ring late" cx={x} cy={y} r="4" />
+            <circle className="halo" cx={x} cy={y} r="5" />
             <circle cx={x} cy={y} r="1.4" fill="#00ff00" />
             <text x={x + 3} y={y + 1} fill="#f4f4ef" fontSize="3" fontFamily="Geist" fontWeight="800">{['MAIN', 'BEACH', 'CLUB'][i]}</text>
           </g>

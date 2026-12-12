@@ -487,11 +487,40 @@
   .v-sr { position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%) }
   .v-stamp2.v-bronze { --metal:linear-gradient(175deg,#ffe3c7,#c9793b 35%,#5f3113 52%,#f0b27e 70%,#84461e) }
   .v-stamp2.v-silver { --metal:linear-gradient(175deg,#fff,#b9bfc6 32%,#6d737b 52%,#e3e7eb 68%,#7d848c) }
+  .v-brand { display:flex;align-items:center;gap:4px }
+  .v-bp { --logo-h:44px;margin-left:-6px }
+  /* Its box is empty right of the two letters: the title sits there, and steps back while the dots spell words */
+  .v-bp { margin-right:-58px }
+  .v-mark { position:relative;transition:opacity .3s }
+  .v-bp:hover+.v-mark,.v-bp:focus-visible+.v-mark { opacity:.12 }
+  /* Hover: scale, rotate and translate add to what the tracks already do with transform */
+  @media(hover:hover) {
+    .v-pill,.v-pol,.v-big,.v-owl,.v-rc,.v-tag,.v-twc,.v-mark,.v-dnav button { transition-property:transform,scale,rotate,translate,opacity,border-color,background,color,box-shadow;transition-duration:.45s }
+    .v-fly { transition-duration:1.2s }
+    .v-pill:hover { scale:1.05;box-shadow:0 0 28px rgba(98,255,59,.35) }
+    .v-pill:active { scale:.96 }
+    /* The overlay lets scrolling through, so what reacts to the mouse has to ask for it */
+    .v-ch.v-on :is(.v-pol,.v-big,.v-owl,.v-rc,.v-tag,.v-mc,.v-now,.v-twc) { pointer-events:auto }
+    .v-pol:hover { scale:1.1;rotate:4deg;z-index:5;box-shadow:0 30px 70px rgba(0,0,0,.7),0 0 40px rgba(98,255,59,.4) }
+    .v-big:hover { scale:1.06;text-shadow:0 0 90px rgba(98,255,59,.9) }
+    .v-owl:hover,.v-rc:hover { scale:1.04;rotate:3deg;box-shadow:0 0 120px rgba(98,255,59,.75) }
+    .v-tag:hover { scale:1.15;background:var(--neon) }
+    .v-twc:hover { scale:1.03;border-color:var(--neon) }
+    .v-mc .v-row b { transition:translate .35s,text-shadow .35s }
+    .v-mc .v-row:hover b { translate:8px 0;text-shadow:0 0 24px rgba(98,255,59,.6) }
+    .v-now:hover .v-art { animation-duration:1.5s }
+    .v-pick button:hover:not(:disabled),.v-vote button:hover:not(:disabled) { border-color:var(--neon);translate:4px 0 }
+    .v-vote button { transition:border-color .25s,translate .25s }
+    .v-mark:hover { scale:1.05 }
+    .v-hero h1:hover span { animation:v-glitch .5s steps(2) }
+    .v-dnav button:hover { border-color:var(--neon);color:var(--neon);scale:1.1 }
+  }
   @media (prefers-reduced-motion:reduce) {
     *,*::before,*::after { animation:none!important;transition:none!important }
   }
 }
 
+@keyframes v-glitch { 25%{transform:translate(-4px,2px) skewX(-6deg);text-shadow:4px 0 var(--pink),-4px 0 #0ff}60%{transform:translate(4px,-2px);text-shadow:-4px 0 var(--pink),4px 0 #0ff} }
 @keyframes v-gr { 33%{transform:translate(-3%,2%)}66%{transform:translate(2%,-3%)} }
 @keyframes v-eq { to{height:12px} }
 @keyframes v-mq { to{transform:translateX(-50%)} }

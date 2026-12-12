@@ -7,6 +7,7 @@
   --color-green: #00ff00;   /* the one accent: big numbers, buttons, glow */
   --color-green-2: #56ff50; /* secondary accent */
   --color-green-3: #006100; /* gradient ends */
+  --color-pink: #ff4fd8;    /* the story's second light: lasers, spotlights, small sparks. Never text or data */
   --color-ink: #f4f4ef;     /* main text */
   --color-mute: #8b9088;    /* labels, secondary text */
   --color-edge: #ffffff1a;  /* outlines, always as inset 0 0 0 1px */

@@ -2,6 +2,9 @@
 // /admin?sample: the overview on sample numbers, no login, clearly labelled, for the pitch.
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { clearSession, getSession } from '../session';
+import { BpLogo } from '../ui/BpLogo';
+import { hoverLight } from '../ui/hoverLight';
+import { WorldBackdrop } from '../ui/WorldBackdrop';
 import { AdminContext, type AdminShell } from './AdminContext';
 import { OrganizerLogin } from './OrganizerLogin';
 import { MapPage } from './pages/MapPage';
@@ -16,6 +19,10 @@ import { AdminButton, AdminToast, PageHeader } from './ui/components';
 import { Icon } from './ui/icons';
 import './admin.css';
 import './shell.css';
+import '../ui/motion.css';
+
+/** The story's world behind each page, dimmed. */
+const WORLDS: Record<AdminPageKey, number> = { overview: 8, map: 14, program: 10, activations: 11, raffle: 2, settings: 8 };
 
 const SAMPLE = new URLSearchParams(location.search).has('sample');
 
@@ -80,6 +87,8 @@ export function AdminApp() {
     return () => window.removeEventListener('keydown', keys);
   }, []);
 
+  useEffect(() => hoverLight(document.body), []);
+
   if (!loggedIn) {
     return <OrganizerLogin notice={notice} onLogin={() => { setNotice(null); setLoggedIn(true); }} />;
   }
@@ -89,8 +98,10 @@ export function AdminApp() {
   return (
     <AdminContext.Provider value={shell}>
       <div className="admin admin-shell">
+        <WorldBackdrop world={WORLDS[page]} light className="admin-world" />
         <aside className={`admin-nav ${drawer ? 'open' : ''}`} aria-label="Dashboard">
           <div className="admin-nav-brand">
+            <BpLogo className="admin-logo" />
             <p className="font-display text-[1.6em] uppercase leading-none">Recap, <span className="admin-glow">Please!</span></p>
             <p className="admin-kicker mt-1">Organizer</p>
           </div>

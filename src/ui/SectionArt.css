@@ -1,0 +1,25 @@
+.art { display: block; overflow: visible; color: var(--color-green); }
+/* Only what moves: the rays are already turned around the middle of the drawing */
+.art [class] { transform-box: fill-box; transform-origin: center; }
+.art-spin { animation: art-spin 5s linear infinite; }
+.art-eq rect { transform-box: fill-box; transform-origin: bottom; animation: art-eq .9s ease-in-out infinite alternate; }
+.art-flip { animation: art-flip 5s ease-in-out infinite; }
+.art-rays { animation: art-spin 14s linear infinite; }
+.art-flash { animation: art-flash 3s infinite; }
+.art-hop { animation: art-hop 2.4s ease-in-out infinite; }
+.art .art-card { transform-origin: 50% 120%; transform: rotate(calc(var(--i) * 10deg)) translateX(calc(var(--i) * 5px)); transition: transform .5s var(--ease-pop); }
+/* A faster loop would jump when the speed changes, so hover adds a move of its own */
+.art { transition: scale .45s var(--ease-pop), rotate .45s var(--ease-pop), filter .3s; }
+@media (hover: hover) {
+  :is(button, a, li):hover > .art { scale: 1.18; rotate: -6deg; filter: drop-shadow(0 0 10px #00ff0090); }
+  :is(button, a, li):hover > .art .art-card { transform: rotate(calc(var(--i) * 24deg)) translateX(calc(var(--i) * 12px)); }
+  :is(button, a, li):hover > .art .art-flip { animation: art-toss .9s var(--ease-out); }
+  :is(button, a, li):hover > .art .art-hop { animation: art-win .7s var(--ease-pop); }
+}
+@keyframes art-spin { to { transform: rotate(360deg); } }
+@keyframes art-eq { from { transform: scaleY(.25); } }
+@keyframes art-flip { 0%, 60%, 100% { transform: scaleX(1); } 80% { transform: scaleX(-1); } }
+@keyframes art-toss { 40% { transform: translateY(-22px) scaleX(-1); } 70% { transform: translateY(0) scaleX(1); } 85% { transform: translateY(-6px); } }
+@keyframes art-flash { 0%, 88%, 100% { opacity: .25; transform: none; } 92% { opacity: 1; transform: scale(2.4); } }
+@keyframes art-hop { 50% { transform: translateY(-4px) rotate(3deg); } }
+@keyframes art-win { 35% { transform: translateY(-14px) rotate(-10deg); } 65% { transform: rotate(8deg); } }

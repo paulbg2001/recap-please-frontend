@@ -22,6 +22,8 @@ export class Background {
   private readonly worlds = new Map<number, World>();
   /** Not compiled yet, in the order the story needs them. */
   private readonly waiting: number[];
+  /** Every world asked for, so that one that fails isn't compiled again at each frame. */
+  private readonly known: Set<number>;
   /** Lets a link finish in the background; without it, asking about a program waits for it. */
   private readonly parallel: { COMPLETION_STATUS_KHR: number } | null;
   private readonly maxDpr: number;
@@ -35,7 +37,8 @@ export class Background {
     this.canvas = canvas;
     this.octaves = phone ? 3 : 5;
     this.maxDpr = phone ? 1 : 1.5;
-    this.waiting = [...new Set(worlds)];
+    this.known = new Set(worlds);
+    this.waiting = [...this.known];
     this.gl = canvas.getContext('webgl', { antialias: false, alpha: false, powerPreference: 'high-performance' });
     this.parallel = this.gl?.getExtension('KHR_parallel_shader_compile') as { COMPLETION_STATUS_KHR: number } | null ?? null;
     canvas.style.background = FALLBACK;
@@ -87,6 +90,15 @@ export class Background {
     for (const name of NAMES) world.at[name] = gl.getUniformLocation(world.program, name);
     world.ready = true;
     return world;
+  }
+
+  /** Asks for a world, also one the constructor wasn't told about, and says whether it can be drawn yet. */
+  has(id: number): boolean {
+    if (!this.known.has(id)) {
+      this.known.add(id);
+      this.waiting.push(id);
+    }
+    return !!this.gl && !this.gl.isContextLost() && this.ready(this.gl, id) !== null;
   }
 
   /** One world at a time, so that scrolling stays smooth meanwhile. */

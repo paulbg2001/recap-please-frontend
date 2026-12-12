@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { Heatmap } from '../types';
+import './charts.css';
 import { formatCount, maxOf, percentOf } from './stats';
 
 /** From almost-black green to the accent: #0c140c → #00ff00, by share of the busiest cell. */
@@ -7,7 +8,7 @@ const cellColor = (value: number, max: number) =>
   `color-mix(in srgb, var(--color-green) ${percentOf(value, max)}%, #0c140c)`;
 
 export function HeatmapGrid({ heatmap }: { heatmap: Heatmap }) {
-  const [hover, setHover] = useState<string | null>(null);
+  const [hover, setHover] = useState<{ s: number; t: number } | null>(null);
   const max = maxOf(heatmap.values);
   const cols = heatmap.times.length;
 
@@ -20,12 +21,12 @@ export function HeatmapGrid({ heatmap }: { heatmap: Heatmap }) {
     <section className="admin-card" aria-label="Heatmap, hour by stage">
       <div className="flex items-baseline justify-between gap-4">
         <p className="admin-kicker">When and where the crowd was</p>
-        <p className="min-h-[1.4em] truncate text-[.85em] font-semibold text-ink" aria-live="polite">{hover ?? 'Hover a cell'}</p>
+        <p className="min-h-[1.4em] truncate text-[.85em] font-semibold text-ink" aria-live="polite">{hover ? describe(hover.s, hover.t) : 'Hover a cell'}</p>
       </div>
-      <div className="mt-5 grid items-center gap-x-3 gap-y-1.5" style={{ gridTemplateColumns: 'max-content minmax(0, 1fr)' }}>
+      <div className={`heat ${hover ? 'hovering' : ''} mt-5 grid items-center gap-x-3 gap-y-1.5`} style={{ gridTemplateColumns: 'max-content minmax(0, 1fr)' }}>
         {heatmap.stages.map((stage, s) => (
           <div key={stage} className="contents">
-            <span className="text-[.85em] font-bold">{stage.replace(/ Stage$/, '')}</span>
+            <span className={`heat-name text-[.85em] font-bold ${hover?.s === s ? 'on' : ''}`}>{stage.replace(/ Stage$/, '')}</span>
             <div className="grid gap-[3px]" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
               {heatmap.times.map((time, t) => {
                 const v = heatmap.values[s]?.[t];
@@ -33,10 +34,10 @@ export function HeatmapGrid({ heatmap }: { heatmap: Heatmap }) {
                 return (
                   <span
                     key={time}
-                    className={`admin-cell ${v == null ? 'hidden' : ''}`}
-                    style={v == null ? undefined : { background: cellColor(v, max) }}
+                    className={`admin-cell ${v == null ? 'masked' : ''} ${hover?.s === s || hover?.t === t ? 'lit' : ''}`}
+                    style={{ ['--i' as string]: s * 3 + t, background: v == null ? undefined : cellColor(v, max) }}
                     title={label}
-                    onMouseEnter={() => setHover(label)}
+                    onMouseEnter={() => setHover({ s, t })}
                     onMouseLeave={() => setHover(null)}
                   />
                 );
@@ -46,7 +47,7 @@ export function HeatmapGrid({ heatmap }: { heatmap: Heatmap }) {
         ))}
         <span />
         <div className="grid gap-[3px] text-[.7em] text-mute" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
-          {heatmap.times.map((time, t) => <span key={time}>{t % 4 === 0 ? time : ''}</span>)}
+          {heatmap.times.map((time, t) => <span key={time} className={`heat-time ${hover?.t === t ? 'on' : ''}`}>{hover?.t === t || (t % 4 === 0 && (!hover || Math.abs(hover.t - t) > 2)) ? time : ''}</span>)}
         </div>
       </div>
       <p className="mt-4 text-[.75em] text-mute">30-minute slots · hatched: fewer than 10 fans, hidden for privacy</p>

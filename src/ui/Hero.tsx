@@ -1,5 +1,6 @@
 // from prototype: #intro, intro(). The look of the login, home and sections: moving rows, falling letters, content.
 import type { ReactNode } from 'react';
+import { BpLogo } from './BpLogo';
 import { Display } from './Display';
 import './Hero.css';
 
@@ -10,13 +11,15 @@ type HeroProps = {
   words: [string, string];
   children: ReactNode;
   tag?: ReactNode;
+  /** The BP logo: large above the tag, or small next to it when the screen is full. */
+  logo?: 'large' | 'inline' | 'none';
   /** At the top of the screen, over the moving rows. */
   top?: ReactNode;
 };
 
 const ROWS = ['outline', 'green', 'fill', 'outline', 'green', 'fill', 'outline'];
 
-export function Hero({ names, words, children, tag, top }: HeroProps) {
+export function Hero({ names, words, children, tag, top, logo = 'large' }: HeroProps) {
   let delay = .15;
 
   return (
@@ -34,7 +37,8 @@ export function Hero({ names, words, children, tag, top }: HeroProps) {
       </Display>
       {top && <div className="hero-top">{top}</div>}
       <div className="hero-body">
-        {tag}
+        {logo === 'large' && <BpLogo size="large" />}
+        {logo === 'inline' ? <div className="hero-mark"><BpLogo />{tag}</div> : tag}
         <Display as="h1" className="title" aria-label={words.join(' ')}>
           {words.map((word, w) => (
             <span key={word} className={`word ${w ? 'hot' : ''}`} aria-hidden="true">

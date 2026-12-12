@@ -1,20 +1,29 @@
 /* from prototype: Intro. Shared by the login, home, recap and points screens. */
 .hero { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; }
-.marquees { position: absolute; inset: -12% -30% 38%; transform: rotate(-9deg); display: flex; flex-direction: column; justify-content: center; gap: 1.5cqh; opacity: .9; }
+.marquees { position: absolute; inset: -12% -30% 38%; transform: rotate(-9deg); display: flex; flex-direction: column; justify-content: center; gap: 1.5cqh; opacity: .6; }
 .mq { white-space: nowrap; font-size: 14cqw; }
-.mq span { display: inline-block; animation: mq 22s linear infinite; padding-right: 4cqw; }
+/* Tailwind has an "outline" class of its own */
+.mq.outline { outline: none; }
+.mq span { transition: color .4s, -webkit-text-stroke-color .4s, text-shadow .4s; display: inline-block; animation: mq 22s linear infinite; padding-right: 4cqw; }
 .mq:nth-child(even) span { animation-direction: reverse; animation-duration: 26s; }
-.mq.outline span { color: transparent; -webkit-text-stroke: 1px #ffffff40; }
+.mq.outline span { color: transparent; -webkit-text-stroke: 1px #ffffff50; }
 .mq.fill span { color: #0f160f; }
 .mq.green span { color: transparent; -webkit-text-stroke: 1px #00ff0070; }
 @keyframes mq { to { transform: translateX(-50%); } }
-.hero-body { position: relative; z-index: 3; padding: 20cqh 7cqw calc(5cqh + env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--color-bg) 32%); }
-.title { font-size: 26cqw; margin: 4cqh 0 3cqh; }
+.hero-body { position: relative; z-index: 3; padding: 9cqh 7cqw calc(5cqh + env(safe-area-inset-bottom)); background: linear-gradient(transparent, #05050590 30%, #050505b0); }
+.title { font-size: 26cqw; margin: 3cqh 0 2.5cqh; }
 .title .word { display: block; }
 .title .ch { display: inline-block; opacity: 0; transform: translateY(60%) rotate(8deg); animation: drop .7s var(--ease-spring) forwards; }
 .title .hot { color: var(--color-green); }
 .title .hot .ch { text-shadow: 0 0 30px #00ff0080; animation: drop .7s var(--ease-spring) forwards, glitch 3.2s 1.6s infinite; }
-@keyframes drop { to { opacity: 1; transform: none; } }
+@keyframes drop { from { filter: blur(12px); } to { opacity: 1; transform: none; filter: none; } }
+/* translate, rotate and scale add to the running animations instead of fighting them */
+.title .ch { transition: translate .5s var(--ease-pop), rotate .5s var(--ease-pop), scale .5s var(--ease-pop); }
+@media (hover: hover) {
+  .title .ch:hover { translate: 0 -.1em; rotate: -7deg; scale: 1.14; transition-duration: .12s; }
+  .title .ch:hover + .ch, .title .ch:has(+ .ch:hover) { translate: 0 -.05em; rotate: 3deg; scale: 1.05; transition-duration: .18s; }
+  .mq:hover span { color: var(--color-green); text-shadow: 0 0 40px #00ff0080; }
+}
 @keyframes glitch {
   0%, 92%, 100% { transform: none; text-shadow: 0 0 30px #00ff0080; }
   93% { transform: translate(-2px, 1px) skewX(-8deg); text-shadow: 3px 0 #ff00aa, -3px 0 #00ffff; }
@@ -30,4 +39,7 @@
 @media (prefers-reduced-motion: reduce) {
   .title .ch { opacity: 1; transform: none; }
 }
+.hero-mark { display: flex; align-items: center; justify-content: space-between; }
+.hero-mark .bp-logo { --logo-h: 15cqw; margin-left: -2cqw; }
+.hero-mark + .title { margin-top: 1.5cqh; }
 .hero-top { position: absolute; z-index: 4; inset: calc(2.5cqh + env(safe-area-inset-top)) 7cqw auto; }

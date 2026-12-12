@@ -157,7 +157,7 @@ export function RecapScreen({ recap, demo, own, points, shots: readShots, files:
   const files = useMemo(() => new Map(picked.map((file, i) => [`p${i}`, file])), [picked]);
 
   if (!data || program === 'loading') {
-    return <AppFrame><Prep message="Setting the stage…" progress={null} onCancel={onAgain} /></AppFrame>;
+    return <AppFrame world={3}><Prep message="Setting the stage…" progress={null} onCancel={onAgain} /></AppFrame>;
   }
   const lineup = demo ? DEMO_INPUT.lineup : program?.lineup ?? recap.concerts.map((c) => c.slot);
   return (

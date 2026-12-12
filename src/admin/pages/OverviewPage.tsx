@@ -3,6 +3,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { ApiError, getConcertStats, getHeatmap, getReach } from '../../api';
 import type { ConcertStat, Heatmap, Reach } from '../../types';
 import { useAdmin } from '../AdminContext';
+import { CrowdWaves } from '../CrowdWaves';
 import { HeatmapGrid } from '../HeatmapGrid';
 import { ReachRow } from '../ReachRow';
 import { SAMPLE_CONCERTS, SAMPLE_HEATMAP, SAMPLE_REACH } from '../sampleStats';
@@ -50,6 +51,8 @@ export function OverviewPage({ sample }: { sample: boolean }) {
   return (
     <>
       <Load section={stats.reach} what="Reach">{(reach) => <ReachRow reach={reach} />}</Load>
+      {/* While it loads or when it can't, the heatmap below says so */}
+      {stats.heatmap.status === 'ok' && <div className="mt-[clamp(14px,1.4vw,24px)]"><CrowdWaves heatmap={stats.heatmap.data} /></div>}
       <div className="admin-grid mt-[clamp(14px,1.4vw,24px)]">
         <Load section={stats.concerts} what="Concert audiences">{(concerts) => <TopConcerts stats={concerts} />}</Load>
         <Load section={stats.heatmap} what="Heatmap">{(heatmap) => <HeatmapGrid heatmap={heatmap} />}</Load>
