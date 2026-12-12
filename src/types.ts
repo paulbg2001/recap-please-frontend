@@ -1,9 +1,14 @@
 // The data contract: tasks/00-reguli-comune.md. Owned by C; changes only with everyone's agreement.
 // The backend DTOs (Java records) use exactly these field names.
 
-export type StageType = 'STAGE' | 'SPONSOR_ZONE' | 'ACTIVITY';   // ACTIVITY: roata, photo booth, jocuri (N7)
+// Un loc de pe harta festivalului (M1). ACTIVITY: roata, photo booth, standuri; dă tokeni BP la check-in (M4).
+export type StageType = 'STAGE' | 'SPONSOR_ZONE' | 'ACTIVITY';
 export type Stage = { id: number; name: string; type: StageType; lat: number; lng: number; radiusMeters: number; sponsor?: string | null;
-  points?: number | null; opensAt?: string | null; closesAt?: string | null };   // N7/N8: punctele locului și orele zilnice "HH:mm"
+  description?: string | null;
+  tokens?: number | null;        // tokeni BP pe check-in; null sau 0 = nu dă
+  opensAt?: string | null;       // "HH:mm", ora festivalului; ambele null = deschis mereu; closesAt poate fi după miezul nopții
+  closesAt?: string | null;
+  active?: boolean };            // false: doar în /admin, ascuns pentru fani
 export type Slot = { id: number; artist: string; stage: string; startsAt: string; endsAt: string; spotifyArtistId?: string | null };
 
 // Ce trimite browserul pentru fiecare poză. Niciodată poza.
@@ -53,7 +58,8 @@ export type DemoAccount = { id: string; name: string; ticket: 'GA' | 'VIP'; nigh
 export type UserRole = 'FAN' | 'ORGANIZER';
 export type Session = { token: string; role: UserRole; account: DemoAccount | null };
 
-// Harta festivalului (N7): imaginea organizatorului + 3 puncte de calibrare pixel ↔ GPS.
+// Harta festivalului (M1): imaginea organizatorului + 3–8 puncte de calibrare pixel ↔ GPS (pixelii imaginii originale).
+// imageUrl e relativ la backend ("/api/map/image?v=…"): se pune în fața lui API_URL.
 export type FestivalMap = { imageUrl: string | null; width: number; height: number; calibration: { x: number; y: number; lat: number; lng: number }[] };
 // Portofelul de puncte (N8).
 export type Wallet = { id: string; total: number; items: { zone: string; points: number; night: number; at: string }[]; inRaffle: boolean };
