@@ -1,0 +1,16 @@
+# Inclus de Caddy-ul jurnalului (import /etc/caddy/sites/*.caddy), copiat de deploy.ps1 in /opt/vaultwarden/caddy.
+# Dupa modificari: /opt/recap-please/manage.sh proxy-reload (valideaza intai, ca sa nu opreasca jurnalul).
+recap.kipalabs.com {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+
+	reverse_proxy recap-web:80 {
+		header_up X-Real-IP {remote_host}
+	}
+}
