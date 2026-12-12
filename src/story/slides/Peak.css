@@ -1,0 +1,12 @@
+.s-peak { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.s-peak .flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; z-index: 4; animation: flash .9s ease-out .9s; }
+@keyframes flash { 0% { opacity: 0; } 8% { opacity: .85; } 100% { opacity: 0; } }
+.s-peak h2 { font-size: 34cqw; color: var(--color-green); margin: 1cqh 0 3cqh; white-space: nowrap; }
+.stack { position: relative; flex: 1; margin-top: 2cqh; appearance: none; border: 0; padding: 0; background: none; cursor: pointer; }
+.photo { position: absolute; left: 50%; top: 50%; width: 44cqw; height: 56cqw; margin: -28cqw 0 0 -22cqw; border-radius: 3cqw;
+  border: 1.6cqw solid var(--color-ink); border-bottom-width: 7cqw; box-shadow: 0 20px 40px #000c; transition: transform .7s var(--ease-spring); }
+.photo .pic { position: relative; width: 100%; height: 100%; overflow: hidden; }
+.photo .img { position: absolute; inset: 0; }
+/* a quarter turn swaps width and height */
+.photo .img.sideways { inset: auto; width: 47.4cqw; height: 40.8cqw; left: -3.3cqw; top: 3.3cqw; }
+.photo em { position: absolute; bottom: -5.6cqw; left: 1cqw; font: 800 2.8cqw/1 var(--font-sans); color: #222; font-style: normal; }
