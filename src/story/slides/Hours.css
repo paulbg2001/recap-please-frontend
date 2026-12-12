@@ -1,0 +1,7 @@
+.bgword { position: absolute; left: 0; bottom: 6cqh; white-space: nowrap; font-size: 46cqw; color: transparent;
+  -webkit-text-stroke: 1px #00ff0035; animation: mq 14s linear infinite; }
+@keyframes mq { to { transform: translateX(-50%); } }
+.odo { display: flex; flex-shrink: 0; font-size: 64cqw; height: .86em; overflow: hidden; color: var(--color-green); margin: 2cqh 0 0 -1cqw; }
+.odo .col { display: flex; flex-direction: column; transition: transform 2.2s var(--ease-slow); }
+.odo .col span { height: .86em; }
+.unit { font-size: 16cqw; margin-bottom: 3cqh; }
