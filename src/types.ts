@@ -1,0 +1,71 @@
+// The data contract: tasks/00-reguli-comune.md. Owned by C; changes only with everyone's agreement.
+// The backend DTOs (Java records) use exactly these field names.
+
+export type StageType = 'STAGE' | 'SPONSOR_ZONE' | 'ACTIVITY';   // ACTIVITY: roata, photo booth, jocuri (N7)
+export type Stage = { id: number; name: string; type: StageType; lat: number; lng: number; radiusMeters: number; sponsor?: string | null;
+  points?: number | null; opensAt?: string | null; closesAt?: string | null };   // N7/N8: punctele locului și orele zilnice "HH:mm"
+export type Slot = { id: number; artist: string; stage: string; startsAt: string; endsAt: string; spotifyArtistId?: string | null };
+
+// Ce trimite browserul pentru fiecare poză. Niciodată poza.
+export type PhotoPoint = { id: string; takenAt: string | null; offset?: string | null; lat?: number | null; lng?: number | null };
+
+export type MatchStatus = 'MATCHED_GPS' | 'MATCHED_TIME' | 'AMBIGUOUS' | 'AWAY_FROM_STAGES' | 'NO_SET_AT_THAT_TIME' | 'NO_TIME';
+export type PhotoMatch = { photoId: string; status: MatchStatus; slot: Slot | null; candidates: Slot[]; distanceMeters: number | null };
+export type Concert = { slot: Slot; photos: number; minutes: number; firstPhotoAt: string; lastPhotoAt: string };
+export type MatchResult = { photos: PhotoMatch[]; concerts: Concert[] };
+
+export type PersonaKey = 'NIGHT_OWL' | 'STAGE_HOPPER' | 'STAGE_LOYALIST' | 'FRONT_ROW' | 'EXPLORER';
+export type Persona = { key: PersonaKey; name: string; line: string };
+
+export type Recap = {
+  id: string;                                   // 8 caractere, pentru linkul /r/{id}
+  createdAt: string;
+  festival: { name: string; year: number; nights: number };
+  night: number | null;                          // null = tot festivalul; 1..5 = „Your Night N” (N4)
+  photoCount: number;
+  concerts: Concert[];                           // sortate după startsAt
+  totalMinutes: number;
+  favoriteStage: string;
+  minutesByStage: Record<string, number>;
+  latestPhoto: { at: string; night: number; artist: string | null; stage: string | null };
+  peak: { at: string; photos: number; artist: string | null; stage: string | null };
+  persona: Persona;
+  quiz: { answer: string; minutes: number; nights: number; options: string[] };   // options conține answer, amestecate
+  crowd: { yourSets: number; averageSets: number; percentile: number };
+  presale: { code: string; expiresAt: string } | null;                          // N1
+  points?: { earned: number; total: number; items: { zone: string; points: number; at: string }[] } | null;   // N8
+};
+
+export type CreateRecapRequest = {
+  photos: PhotoPoint[];
+  choices: Record<string, number>;   // photoId → slotId, pentru pozele AMBIGUOUS alese de fan
+  shareStats: boolean;               // fanul acceptă statisticile anonime (implicit true)
+  night?: number | null;             // N4
+  accountId?: string | null;         // N6
+  walletId?: string | null;          // N8: portofelul de puncte, din localStorage
+};
+
+// Harta festivalului (N7): imaginea organizatorului + 3 puncte de calibrare pixel ↔ GPS.
+export type FestivalMap = { imageUrl: string | null; width: number; height: number; calibration: { x: number; y: number; lat: number; lng: number }[] };
+// Portofelul de puncte (N8).
+export type Wallet = { id: string; total: number; items: { zone: string; points: number; night: number; at: string }[]; inRaffle: boolean };
+
+export type RecapEventType = 'SHARE' | 'LINK_VISIT' | 'TICKETS_CLICK' | 'PRESALE_SHOWN' | 'AFTERMOVIE_OPT_IN';
+
+// Doar în browser: miniaturile pozelor fanului, produse de C1, afișate de B (loading, teanc, afiș, imaginea de story).
+export type Shot = {
+  id: string;              // același id ca în PhotoPoint
+  url: string | null;      // miniatură mică (blob: din EXIF sau data: JPEG)
+  rotate: 0 | 90 | 180 | -90;  // miniaturile EXIF nu sunt rotite; rotește-le la afișare
+  time: string | null;     // "23:41", pentru etichete
+  bigUrl: string | null;   // copie ~720px, deja rotită, apare în fundal după loading
+};
+
+// Ce primește fiecare ecran al poveștii (B).
+export type SlideProps = { recap: Recap; shots: Shot[]; active: boolean };
+
+// Statistici (A4). null = sub pragul de anonimitate (mai puțin de 10 fani).
+export type ConcertStat = { slot: Slot; fans: number | null; avgMinutes: number | null; rating: number | null; ratings: number };
+export type Heatmap = { stages: string[]; times: string[]; values: (number | null)[][] };   // values[stageIndex][timeIndex], intervale de 30 min
+export type Reach = { recaps: number; shares: number; linkVisits: number; ticketClicks: number; estimatedViews: number; presaleShown: number; presaleUsed: number; aftermovieOptIns: number };
+export type SponsorStat = { zone: string; sponsor: string; fans: number | null; avgMinutes: number | null; byHour: (number | null)[] };

@@ -1,0 +1,1307 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#050505">
+<title>Recap, Please! — visual prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Geist:wght@400;600;800;900&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.20.0/matter.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/exifr@7/dist/full.umd.js"></script>
+<style>
+  /* Inspired by the festival's site: near-black, one neon green, condensed display type, uppercase pills */
+  :root {
+    --bg: #050505; --bg2: #0c0e0c; --g: #00ff00; --g2: #56ff50; --g3: #006100;
+    --ink: #f4f4ef; --mute: #8b9088; --edge: #ffffff1a;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; background: #000; color: var(--ink); font-family: Geist, system-ui, sans-serif; overflow: hidden; overscroll-behavior: none; }
+  .display { font-family: Anton, Impact, "Arial Narrow", sans-serif; text-transform: uppercase; line-height: .86; letter-spacing: -.005em; font-weight: 400; }
+  .g { color: var(--g); }
+
+  #app { position: relative; height: 100dvh; width: 100%; max-width: calc(100dvh * 9 / 16); margin: 0 auto; overflow: hidden;
+         background: radial-gradient(120% 70% at 50% 110%, #0a2a0a 0%, var(--bg) 60%); user-select: none; -webkit-user-select: none;
+         container-type: size; }
+  @media (min-width: 700px) {
+    #app { height: min(calc(100dvh - 40px), 900px); max-width: calc(min(calc(100dvh - 40px), 900px) * 9 / 16); margin-top: 20px;
+           border-radius: 32px; box-shadow: 0 0 0 1px #1c1f1c, 0 50px 140px -30px #00ff0040; }
+  }
+  .grain { position: absolute; inset: -50%; z-index: 80; pointer-events: none; opacity: .08;
+           background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+           animation: grain .8s steps(5) infinite; }
+  @keyframes grain { 0%{transform:translate(0,0)} 20%{transform:translate(-4%,3%)} 40%{transform:translate(3%,-5%)} 60%{transform:translate(-6%,-2%)} 80%{transform:translate(5%,4%)} 100%{transform:translate(0,0)} }
+  .glow { position: absolute; inset: 0; z-index: 1; pointer-events: none;
+          background: radial-gradient(circle at var(--gx, 50%) var(--gy, 40%), #00ff0026, transparent 38%); transition: background .1s; }
+  #confetti { position: absolute; inset: 0; z-index: 90; pointer-events: none; }
+
+  .screen { position: absolute; inset: 0; z-index: 2; opacity: 0; pointer-events: none; transition: opacity .5s; }
+  .screen.on { opacity: 1; pointer-events: auto; }
+
+  .btn { appearance: none; border: 0; cursor: pointer; font: 800 3.6cqw/1 Geist, sans-serif; letter-spacing: .06em; text-transform: uppercase;
+         height: 13cqw; padding: 0 8cqw; border-radius: 999px; background: var(--g); color: #000;
+         box-shadow: inset 0 1px #ffffff80, inset 0 -1px #0000002e, 0 12px 34px -10px #00ff00b0; transition: transform .15s; }
+  .btn:active { transform: scale(.95); }
+  .btn.glass { background: #141614a0; color: var(--ink); box-shadow: inset 0 0 0 1px var(--edge); backdrop-filter: blur(18px); }
+  .kicker { font: 800 3.4cqw/1.2 Geist, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: var(--mute); }
+  .sub { font: 500 4cqw/1.35 Geist, sans-serif; color: #cfd3cc; max-width: 80cqw; }
+
+  /* ---------- Intro ---------- */
+  #intro { display: flex; flex-direction: column; justify-content: flex-end; }
+  .marquees { position: absolute; inset: -12% -30% 38%; transform: rotate(-9deg); display: flex; flex-direction: column; justify-content: center; gap: 1.5cqh; opacity: .9; }
+  .mq { white-space: nowrap; font-size: 14cqw; }
+  .mq span { display: inline-block; animation: mq 22s linear infinite; padding-right: 4cqw; }
+  .mq:nth-child(even) span { animation-direction: reverse; animation-duration: 26s; }
+  .mq.outline span { color: transparent; -webkit-text-stroke: 1px #ffffff40; }
+  .mq.fill span { color: #0f160f; }
+  .mq.green span { color: transparent; -webkit-text-stroke: 1px #00ff0070; }
+  @keyframes mq { to { transform: translateX(-50%); } }
+  .intro-body { position: relative; z-index: 3; padding: 0 7cqw 9cqh; background: linear-gradient(transparent, var(--bg) 32%); padding-top: 20cqh; }
+  .tag { display: inline-flex; gap: 2cqw; align-items: center; font: 800 3cqw/1 Geist; letter-spacing: .12em; text-transform: uppercase;
+         padding: 2.2cqw 3.4cqw; border-radius: 99px; box-shadow: inset 0 0 0 1px var(--edge); background: #0f110fcc; }
+  .tag i { width: 2cqw; height: 2cqw; border-radius: 50%; background: var(--g); box-shadow: 0 0 10px var(--g); animation: blink 1.4s infinite; }
+  @keyframes blink { 50% { opacity: .25; } }
+  .title { font-size: 26cqw; margin: 4cqh 0 3cqh; }
+  .title .w { display: block; }
+  .title .ch { display: inline-block; opacity: 0; transform: translateY(60%) rotate(8deg); animation: drop .7s cubic-bezier(.2,1.4,.4,1) forwards; }
+  .title .g .ch { text-shadow: 0 0 30px #00ff0080; animation: drop .7s cubic-bezier(.2,1.4,.4,1) forwards, glitch 3.2s 1.6s infinite; }
+  @keyframes drop { to { opacity: 1; transform: none; } }
+  @keyframes glitch { 0%,92%,100% { transform: none; text-shadow: 0 0 30px #00ff0080; }
+                      93% { transform: translate(-2px, 1px) skewX(-8deg); text-shadow: 3px 0 #ff00aa, -3px 0 #00ffff; }
+                      96% { transform: translate(2px, -1px); text-shadow: -3px 0 #ff00aa, 3px 0 #00ffff; } }
+  .intro-body .sub { margin-bottom: 5cqh; }
+  .intro-body .btn { width: 100%; }
+  .intro-body small { display: block; text-align: center; margin-top: 2.4cqh; color: var(--mute); font-size: 3.2cqw; }
+
+  /* ---------- Loading ---------- */
+  #loading { overflow: hidden; }
+  #loading svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .pin circle.ring { fill: none; stroke: var(--g); stroke-width: .4; opacity: 0; transform-box: fill-box; transform-origin: center; }
+  .pin.hit circle.ring { animation: ring 1s ease-out; }
+  @keyframes ring { from { opacity: .9; transform: scale(.4); } to { opacity: 0; transform: scale(3.2); } }
+  .tile { position: absolute; width: 15cqw; height: 19cqw; border-radius: 2cqw; box-shadow: 0 10px 30px #000a, inset 0 0 0 1px #ffffff22;
+          font: 800 2.6cqw/1 Geist; display: flex; align-items: flex-end; padding: 1.4cqw; color: #fff; will-change: transform; }
+  .load-hud { position: absolute; left: 7cqw; right: 7cqw; top: 9cqh; z-index: 3; }
+  .load-count { font-size: 30cqw; margin-top: 3cqh; color: var(--g); text-shadow: 0 0 40px #00ff0060; }
+  .load-status { font: 700 3.6cqw/1.3 Geist; color: var(--ink); margin-top: 1.5cqh; min-height: 5cqh; }
+  .load-status b { color: var(--g); }
+  .scan { position: absolute; left: 0; right: 0; height: 22cqh; z-index: 2; pointer-events: none;
+          background: linear-gradient(transparent, #00ff0018 80%, #00ff0060 99%, transparent); animation: scan 1.6s linear infinite; }
+  @keyframes scan { from { top: -22cqh; } to { top: 100%; } }
+
+  /* ---------- Story shell ---------- */
+  .bars { position: absolute; top: 2.5cqh; left: 4cqw; right: 4cqw; z-index: 20; display: flex; gap: 1.2cqw; }
+  .bar { flex: 1; height: 3px; border-radius: 3px; background: #ffffff30; overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; background: var(--ink); }
+  .bar.manual.cur i { width: 100% !important; background: var(--g); animation: blink 1.2s infinite; }
+  .story-top { position: absolute; top: 5cqh; left: 4cqw; right: 4cqw; z-index: 20; display: flex; justify-content: space-between; align-items: center;
+               font: 800 3cqw/1 Geist; letter-spacing: .1em; text-transform: uppercase; }
+  .story-top span:last-child { color: var(--mute); }
+  #story.paused .slide.on * { animation-play-state: paused !important; }
+  .slide { position: absolute; inset: 0; padding: 14cqh 7cqw 8cqh; display: flex; flex-direction: column; opacity: 0; visibility: hidden; transition: opacity .35s, visibility .35s; overflow: hidden; }
+  .slide.on { opacity: 1; visibility: visible; }
+  .continue { position: absolute; bottom: 3.5cqh; right: 6cqw; z-index: 5; font: 800 3cqw/1 Geist; letter-spacing: .1em; text-transform: uppercase; color: var(--mute); }
+  .continue::after { content: " →"; color: var(--g); }
+  .rise { opacity: 0; transform: translateY(30px); }
+  .slide.on .rise { animation: rise .8s cubic-bezier(.2,.9,.3,1) forwards; animation-delay: var(--d, 0s); }
+  @keyframes rise { to { opacity: 1; transform: none; } }
+
+  /* Slide: hours */
+  .bgword { position: absolute; left: 0; bottom: 6cqh; white-space: nowrap; font-size: 46cqw; color: transparent; -webkit-text-stroke: 1px #00ff0035; }
+  .slide.on .bgword { animation: mq 14s linear infinite; }
+  .odo { display: flex; font-size: 64cqw; height: .86em; overflow: hidden; color: var(--g); margin: 2cqh 0 0 -1cqw; }
+  .odo .col { display: flex; flex-direction: column; transition: transform 2.2s cubic-bezier(.15,.9,.2,1); }
+  .odo .col span { height: .86em; }
+  .unit { font-size: 16cqw; margin-bottom: 3cqh; }
+
+  /* Slide: sets (physics) */
+  .s-sets .big { font-size: 30cqw; margin-top: 1cqh; }
+  .s-sets .big .count { color: var(--g); }
+  .hint { font: 700 3.4cqw/1 Geist; color: var(--g); margin-top: 2cqh; letter-spacing: .04em; }
+  .pit { position: absolute; left: 0; right: 0; bottom: 0; top: 40%; touch-action: none; }
+  .sticker { position: absolute; left: 0; top: 0; padding: 0 4.5cqw; height: 11cqw; border-radius: 99px; display: flex; align-items: center; white-space: nowrap;
+             font: 400 5.4cqw/1 Anton, Impact, sans-serif; text-transform: uppercase; cursor: grab; will-change: transform; box-shadow: 0 8px 20px #0008; }
+  .sticker.t0 { background: var(--g); color: #000; }
+  .sticker.t1 { background: var(--ink); color: #000; }
+  .sticker.t2 { background: #111; color: var(--g); box-shadow: inset 0 0 0 2px var(--g), 0 8px 20px #0008; }
+  .sticker.t3 { background: var(--g3); color: var(--ink); }
+
+  /* Slide: quiz */
+  .s-quiz h2 { font-size: 15cqw; line-height: .95; margin: 2cqh 0 4cqh; }
+  .opts { display: grid; gap: 2.4cqw; }
+  .opt { appearance: none; border: 0; cursor: pointer; text-align: left; display: flex; justify-content: space-between; align-items: center;
+         height: 16cqw; padding: 0 5cqw; border-radius: 4cqw; background: #141614; color: var(--ink); box-shadow: inset 0 0 0 1px var(--edge);
+         font: 400 7cqw/1 Anton, Impact, sans-serif; text-transform: uppercase; opacity: 0; transform: translateX(-20px);
+         transition: background .3s, color .3s, opacity .4s, transform .4s, box-shadow .3s; }
+  .slide.on .opt { opacity: 1; transform: none; }
+  .opt small { font: 800 3.2cqw/1 Geist, sans-serif; letter-spacing: .06em; color: var(--mute); }
+  .opt.right { background: var(--g); color: #000; box-shadow: 0 10px 40px -8px #00ff00aa; transform: scale(1.04); }
+  .opt.right small { color: #000; }
+  .opt.wrong { animation: shake .45s; background: #2a1414; color: #ff8a8a; }
+  .opt.dim { opacity: .35 !important; }
+  @keyframes shake { 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
+  .quiz-res { margin-top: 4cqh; min-height: 12cqw; opacity: 0; transition: opacity .4s; }
+  .quiz-res.on { opacity: 1; }
+
+  /* Slide: you vs the crowd */
+  .s-crowd h2 { font-size: 13.5cqw; line-height: .95; margin: 2cqh 0 3cqh; }
+  .guess-box { display: grid; justify-items: center; gap: 3cqh; margin-top: 2cqh; }
+  .guess { font-size: 38cqw; color: var(--g); text-shadow: 0 0 40px #00ff0060; font-variant-numeric: tabular-nums; }
+  .range { -webkit-appearance: none; appearance: none; width: 100%; height: 12cqw; background: transparent; touch-action: none; }
+  .range::-webkit-slider-runnable-track { height: 2.4cqw; border-radius: 99px; background: linear-gradient(90deg, var(--g3), var(--g)); }
+  .range::-webkit-slider-thumb { -webkit-appearance: none; width: 11cqw; height: 11cqw; margin-top: -4.3cqw; border-radius: 50%; background: var(--ink);
+                                 box-shadow: 0 0 0 4px #050505, 0 0 24px #00ff00; }
+  .range::-moz-range-track { height: 2.4cqw; border-radius: 99px; background: linear-gradient(90deg, var(--g3), var(--g)); }
+  .range::-moz-range-thumb { width: 11cqw; height: 11cqw; border: 0; border-radius: 50%; background: var(--ink); }
+  .guess-box .btn { width: 100%; }
+  .crowd-res { display: none; }
+  .crowd-res.on { display: block; }
+  .duel { display: flex; gap: 6cqw; height: 34cqh; align-items: flex-end; margin: 1cqh 0 3cqh; }
+  .col-bar { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 1.5cqw; }
+  .col-bar b { font-size: 16cqw; color: var(--g); }
+  .col-bar.avg b { color: var(--ink); }
+  .col-bar i { width: 100%; height: 0; border-radius: 3cqw 3cqw 0 0; background: linear-gradient(var(--g), var(--g3)); box-shadow: 0 0 30px #00ff0060;
+               transition: height 1.2s cubic-bezier(.2,1.2,.3,1); }
+  .col-bar.avg i { background: linear-gradient(#f4f4ef, #555); box-shadow: none; transition-delay: .25s; }
+  .col-bar span { font: 800 3.2cqw/1 Geist; letter-spacing: .1em; text-transform: uppercase; color: var(--mute); }
+  .verdict { font-size: 10cqw; margin-bottom: 1.5cqh; }
+
+  /* Slide: stages */
+  .spot { cursor: pointer; }
+  .spot.sel { box-shadow: 0 0 0 2px var(--ink); }
+  .map-hint { position: absolute; top: 3cqw; right: 3cqw; font: 800 2.8cqw/1 Geist; letter-spacing: .1em; text-transform: uppercase; color: var(--g); animation: blink 1.4s infinite; }
+  .stage-pop { position: absolute; left: 3cqw; right: 3cqw; bottom: 3cqw; display: flex; flex-wrap: wrap; gap: 1.6cqw; pointer-events: none; }
+  .stage-pop span { font: 400 4.4cqw/1 Anton, Impact, sans-serif; text-transform: uppercase; padding: 1.8cqw 3cqw; border-radius: 99px; background: var(--ink); color: #000;
+                    animation: pop .45s cubic-bezier(.2,1.6,.4,1) both; animation-delay: var(--d, 0s); }
+  @keyframes pop { from { transform: scale(0) rotate(-12deg); opacity: 0; } }
+
+  /* Slide: late (scrub the night) */
+  .scrub { position: absolute; left: 0; right: 0; top: 30%; bottom: 9cqh; z-index: 3; touch-action: none; cursor: ns-resize;
+           display: flex; align-items: flex-end; justify-content: center; }
+  .scrub span { font: 800 3cqw/1 Geist; letter-spacing: .1em; text-transform: uppercase; color: #ffffffb0; padding: 2.4cqw 4cqw; border-radius: 99px;
+                background: #00000055; backdrop-filter: blur(10px); }
+  .s-stages h2 { font-size: 19cqw; margin: 2cqh 0 4cqh; }
+  .stagemap { position: relative; height: 30cqh; margin-bottom: 4cqh; border-radius: 4cqw; background: radial-gradient(80% 80% at 50% 120%, #0c2c0c, #070907);
+              box-shadow: inset 0 0 0 1px var(--edge); overflow: hidden; }
+  .stagemap .sea { position: absolute; left: -10%; right: -10%; bottom: -30%; height: 55%; border-radius: 50% 50% 0 0; background: #04140a; box-shadow: 0 -2px 0 #00ff0030; }
+  .spot { position: absolute; transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(circle, #00ff00cc, #00ff0022 60%, transparent 70%); }
+  .slide.on .spot { animation: pulse 1.8s ease-in-out infinite; animation-delay: var(--d); }
+  @keyframes pulse { 50% { transform: translate(-50%, -50%) scale(1.18); filter: brightness(1.4); } }
+  .spot b { position: absolute; top: 105%; left: 50%; transform: translateX(-50%); font: 800 2.8cqw/1 Geist; letter-spacing: .1em; white-space: nowrap; color: var(--ink); }
+  .rows { display: grid; gap: 2.4cqh; }
+  .row .lbl { display: flex; justify-content: space-between; font: 800 3.6cqw/1 Geist; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 1cqh; }
+  .row .lbl span:last-child { color: var(--g); }
+  .row .track { height: 2.4cqw; border-radius: 99px; background: #ffffff14; overflow: hidden; }
+  .row .fill { height: 100%; width: 0; border-radius: inherit; background: linear-gradient(90deg, var(--g3), var(--g)); box-shadow: 0 0 16px #00ff0080; transition: width 1.4s cubic-bezier(.2,.9,.2,1); }
+
+  /* Slide: last one out */
+  .s-late { background: linear-gradient(#050505, #050505); }
+  .s-late .dawn { position: absolute; inset: 0; opacity: var(--dawn, 0);
+                  background: linear-gradient(180deg, #050505 0%, #1d0b2b 35%, #ff6a3d 78%, #ffd36e 100%); }
+  .s-late .sun { position: absolute; left: 50%; bottom: calc(-30cqw + var(--dawn, 0) * 22cqw); width: 60cqw; height: 60cqw; transform: translateX(-50%); border-radius: 50%;
+                 background: radial-gradient(circle, #fff6c9, #ffb347 55%, transparent 70%); opacity: var(--dawn, 0); }
+  .s-late > :is(p, h2, .clock) { position: relative; }
+  .clock { font-size: 40cqw; margin: 3cqh 0 4cqh; font-variant-numeric: tabular-nums; color: var(--ink); text-shadow: 0 0 40px #ffffff40; }
+  .s-late h2 { font-size: 14cqw; color: var(--g); margin-bottom: 2.5cqh; }
+
+  /* Slide: peak moment */
+  .s-peak .flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; z-index: 4; }
+  .slide.on .flash { animation: flash .9s ease-out .9s; }
+  @keyframes flash { 0% { opacity: 0; } 8% { opacity: .85; } 100% { opacity: 0; } }
+  .s-peak h2 { font-size: 34cqw; color: var(--g); margin: 1cqh 0 3cqh; }
+  .stack { position: relative; flex: 1; margin-top: 2cqh; cursor: pointer; }
+  .photo { position: absolute; left: 50%; top: 50%; width: 44cqw; height: 56cqw; margin: -28cqw 0 0 -22cqw; border-radius: 3cqw; border: 1.6cqw solid #f4f4ef;
+           border-bottom-width: 7cqw; box-shadow: 0 20px 40px #000c; transition: transform .7s cubic-bezier(.2,1.2,.3,1); }
+  .photo em { position: absolute; bottom: -5.6cqw; left: 1cqw; font: 800 2.8cqw/1 Geist; color: #222; font-style: normal; }
+
+  /* Slide: persona (scratch + holo) */
+  .s-persona h3 { font: 800 3.4cqw/1.2 Geist; letter-spacing: .14em; text-transform: uppercase; color: var(--mute); }
+  .cardwrap { flex: 1; display: grid; place-items: center; perspective: 900px; }
+  .holo { position: relative; width: 74cqw; aspect-ratio: 5 / 7; border-radius: 5cqw; overflow: hidden; transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+          transition: transform .15s; background: #0b0d0b; box-shadow: 0 30px 80px -20px #00ff0060, inset 0 0 0 1px #ffffff30; }
+  .holo .shine { position: absolute; inset: 0; mix-blend-mode: color-dodge; opacity: .55;
+                 background: linear-gradient(115deg, transparent 20%, #ff00aa55 36%, #00ffff55 46%, #00ff0066 56%, transparent 72%);
+                 background-size: 250% 250%; background-position: var(--mx, 50%) var(--my, 50%); }
+  .holo .inner { position: absolute; inset: 0; padding: 7cqw; display: flex; flex-direction: column; justify-content: space-between;
+                 background: radial-gradient(90% 60% at 50% 0%, #00ff0030, transparent), repeating-linear-gradient(0deg, #ffffff06 0 2px, transparent 2px 6px); }
+  .holo .inner .display { font-size: 17cqw; }
+  .holo .inner .moon { width: 22cqw; height: 22cqw; border-radius: 50%; box-shadow: inset -5cqw -2cqw 0 0 var(--g); filter: drop-shadow(0 0 20px #00ff00aa); }
+  .holo .inner p { font: 600 3.4cqw/1.35 Geist; color: #d6dad3; }
+  .holo canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; transition: opacity .6s; z-index: 3; }
+
+  /* Slide: playlist */
+  .s-play h2 { font-size: 15cqw; margin: 2cqh 0 3cqh; }
+  .vinyl { width: 62cqw; height: 62cqw; margin: 0 auto 4cqh; border-radius: 50%; touch-action: none; cursor: grab; position: relative;
+           background: repeating-radial-gradient(circle, #111 0 1px, #1b1b1b 1.5px 3px), #111;
+           box-shadow: 0 30px 60px #000c, inset 0 0 0 1px #ffffff12; }
+  .vinyl::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(from 30deg, transparent 0 10%, #ffffff14 14%, transparent 20% 60%, #ffffff10 64%, transparent 70%); }
+  .vinyl .label { position: absolute; inset: 32%; border-radius: 50%; background: var(--g); display: grid; place-items: center; text-align: center;
+                  font: 400 4cqw/.9 Anton, Impact, sans-serif; color: #000; text-transform: uppercase; }
+  .vinyl .label::after { content: ""; position: absolute; width: 3cqw; height: 3cqw; border-radius: 50%; background: #050505; }
+  .tracks { display: grid; gap: 1.6cqh; }
+  .tracks li { list-style: none; display: grid; grid-template-columns: 7cqw 1fr; align-items: center; font: 700 3.8cqw/1.2 Geist; }
+  .tracks li span { font: 400 5cqw/1 Anton, Impact, sans-serif; color: var(--g); }
+  .tracks li small { display: block; color: var(--mute); font-weight: 500; font-size: 3.2cqw; }
+  .s-play .btn { margin-top: auto; }
+
+  /* Slide: final poster */
+  .s-final { align-items: center; }
+  .poster { width: 76cqw; aspect-ratio: 9 / 16; max-height: 64cqh; border-radius: 4cqw; position: relative; overflow: hidden; margin-top: 1cqh;
+            transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .15s; box-shadow: 0 40px 90px -20px #00ff0070;
+            background: radial-gradient(110% 60% at 50% 0%, #00ff00 0%, #00a800 30%, #050505 70%); color: #000; padding: 6cqw; display: flex; flex-direction: column; }
+  .slide.on .poster { animation: slam .9s cubic-bezier(.2,1.5,.3,1); }
+  @keyframes slam { from { transform: scale(1.6) rotate(-6deg); opacity: 0; } }
+  .poster .p-title { font-size: 13cqw; }
+  .poster .p-year { font: 800 3cqw/1 Geist; letter-spacing: .14em; margin-top: 1.5cqw; }
+  .poster .p-strip { position: relative; flex: 1; margin: 2cqw 0; }
+  .poster .p-strip i { position: absolute; top: 50%; width: 30%; aspect-ratio: 3 / 4; border: 1.2cqw solid var(--ink); border-bottom-width: 4cqw; border-radius: 1.5cqw;
+                       box-shadow: 0 12px 24px #000a; transform: translateY(-50%) rotate(var(--r)); }
+  .poster .p-strip i:nth-child(1) { left: 6%; --r: -10deg; background: radial-gradient(circle at 40% 30%, #ff3df2, transparent 40%), linear-gradient(#1b0b3a, #050505); }
+  .poster .p-strip i:nth-child(2) { left: 35%; --r: 4deg; z-index: 1; background: radial-gradient(circle at 55% 35%, #00ff00, transparent 40%), linear-gradient(#002b10, #050505); }
+  .poster .p-strip i:nth-child(3) { left: 64%; --r: 12deg; background: radial-gradient(circle at 50% 70%, #ffd36e, transparent 45%), linear-gradient(#ff6a3d, #1d0b2b); }
+  .poster .p-grid { margin-top: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 3.5cqw 3cqw; color: var(--ink); }
+  .poster .p-grid div b { display: block; font: 400 9cqw/.9 Anton, Impact, sans-serif; color: var(--g); }
+  .poster .p-grid div { font: 700 2.6cqw/1.2 Geist; text-transform: uppercase; letter-spacing: .08em; }
+  .poster .p-foot { margin-top: 5cqw; font: 800 2.6cqw/1 Geist; letter-spacing: .14em; color: var(--mute); text-transform: uppercase; display: flex; justify-content: space-between; }
+  .final-actions { display: flex; gap: 3cqw; margin-top: 3.5cqh; width: 100%; }
+  .final-actions .btn { flex: 1; padding: 0; }
+  .linkbtn { appearance: none; background: none; border: 0; color: var(--mute); font: 700 3.2cqw/1.6 Geist, sans-serif; text-decoration: underline;
+             text-underline-offset: 3px; cursor: pointer; }
+  .intro-body small .linkbtn { display: block; margin: 1cqh auto 0; }
+
+  /* Preparing photos */
+  #prep { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 3cqh; padding: 0 8cqw; }
+  .orb { position: relative; width: 46cqw; height: 46cqw; }
+  .orb i { position: absolute; inset: 0; border-radius: 50%; border: 1px solid #00ff0070; animation: orb 2.4s ease-out infinite; }
+  .orb i:nth-child(2) { animation-delay: .8s; } .orb i:nth-child(3) { animation-delay: 1.6s; }
+  @keyframes orb { from { transform: scale(.3); opacity: 1; } to { transform: scale(1.25); opacity: 0; } }
+  .orb b { position: absolute; inset: 30%; border-radius: 50%; background: conic-gradient(from 0deg, var(--g), transparent 65%, var(--g));
+           -webkit-mask: radial-gradient(circle, transparent 55%, #000 57%); mask: radial-gradient(circle, transparent 55%, #000 57%);
+           filter: drop-shadow(0 0 12px var(--g)); animation: spin 1s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .prep-title { font-size: 15cqw; }
+  .prep-sub { font: 600 3.8cqw/1.4 Geist, sans-serif; color: #cfd3cc; min-height: 11cqw; max-width: 74cqw; }
+  .prog { width: 60cqw; height: 4px; border-radius: 9px; background: #ffffff1a; overflow: hidden; }
+  .prog i { display: block; height: 100%; width: 0; background: var(--g); box-shadow: 0 0 12px var(--g); transition: width .2s; }
+  .prog.indet i { width: 30%; animation: indet 1.2s ease-in-out infinite; }
+  @keyframes indet { from { transform: translateX(-100%); } to { transform: translateX(340%); } }
+  .tile.photo-tile { overflow: hidden; background: #111; text-shadow: 0 1px 4px #000; }
+  .tile .ti { position: absolute; left: 50%; top: 50%; width: 100%; height: 100%; background: center / cover; transform: translate(-50%, -50%) rotate(var(--rot, 0deg)); }
+  .tile .ti.sideways { width: 19cqw; height: 15cqw; }
+  .tile span { position: relative; }
+
+  /* Share sheet */
+  .sheet-bg { position: absolute; inset: 0; z-index: 96; background: #000b; opacity: 0; pointer-events: none; transition: opacity .3s; }
+  .sheet-bg.on { opacity: 1; pointer-events: auto; }
+  .sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 97; background: #0f110f; border-radius: 7cqw 7cqw 0 0; padding: 6cqw 6cqw 8cqw;
+           box-shadow: inset 0 1px #ffffff22, 0 -30px 80px #00ff0018; transform: translateY(105%); transition: transform .45s cubic-bezier(.2,.9,.3,1); }
+  .sheet.on { transform: none; }
+  .sheet h3 { font-size: 10cqw; margin-bottom: 5cqw; }
+  .sheet .pv { display: flex; gap: 5cqw; align-items: center; }
+  .sheet img { width: 26cqw; aspect-ratio: 9 / 16; object-fit: cover; border-radius: 2.5cqw; box-shadow: 0 12px 30px #000c, inset 0 0 0 1px #fff2; background: #050505; }
+  .sheet ol { font: 600 3.6cqw/1.45 Geist, sans-serif; padding-left: 5cqw; color: #d6dad3; display: grid; gap: 1.6cqw; }
+  .sheet ol li::marker { color: var(--g); font-weight: 800; }
+  .row-btns { display: flex; gap: 3cqw; margin-top: 6cqw; }
+  .row-btns .btn { flex: 1; padding: 0; text-decoration: none; display: grid; place-items: center; }
+
+  .toast { position: absolute; left: 50%; bottom: 13cqh; transform: translate(-50%, 20px); opacity: 0; transition: .3s; z-index: 95;
+           background: var(--ink); color: #000; font: 800 3.2cqw/1 Geist; padding: 3cqw 5cqw; border-radius: 99px; pointer-events: none; }
+  .toast.on { opacity: 1; transform: translate(-50%, 0); }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="glow"></div>
+
+  <!-- Intro -->
+  <section class="screen on" id="intro">
+    <div class="marquees display" id="marquees"></div>
+    <div class="intro-body">
+      <div class="tag"><i></i>Beach, Please! 2026 · Costinești</div>
+      <h1 class="display title" id="title"><span class="w">Recap,</span><span class="w g">Please!</span></h1>
+      <p class="sub">Your photos already know where you were. Pick your <b class="g">best 20 shots</b> and we rebuild your festival, set by set.</p>
+      <button class="btn" id="start">Drop your photos</button>
+      <input type="file" id="picker" accept="image/*" multiple hidden>
+      <small>Photos never leave your phone. <button class="linkbtn" id="demo">No photos handy? Try the demo</button></small>
+    </div>
+  </section>
+
+  <!-- Shown the moment the picker opens: after tapping "Done", iOS converts the photos before the page gets them -->
+  <section class="screen" id="prep">
+    <div class="orb"><i></i><i></i><i></i><b></b></div>
+    <div class="display prep-title">Getting your<br><span class="g">photos</span> ready</div>
+    <p class="prep-sub" id="prepSub">Pick your festival photos…</p>
+    <div class="prog indet" id="prog"><i></i></div>
+    <button class="linkbtn" id="prepCancel">Cancel</button>
+  </section>
+
+  <!-- Loading -->
+  <section class="screen" id="loading">
+    <div class="scan"></div>
+    <svg viewBox="0 0 100 177.8" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M-5 120 C 20 112, 35 128, 55 118 S 90 112, 105 120 L105 190 L-5 190 Z" fill="#04140a" stroke="#00ff0040" stroke-width=".3"/>
+      <g fill="none" stroke="#ffffff10" stroke-width=".2">
+        <path d="M0 40 H100 M0 60 H100 M0 80 H100 M0 100 H100 M20 0 V180 M40 0 V180 M60 0 V180 M80 0 V180"/>
+      </g>
+      <g class="pin" data-pin="0"><circle class="ring" cx="28" cy="70" r="4"/><circle cx="28" cy="70" r="1.4" fill="#00ff00"/><text x="31" y="71" fill="#f4f4ef" font-size="3" font-family="Geist" font-weight="800">MAIN</text></g>
+      <g class="pin" data-pin="1"><circle class="ring" cx="68" cy="96" r="4"/><circle cx="68" cy="96" r="1.4" fill="#00ff00"/><text x="71" y="97" fill="#f4f4ef" font-size="3" font-family="Geist" font-weight="800">BEACH</text></g>
+      <g class="pin" data-pin="2"><circle class="ring" cx="44" cy="108" r="4"/><circle cx="44" cy="108" r="1.4" fill="#00ff00"/><text x="47" y="109" fill="#f4f4ef" font-size="3" font-family="Geist" font-weight="800">CLUB</text></g>
+    </svg>
+    <div class="load-hud">
+      <div class="kicker">Reconstructing your festival</div>
+      <div class="display load-count" id="loadCount">0</div>
+      <div class="load-status" id="loadStatus"></div>
+    </div>
+    <div id="tiles"></div>
+  </section>
+
+  <!-- Story -->
+  <section class="screen" id="story">
+    <div class="bars" id="bars"></div>
+    <div class="story-top"><span>Recap, <span class="g">Please!</span></span><span>BP 2026</span></div>
+
+    <div class="slide s-hours" data-k="hours" data-dur="6500">
+      <div class="display bgword">5 days · 5 nights · 5 days · 5 nights ·</div>
+      <p class="kicker rise">You were there for</p>
+      <div class="display odo" id="odo"></div>
+      <div class="display unit rise" style="--d:.5s">hours</div>
+      <p class="sub rise" style="--d:.9s">in front of a stage. That's more than a full day of bass, sand and screaming every lyric.</p>
+    </div>
+
+    <div class="slide s-quiz" data-k="quiz" data-dur="0">
+      <p class="kicker rise">Quick quiz</p>
+      <h2 class="display rise" style="--d:.1s">Who did you spend the most <span class="g">time</span> with?</h2>
+      <div class="opts" id="quizOpts"></div>
+      <p class="sub quiz-res" id="quizRes"></p>
+      <div class="continue">Tap right</div>
+    </div>
+
+    <div class="slide s-sets" data-k="sets" data-dur="0">
+      <p class="kicker rise">You caught</p>
+      <div class="display big rise" style="--d:.15s"><span class="count" data-to="14">0</span> sets</div>
+      <p class="hint rise" style="--d:.4s">Grab them. Throw them. They're yours.</p>
+      <div class="pit" id="pit"></div>
+      <div class="continue">Tap right</div>
+    </div>
+
+    <div class="slide s-crowd" data-k="crowd" data-dur="0">
+      <p class="kicker rise">You vs. the crowd</p>
+      <h2 class="display rise" style="--d:.1s">How many sets did the <span class="g">average fan</span> catch?</h2>
+      <div class="guess-box rise" style="--d:.25s" id="guessBox">
+        <div class="display guess" id="guessVal">7</div>
+        <input type="range" min="1" max="20" value="7" class="range interactive" id="guess" aria-label="Your guess">
+        <button class="btn interactive" id="lockGuess">Lock it in</button>
+      </div>
+      <div class="crowd-res" id="crowdRes">
+        <div class="duel">
+          <div class="col-bar"><b class="display" id="youN">14</b><i id="youBar"></i><span>You</span></div>
+          <div class="col-bar avg"><b class="display" id="avgN">9</b><i id="avgBar"></i><span>Average fan</span></div>
+        </div>
+        <p class="verdict display" id="verdict"></p>
+        <p class="sub">You out-raved <b class="g">82%</b> of fans at Beach, Please! 2026.</p>
+      </div>
+      <div class="continue">Tap right</div>
+    </div>
+
+    <div class="slide s-stages" data-k="stages" data-dur="0">
+      <p class="kicker rise">Your home base</p>
+      <h2 class="display rise" style="--d:.1s">Main Stage <span class="g">loyalist</span></h2>
+      <div class="stagemap rise" style="--d:.25s">
+        <div class="sea"></div>
+        <div class="spot interactive" data-stage="main" style="left:30%;top:34%;width:30cqw;height:30cqw;--d:0s"><b>MAIN · 14H</b></div>
+        <div class="spot interactive" data-stage="beach" style="left:72%;top:52%;width:20cqw;height:20cqw;--d:.4s"><b>BEACH · 9H</b></div>
+        <div class="spot interactive" data-stage="club" style="left:48%;top:70%;width:14cqw;height:14cqw;--d:.8s"><b>CLUB · 6H</b></div>
+        <div class="map-hint">Tap a stage</div>
+        <div class="stage-pop" id="stagePop"></div>
+      </div>
+      <div class="rows">
+        <div class="row rise" style="--d:.4s"><div class="lbl"><span>Main Stage</span><span>14h 20m</span></div><div class="track"><div class="fill" data-w="100"></div></div></div>
+        <div class="row rise" style="--d:.5s"><div class="lbl"><span>Beach Stage</span><span>9h 05m</span></div><div class="track"><div class="fill" data-w="63"></div></div></div>
+        <div class="row rise" style="--d:.6s"><div class="lbl"><span>Club Stage</span><span>6h 10m</span></div><div class="track"><div class="fill" data-w="43"></div></div></div>
+      </div>
+    </div>
+
+    <div class="slide s-late" data-k="late" data-dur="0">
+      <div class="dawn"></div><div class="sun"></div>
+      <p class="kicker rise">Your last photo of the night</p>
+      <div class="display clock" id="clock">21:00</div>
+      <h2 class="display rise" style="--d:2.6s">Last one out.</h2>
+      <p class="sub rise" style="--d:3s">Night 3, Club Stage. You stayed until the sun came up over the Black Sea.</p>
+      <div class="scrub interactive" id="scrub"><span class="rise" style="--d:3.4s">Drag up and down to replay the night</span></div>
+      <div class="continue">Tap right</div>
+    </div>
+
+    <div class="slide s-peak" data-k="peak" data-dur="7500">
+      <div class="flash"></div>
+      <p class="kicker rise">Peak moment · Night 2 · 00:47</p>
+      <h2 class="display rise" style="--d:.1s">23 pics</h2>
+      <p class="sub rise" style="--d:.3s">in 4 minutes, at Main Stage. Something happened there. Tap the stack.</p>
+      <div class="stack interactive" id="stack"></div>
+    </div>
+
+    <div class="slide s-persona" data-k="persona" data-dur="0">
+      <h3 class="rise">Your festival type</h3>
+      <p class="sub rise" style="--d:.1s">Scratch the card.</p>
+      <div class="cardwrap">
+        <div class="holo interactive" id="holo">
+          <div class="inner">
+            <div class="moon"></div>
+            <div>
+              <div class="display">The Night <span class="g">Owl</span></div>
+              <p>73% of your photos were taken after midnight. Daylight is a rumor to you.</p>
+            </div>
+          </div>
+          <div class="shine"></div>
+          <canvas id="scratch"></canvas>
+        </div>
+      </div>
+      <div class="continue">Tap right</div>
+    </div>
+
+    <div class="slide s-play" data-k="play" data-dur="9000">
+      <p class="kicker rise">Your festival, as a playlist</p>
+      <h2 class="display rise" style="--d:.1s">Replay <span class="g">mode</span></h2>
+      <div class="vinyl interactive" id="vinyl"><div class="label">BP<br>2026</div></div>
+      <ul class="tracks" id="tracks"></ul>
+      <button class="btn interactive rise" id="spotify" style="--d:.9s">Save to Spotify</button>
+    </div>
+
+    <div class="slide s-final" data-k="final" data-dur="0">
+      <div class="poster interactive" id="poster">
+        <div class="display p-title">Replay,<br>Please!</div>
+        <div class="p-year">Beach, Please! 2026 · Costinești</div>
+        <div class="p-strip"><i></i><i></i><i></i></div>
+        <div class="p-grid">
+          <div><b>31H</b>at the stage</div>
+          <div><b>14</b>sets caught</div>
+          <div><b>Main</b>home base</div>
+          <div><b>05:12</b>last one out</div>
+        </div>
+        <div class="p-foot"><span>The Night Owl</span><span>recap.please</span></div>
+      </div>
+      <div class="final-actions">
+        <button class="btn interactive" id="share">Share to story</button>
+        <button class="btn glass interactive" id="replay">Replay</button>
+      </div>
+    </div>
+  </section>
+
+  <div class="sheet-bg" id="sheetBg"></div>
+  <div class="sheet" id="sheet">
+    <h3 class="display">Post it to your <span class="g">story</span></h3>
+    <div class="pv">
+      <img id="sheetImg" alt="Your story image">
+      <ol>
+        <li>Save the image</li>
+        <li>Open Instagram, then Story</li>
+        <li>Pick it from your gallery. The caption is already copied, just paste it.</li>
+      </ol>
+    </div>
+    <div class="row-btns">
+      <a class="btn" id="saveImg" download="replay-please.png">Save image</a>
+      <a class="btn glass" id="openIg" href="instagram://story-camera">Open Instagram</a>
+    </div>
+  </div>
+
+  <canvas id="confetti"></canvas>
+  <div class="toast" id="toast"></div>
+  <div class="grain"></div>
+</div>
+
+<script>
+// Demo data: the real app gets this from the backend's Recap object
+const ARTISTS = ['Playboi Carti', 'Future', 'Yeat', 'Don Toliver', 'Tyla', 'Quavo', 'Sheck Wes', 'Ski Mask', 'Rich Amiri', 'JELEEL!'];
+const SETS = ['Playboi Carti', 'Future', 'Yeat', 'Don Toliver', 'Tyla', 'Quavo', 'Sheck Wes', 'Ski Mask', 'Rich Amiri', 'JELEEL!', 'Set #11', 'Set #12', 'Set #13', 'Set #14'];
+const TRACKS = [['Playboi Carti', 'Main Stage · Night 1'], ['Future', 'Main Stage · Night 2'], ['Yeat', 'Main Stage · Night 2'], ['Don Toliver', 'Club Stage · Night 3'], ['Tyla', 'Beach Stage · Night 1']];
+const HOURS = 31;
+
+const $ = (id) => document.getElementById(id);
+const app = $('app');
+const wait = (ms) => new Promise(r => setTimeout(r, ms));
+const rand = (a, b) => a + Math.random() * (b - a);
+// Haptic tick on Android; iOS browsers ignore vibrate()
+const buzz = (pattern) => { try { navigator.vibrate?.(pattern); } catch { /* not supported */ } };
+
+// Pointer glow
+app.addEventListener('pointermove', (e) => {
+  const r = app.getBoundingClientRect();
+  app.style.setProperty('--gx', ((e.clientX - r.left) / r.width * 100) + '%');
+  app.style.setProperty('--gy', ((e.clientY - r.top) / r.height * 100) + '%');
+});
+
+function show(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id));
+}
+
+function toast(text) {
+  const t = $('toast');
+  t.textContent = text;
+  t.classList.add('on');
+  setTimeout(() => t.classList.remove('on'), 1800);
+}
+
+/* ---------- Intro ---------- */
+(function intro() {
+  const rows = ['outline', 'green', 'fill', 'outline', 'green', 'fill', 'outline'];
+  $('marquees').innerHTML = rows.map((cls, i) => {
+    const names = [...ARTISTS.slice(i % ARTISTS.length), ...ARTISTS.slice(0, i % ARTISTS.length)].join(' · ') + ' · ';
+    return `<div class="mq ${cls}"><span>${names}${names}</span></div>`;
+  }).join('');
+  let delay = 0.15;
+  document.querySelectorAll('#title .w').forEach(w => {
+    w.innerHTML = [...w.textContent].map(ch => `<span class="ch" style="animation-delay:${(delay += 0.06).toFixed(2)}s${w.classList.contains('g') ? `,${(delay + 1.6).toFixed(2)}s` : ''}">${ch}</span>`).join('');
+  });
+})();
+
+/* ---------- Picking photos ---------- */
+const MAX_TILES = 36;
+// items: { file, url (small thumbnail), rotate (deg), time, canvas/bigUrl (larger copy, made lazily) }
+const shots = { files: 0, items: [] };
+const prep = { timer: 0, active: false };
+const timing = {};
+
+function showPrep() {
+  prep.active = true;
+  show('prep');
+  $('prog').className = 'prog indet';
+  const lines = ['Pick your best 20 festival shots…', 'Your phone is handing them over…', 'Fewer photos, faster recap. Hang tight.', 'Big festival, big camera roll…'];
+  let i = 0;
+  $('prepSub').textContent = lines[0];
+  clearInterval(prep.timer);
+  prep.timer = setInterval(() => { $('prepSub').textContent = lines[Math.min(++i, lines.length - 1)]; }, 2600);
+}
+
+function hidePrep() {
+  prep.active = false;
+  clearInterval(prep.timer);
+  show('intro');
+}
+
+$('start').addEventListener('click', () => {
+  const picker = $('picker');
+  picker.value = '';
+  Object.keys(timing).forEach(k => delete timing[k]);
+  timing.tap = performance.now();
+  showPrep();       // before the picker opens, so it's already there when the picker closes
+  picker.click();
+});
+$('picker').addEventListener('cancel', hidePrep);
+$('prepCancel').addEventListener('click', hidePrep);
+$('demo').addEventListener('click', () => runLoading());
+$('picker').addEventListener('change', (e) => {
+  timing.change = performance.now();
+  const files = [...e.target.files].filter(f => f.type.startsWith('image/') || /\.(heic|heif)$/i.test(f.name));
+  if (!files.length) return hidePrep();
+  if (prep.active) runLoading(files);
+});
+
+async function mapLimit(items, limit, fn) {
+  let next = 0;
+  const worker = async () => { while (next < items.length) { const i = next++; await fn(items[i], i); } };
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+}
+
+/** Time + the thumbnail embedded in the EXIF (a few KB), instead of decoding the full 12 MP photo. */
+async function readShot(file) {
+  const shot = { file, url: null, rotate: 0, time: null, canvas: null, bigUrl: null };
+  try {
+    const tags = await exifr.parse(file, { reviveValues: false, translateValues: false, pick: ['DateTimeOriginal', 'CreateDate', 'Orientation'] });
+    const raw = tags?.DateTimeOriginal || tags?.CreateDate;
+    if (typeof raw === 'string') shot.time = raw.slice(11, 16);
+    shot.rotate = { 3: 180, 6: 90, 8: -90 }[tags?.Orientation] || 0;   // EXIF thumbnails are stored unrotated
+  } catch { /* no EXIF */ }
+  try { shot.url = await exifr.thumbnailUrl(file) || null; } catch { /* no embedded thumbnail */ }
+  if (!shot.url) {
+    // Screenshots and some HEICs have no embedded thumbnail: decode a small copy (the browser rotates it)
+    const small = await decodeScaled(file, 240);
+    shot.url = small ? small.toDataURL('image/jpeg', .8) : null;
+    shot.rotate = 0;
+  }
+  return shot;
+}
+
+async function decodeScaled(file, maxSide) {
+  try {
+    const bmp = await createImageBitmap(file);
+    const s = Math.min(1, maxSide / Math.max(bmp.width, bmp.height));
+    const c = document.createElement('canvas');
+    c.width = Math.round(bmp.width * s);
+    c.height = Math.round(bmp.height * s);
+    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+    bmp.close?.();
+    return c;
+  } catch {
+    return null;   // a format this browser can't decode
+  }
+}
+
+/** Larger copy, only for the few photos shown big (peak stack, poster, story image). */
+async function largeCanvas(shot) {
+  shot.canvas ??= await decodeScaled(shot.file, 720);
+  return shot.canvas;
+}
+
+/** Runs in the background while the first story slides play. */
+function warmUpLarge() {
+  mapLimit(shots.items.slice(0, 7), 2, async (shot) => {
+    const c = await largeCanvas(shot);
+    if (c) shot.bigUrl = c.toDataURL('image/jpeg', .85);
+  });
+}
+
+const photoBg = (i) => {
+  const shot = shots.items[i % (shots.items.length || 1)];
+  const url = shot?.bigUrl || (shot?.rotate === 0 && shot.url);
+  return url ? `url(${url})` : null;
+};
+
+/* ---------- Loading: photos fly onto the festival map as soon as each one is read ---------- */
+async function runLoading(files = []) {
+  prep.active = false;
+  clearInterval(prep.timer);
+  story.file = null;
+  shots.files = files.length;
+  shots.items = [];
+  show('loading');
+  const tilesEl = $('tiles');
+  tilesEl.innerHTML = '';
+  $('loadCount').textContent = '0';
+  const photoCount = files.length || 36;
+  const statuses = ['Reading timestamps…', `Reading GPS from <b>${photoCount}</b> photos…`, 'Found you at <b>Main Stage</b>', 'Matching sets to the program…', 'Night 3, <b>05:12</b>. Really?', 'Building your recap…'];
+  let s = 0, count = 0, nextSlot = 0;
+  const statusTimer = setInterval(() => { $('loadStatus').innerHTML = statuses[Math.min(s++, statuses.length - 1)]; }, 550);
+  $('loadStatus').innerHTML = statuses[s++];
+  const W = app.clientWidth, H = app.clientHeight;
+  const flights = [];
+  const launch = (shot, i) => {
+    const now = performance.now();
+    nextSlot = Math.max(nextSlot, now);
+    flights.push(flyTile(tilesEl, shot, i, nextSlot - now, W, H, () => { $('loadCount').textContent = ++count; }));
+    nextSlot += Math.min(65, 1500 / Math.min(files.length || 36, MAX_TILES));
+  };
+  if (files.length) {
+    await mapLimit(files.slice(0, MAX_TILES), 6, async (file, i) => {
+      const shot = await readShot(file);
+      shots.items[i] = shot;
+      timing.firstTile ??= performance.now();
+      launch(shot, i);
+    });
+    timing.allRead = performance.now();
+  } else {
+    for (let i = 0; i < 36; i++) launch(null, i);
+  }
+  await Promise.all(flights);
+  timing.done = performance.now();
+  $('loadCount').textContent = photoCount;
+  clearInterval(statusTimer);
+  $('loadStatus').innerHTML = '<b>14 sets</b> found. Here we go.';
+  reportTiming(files);
+  warmUpLarge();
+  await wait(500);
+  startStory();
+}
+
+function flyTile(tilesEl, shot, i, delay, W, H, onLand) {
+  const pins = [[28, 70 / 177.8], [68, 96 / 177.8], [44, 108 / 177.8]];
+  const t = document.createElement('div');
+  t.className = 'tile';
+  if (shot?.url) {
+    t.classList.add('photo-tile');
+    const img = document.createElement('b');
+    img.className = 'ti' + (shot.rotate % 180 ? ' sideways' : '');
+    img.style.backgroundImage = `url(${shot.url})`;
+    img.style.setProperty('--rot', shot.rotate + 'deg');
+    const label = document.createElement('span');
+    label.textContent = shot.time || '';
+    t.append(img, label);
+  } else {
+    const hue = [120, 300, 30, 190, 90][i % 5];
+    t.style.background = `radial-gradient(circle at ${rand(20, 80)}% ${rand(10, 50)}%, hsl(${hue} 100% 60% / .9), transparent 45%), radial-gradient(circle at ${rand(20, 80)}% 90%, hsl(${(hue + 120) % 360} 90% 40%), #050505 70%)`;
+    t.textContent = shot?.time || `${String(21 + Math.floor(i / 6) % 4).padStart(2, '0').replace('24', '00')}:${String(Math.floor(rand(0, 59))).padStart(2, '0')}`;
+  }
+  tilesEl.append(t);
+  const pin = pins[i % 3];
+  const fromX = rand(-10, W - 40), fromY = H + rand(20, 200);
+  const toX = pin[0] / 100 * W - t.offsetWidth / 2 + rand(-12, 12);
+  const toY = pin[1] * H - t.offsetHeight / 2 + rand(-12, 12);
+  const anim = t.animate([
+    { transform: `translate(${fromX}px, ${fromY}px) rotate(${rand(-30, 30)}deg) scale(1)` },
+    { transform: `translate(${(fromX + toX) / 2 + rand(-60, 60)}px, ${H * .45}px) rotate(${rand(-15, 15)}deg) scale(1.15)`, offset: .55 },
+    { transform: `translate(${toX}px, ${toY}px) rotate(0deg) scale(.08)`, opacity: .2 },
+  ], { duration: 950, delay, easing: 'cubic-bezier(.3,.7,.3,1)', fill: 'both' });
+  return anim.finished.then(() => {
+    t.remove();
+    onLand();
+    const g = document.querySelector(`.pin[data-pin="${i % 3}"]`);
+    g.classList.remove('hit'); void g.getBoundingClientRect(); g.classList.add('hit');
+  });
+}
+
+/** Prototype only: sends how long each step took on this phone to the backend's diagnostics log. */
+function reportTiming(files) {
+  if (!files.length) return;
+  const ms = (a, b) => (timing[a] && timing[b]) ? Math.round(timing[b] - timing[a]) : null;
+  const report = {
+    kind: 'prototype-timing', accept: $('picker').accept, photos: files.length,
+    types: [...new Set(files.map(f => f.type || f.name.split('.').pop()))].join(','),
+    avgSizeKb: Math.round(files.reduce((sum, f) => sum + f.size, 0) / files.length / 1024),
+    tapToFilesMs: ms('tap', 'change'),
+    filesToFirstTileMs: ms('change', 'firstTile'),
+    filesToAllReadMs: ms('change', 'allRead'),
+    filesToStoryMs: ms('change', 'done'),
+    exifThumbnails: shots.items.filter(sh => sh.url?.startsWith('blob:')).length,
+  };
+  fetch('/api/diagnostics', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ userAgent: navigator.userAgent, photos: [report] }) }).catch(() => {});
+}
+
+/* ---------- Story engine ---------- */
+const slides = [...document.querySelectorAll('.slide')];
+const story = { i: 0, elapsed: 0, last: 0, paused: false };
+$('bars').innerHTML = slides.map(s => `<div class="bar${s.dataset.dur === '0' ? ' manual' : ''}"><i></i></div>`).join('');
+const bars = [...document.querySelectorAll('.bar')];
+
+const enter = {}, leave = {};
+
+function go(i) {
+  if (i < 0) i = 0;
+  if (i >= slides.length) return;
+  const prev = slides[story.i];
+  if (prev.classList.contains('on')) leave[prev.dataset.k]?.(prev);
+  story.i = i;
+  slides.forEach((s, k) => s.classList.toggle('on', k === i));
+  bars.forEach((b, k) => { b.classList.toggle('cur', k === i); b.firstChild.style.width = k < i ? '100%' : '0%'; });
+  story.elapsed = 0;
+  enter[slides[i].dataset.k]?.(slides[i]);
+}
+
+function tick(now) {
+  const dt = now - (story.last || now);
+  story.last = now;
+  const s = slides[story.i];
+  const dur = Number(s.dataset.dur);
+  if ($('story').classList.contains('on') && dur) {
+    if (!story.paused) story.elapsed += dt;
+    bars[story.i].firstChild.style.width = Math.min(100, story.elapsed / dur * 100) + '%';
+    if (story.elapsed >= dur) go(story.i + 1);
+  }
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+
+function startStory() {
+  show('story');
+  go(0);
+}
+
+// Tap left/right to navigate, hold to pause; interactive elements keep their gestures
+(function gestures() {
+  const el = $('story');
+  let down = null, holdTimer = 0;
+  el.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('.interactive')) return;
+    down = { x: e.clientX, y: e.clientY, t: performance.now() };
+    holdTimer = setTimeout(() => { story.paused = true; el.classList.add('paused'); }, 220);
+  });
+  el.addEventListener('pointerup', (e) => {
+    clearTimeout(holdTimer);
+    if (!down) return;
+    const held = performance.now() - down.t > 220;
+    const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y) > 12;
+    story.paused = false;
+    el.classList.remove('paused');
+    down = null;
+    if (held || moved) return;
+    const r = el.getBoundingClientRect();
+    go(e.clientX - r.left < r.width * .3 ? story.i - 1 : story.i + 1);
+  });
+  window.addEventListener('keydown', (e) => {
+    if (!$('story').classList.contains('on')) return;
+    if (e.key === 'ArrowRight') go(story.i + 1);
+    if (e.key === 'ArrowLeft') go(story.i - 1);
+  });
+})();
+
+function countUp(el, to, ms = 1200) {
+  const t0 = performance.now();
+  const step = (now) => {
+    const p = Math.min(1, (now - t0) / ms);
+    el.textContent = Math.round(to * (1 - Math.pow(1 - p, 3)));
+    if (p < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
+/* Slide: hours (odometer) */
+enter.hours = () => {
+  const odo = $('odo');
+  const digits = String(HOURS).split('');
+  odo.innerHTML = digits.map(() => `<div class="col">${Array.from({ length: 30 }, (_, k) => `<span>${k % 10}</span>`).join('')}</div>`).join('');
+  const cols = [...odo.children];
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    cols.forEach((c, k) => {
+      c.style.transitionDelay = (k * .25) + 's';
+      c.style.transform = `translateY(-${(20 + Number(digits[k])) * 0.86}em)`;
+    });
+  }));
+};
+
+/* Slide: sets (Matter.js stickers you can grab and throw) */
+const physics = { engine: null, runner: null, items: [], drag: null };
+enter.sets = (slide) => {
+  countUp(slide.querySelector('.count'), 14, 1400);
+  const { Engine, Runner, Bodies, Composite, Events } = Matter;
+  const pit = $('pit');
+  pit.innerHTML = '';
+  const W = pit.clientWidth, H = pit.clientHeight;
+  const engine = physics.engine = Engine.create({ gravity: { y: 1.1 } });
+  const wall = { isStatic: true };
+  Composite.add(engine.world, [
+    Bodies.rectangle(W / 2, H + 30, W * 2, 60, wall),
+    Bodies.rectangle(-30, H / 2, 60, H * 3, wall),
+    Bodies.rectangle(W + 30, H / 2, 60, H * 3, wall),
+  ]);
+  physics.items = [];
+  const token = physics.token = {};
+  SETS.forEach((name, i) => {
+    const el = document.createElement('div');
+    el.className = `sticker interactive t${i % 4}`;
+    el.textContent = name;
+    pit.append(el);
+    const w = el.offsetWidth, h = el.offsetHeight;
+    setTimeout(() => {
+      if (physics.token !== token) return;
+      const body = Bodies.rectangle(rand(w / 2, W - w / 2), -h - rand(0, 200), w, h,
+        { chamfer: { radius: h / 2 }, restitution: .45, friction: .4, angle: rand(-.5, .5) });
+      Matter.Body.setAngularVelocity(body, rand(-.08, .08));
+      Composite.add(engine.world, body);
+      physics.items.push({ el, body, w, h });
+    }, 500 + i * 110);
+  });
+  Events.on(engine, 'afterUpdate', () => {
+    for (const { el, body, w, h } of physics.items) {
+      el.style.transform = `translate(${body.position.x - w / 2}px, ${body.position.y - h / 2}px) rotate(${body.angle}rad)`;
+    }
+  });
+  physics.runner = Runner.run(Runner.create(), engine);
+};
+leave.sets = () => {
+  if (physics.runner) Matter.Runner.stop(physics.runner);
+  if (physics.engine) Matter.Engine.clear(physics.engine);
+  physics.runner = physics.engine = physics.token = null;
+};
+(function stickerDrag() {
+  const pit = $('pit');
+  const local = (e) => { const r = pit.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+  pit.addEventListener('pointerdown', (e) => {
+    const item = physics.items.find(it => it.el === e.target.closest('.sticker'));
+    if (!item || !physics.engine) return;
+    pit.setPointerCapture(e.pointerId);
+    const p = local(e);
+    const c = Matter.Constraint.create({ pointA: p, bodyB: item.body, pointB: { x: p.x - item.body.position.x, y: p.y - item.body.position.y }, stiffness: .2, damping: .1, length: 0 });
+    Matter.Composite.add(physics.engine.world, c);
+    physics.drag = c;
+    item.el.style.cursor = 'grabbing';
+    buzz(8);
+  });
+  pit.addEventListener('pointermove', (e) => { if (physics.drag) physics.drag.pointA = local(e); });
+  const release = () => {
+    if (physics.drag && physics.engine) Matter.Composite.remove(physics.engine.world, physics.drag);
+    physics.drag = null;
+  };
+  pit.addEventListener('pointerup', release);
+  pit.addEventListener('pointercancel', release);
+})();
+
+/** A short tap on an interactive area still navigates, like anywhere else in the story. */
+function tapToNavigate(el, start, e) {
+  if (Math.hypot(e.clientX - start.x, e.clientY - start.y) > 10 || performance.now() - start.t > 250) return;
+  const r = $('story').getBoundingClientRect();
+  go(e.clientX - r.left < r.width * .3 ? story.i - 1 : story.i + 1);
+}
+
+/* Slide: quiz (guess your most-watched artist) */
+const QUIZ = { answer: 'Playboi Carti', time: '2h 40m', options: ['Future', 'Playboi Carti', 'Don Toliver'] };
+enter.quiz = () => {
+  $('quizRes').classList.remove('on');
+  $('quizOpts').innerHTML = QUIZ.options.map((a, i) =>
+    `<button class="opt interactive" style="transition-delay:${.35 + i * .1}s,${.35 + i * .1}s,${.35 + i * .1}s,${.35 + i * .1}s"><span>${a}</span><small>?</small></button>`).join('');
+  $('quizOpts').querySelectorAll('.opt').forEach(btn => btn.addEventListener('click', () => answerQuiz(btn)));
+};
+function answerQuiz(picked) {
+  const opts = [...$('quizOpts').querySelectorAll('.opt')];
+  if (opts.some(o => o.classList.contains('right'))) return;
+  opts.forEach(o => { o.style.transitionDelay = '0s'; });
+  const right = opts.find(o => o.textContent.startsWith(QUIZ.answer));
+  const correct = picked === right;
+  if (!correct) { picked.classList.add('wrong'); buzz([30, 40, 30]); }
+  setTimeout(() => {
+    right.classList.add('right');
+    right.querySelector('small').textContent = QUIZ.time;
+    opts.filter(o => o !== right && o !== picked).forEach(o => o.classList.add('dim'));
+    $('quizRes').innerHTML = correct
+      ? `<b class="g">Called it.</b> ${QUIZ.time} with ${QUIZ.answer}, across 2 nights. You know yourself.`
+      : `<b class="g">Plot twist.</b> It was ${QUIZ.answer}: ${QUIZ.time}, across 2 nights. Your camera roll doesn't lie.`;
+    $('quizRes').classList.add('on');
+    if (correct) {
+      buzz(20);
+      const r = right.getBoundingClientRect(), a = app.getBoundingClientRect();
+      confetti(r.left - a.left + r.width / 2, r.top - a.top + r.height / 2, 120);
+    }
+  }, correct ? 0 : 500);
+}
+
+/* Slide: you vs the crowd (guess with a slider, then the reveal) */
+const CROWD = { you: 14, avg: 9 };
+enter.crowd = () => {
+  $('guessBox').style.display = '';
+  $('crowdRes').classList.remove('on');
+  $('youBar').style.height = $('avgBar').style.height = '0';
+  $('guess').value = 7;
+  $('guessVal').textContent = 7;
+};
+$('guess').addEventListener('input', (e) => {
+  $('guessVal').textContent = e.target.value;
+  buzz(4);
+});
+$('lockGuess').addEventListener('click', () => {
+  const guess = Number($('guess').value), off = Math.abs(guess - CROWD.avg);
+  $('guessBox').style.display = 'none';
+  $('crowdRes').classList.add('on');
+  $('verdict').innerHTML = off === 0 ? 'Spot <span class="g">on.</span>' : off <= 2 ? 'So <span class="g">close.</span>' : 'Not even <span class="g">close.</span>';
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    $('youBar').style.height = '100%';
+    $('avgBar').style.height = (CROWD.avg / CROWD.you * 100) + '%';
+  }));
+  buzz(off === 0 ? [20, 40, 20] : 15);
+  if (off === 0) confetti(app.clientWidth / 2, app.clientHeight / 2, 160);
+});
+
+/* Slide: stages (tap a stage to see who you watched there) */
+const STAGE_SETS = {
+  main: ['Playboi Carti', 'Future', 'Yeat', 'Quavo', 'Sheck Wes'],
+  beach: ['Tyla', 'JELEEL!', 'Rich Amiri'],
+  club: ['Don Toliver', 'Ski Mask'],
+};
+enter.stages = (slide) => {
+  slide.querySelectorAll('.fill').forEach(f => { f.style.width = '0'; });
+  setTimeout(() => slide.querySelectorAll('.fill').forEach(f => { f.style.width = f.dataset.w + '%'; }), 500);
+  slide.querySelectorAll('.spot').forEach(s => s.classList.remove('sel'));
+  $('stagePop').innerHTML = '';
+};
+document.querySelectorAll('.spot').forEach(spot => spot.addEventListener('click', () => {
+  document.querySelectorAll('.spot').forEach(s => s.classList.toggle('sel', s === spot));
+  $('stagePop').innerHTML = STAGE_SETS[spot.dataset.stage].map((a, i) => `<span style="--d:${i * .06}s">${a}</span>`).join('');
+  buzz(10);
+}));
+
+/* Slide: last one out (clock runs from 21:00 to 05:12, the sky turns to sunrise; then drag to replay) */
+const NIGHT = { from: 21 * 60, to: 29 * 60 + 12, p: 0 };
+function setNight(slide, p) {
+  NIGHT.p = Math.max(0, Math.min(1, p));
+  const m = Math.round(NIGHT.from + (NIGHT.to - NIGHT.from) * NIGHT.p) % (24 * 60);
+  $('clock').textContent = `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+  slide.style.setProperty('--dawn', Math.max(0, (NIGHT.p - .55) / .45).toFixed(3));
+}
+enter.late = (slide) => {
+  const t0 = performance.now(), ms = 2600;
+  const step = (now) => {
+    const p = Math.min(1, (now - t0) / ms);
+    setNight(slide, 1 - Math.pow(1 - p, 4));
+    if (p < 1 && slide.classList.contains('on') && !NIGHT.dragging) requestAnimationFrame(step);
+  };
+  setNight(slide, 0);
+  requestAnimationFrame(step);
+};
+(function nightScrub() {
+  const el = $('scrub'), slide = el.closest('.slide');
+  let start = null, lastStep = 0;
+  el.addEventListener('pointerdown', (e) => {
+    start = { x: e.clientX, y: e.clientY, t: performance.now(), p: NIGHT.p };
+    NIGHT.dragging = true;
+    el.setPointerCapture(e.pointerId);
+  });
+  el.addEventListener('pointermove', (e) => {
+    if (!start) return;
+    setNight(slide, start.p + (start.y - e.clientY) / (el.clientHeight * .9));   // drag up = later
+    const step = Math.round(NIGHT.p * 30);
+    if (step !== lastStep) { lastStep = step; buzz(3); }
+  });
+  el.addEventListener('pointerup', (e) => {
+    NIGHT.dragging = false;
+    if (start) tapToNavigate(el, start, e);
+    start = null;
+  });
+})();
+
+/* Slide: peak moment (photo stack fans out after the flash, tap to shuffle) */
+const stackState = { order: [] };
+function layoutStack() {
+  const photos = [...$('stack').children];
+  stackState.order.forEach((idx, pos) => {
+    const p = photos[idx];
+    const spread = pos - (photos.length - 1) / 2;
+    p.style.zIndex = pos;
+    p.style.transform = `translate(${spread * 4}cqw, ${Math.abs(spread) * 1.2}cqw) rotate(${spread * 5}deg)`;
+  });
+}
+enter.peak = () => {
+  const stack = $('stack');
+  stack.innerHTML = Array.from({ length: 7 }, (_, i) => {
+    const hue = [120, 300, 40, 180, 90, 330, 60][i];
+    const bg = photoBg(i) ? `${photoBg(i)} center / cover` : `
+      radial-gradient(circle at ${rand(20, 80)}% ${rand(10, 40)}%, hsl(${hue} 100% 65%), transparent 35%),
+      radial-gradient(ellipse at 50% 120%, #000 30%, transparent 60%),
+      linear-gradient(hsl(${(hue + 160) % 360} 70% 25%), #050505)`;
+    const label = shots.items[i]?.time || `00:${String(43 + i).padStart(2, '0')}`;
+    return `<div class="photo" style="transform:translate(0,40cqh) rotate(${rand(-20, 20)}deg);background:${bg}"><em>${label}</em></div>`;
+  }).join('');
+  stackState.order = [...Array(7).keys()];
+  setTimeout(layoutStack, 1000);
+};
+$('stack').addEventListener('click', () => {
+  stackState.order.unshift(stackState.order.pop());
+  layoutStack();
+});
+
+/* Slide: persona (scratch card, then a holographic tilt card) */
+enter.persona = () => {
+  const holo = $('holo'), cv = $('scratch');
+  const r = holo.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  cv.width = r.width * dpr; cv.height = r.height * dpr;
+  cv.style.opacity = 1; cv.style.pointerEvents = 'auto';
+  const ctx = cv.getContext('2d');
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.scale(dpr, dpr);
+  const grd = ctx.createLinearGradient(0, 0, r.width, r.height);
+  grd.addColorStop(0, '#1b1f1b'); grd.addColorStop(.5, '#3a403a'); grd.addColorStop(1, '#141714');
+  ctx.fillStyle = grd; ctx.fillRect(0, 0, r.width, r.height);
+  for (let i = 0; i < 1400; i++) { ctx.fillStyle = `rgba(255,255,255,${Math.random() * .08})`; ctx.fillRect(Math.random() * r.width, Math.random() * r.height, 2, 2); }
+  ctx.fillStyle = '#00ff00';
+  ctx.font = `${r.width * .13}px Anton, Impact, sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.fillText('SCRATCH', r.width / 2, r.height / 2 - r.width * .02);
+  ctx.fillText('ME', r.width / 2, r.height / 2 + r.width * .12);
+  ctx.globalCompositeOperation = 'destination-out';
+  scratch.ctx = ctx; scratch.done = false; scratch.moves = 0;
+};
+const scratch = { ctx: null, down: false, done: false, moves: 0, last: null };
+(function scratchAndTilt() {
+  const cv = $('scratch'), holo = $('holo');
+  const pos = (e) => { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+  cv.addEventListener('pointerdown', (e) => { scratch.down = true; scratch.last = pos(e); cv.setPointerCapture(e.pointerId); });
+  cv.addEventListener('pointerup', () => { scratch.down = false; });
+  cv.addEventListener('pointermove', (e) => {
+    if (!scratch.down || scratch.done) return;
+    const p = pos(e), ctx = scratch.ctx;
+    ctx.lineCap = 'round'; ctx.lineWidth = 56;
+    ctx.beginPath(); ctx.moveTo(scratch.last.x, scratch.last.y); ctx.lineTo(p.x, p.y); ctx.stroke();
+    scratch.last = p;
+    if (++scratch.moves % 8 === 0 && clearedRatio(cv) > .5) {
+      scratch.done = true;
+      cv.style.opacity = 0; cv.style.pointerEvents = 'none';
+      const r = holo.getBoundingClientRect(), a = app.getBoundingClientRect();
+      confetti(r.left - a.left + r.width / 2, r.top - a.top + r.height / 3, 160);
+      buzz([20, 30, 20]);
+    }
+  });
+  function clearedRatio(c) {
+    const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+    let clear = 0, n = 0;
+    for (let i = 3; i < d.length; i += 4 * 40) { n++; if (d[i] === 0) clear++; }
+    return clear / n;
+  }
+  const tilt = (el) => el.addEventListener('pointermove', (e) => {
+    const r = el.getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+    el.style.setProperty('--ry', ((x - .5) * 24) + 'deg');
+    el.style.setProperty('--rx', ((.5 - y) * 24) + 'deg');
+    el.style.setProperty('--mx', (x * 100) + '%');
+    el.style.setProperty('--my', (y * 100) + '%');
+  });
+  tilt(holo);
+  tilt($('poster'));
+  [holo, $('poster')].forEach(el => el.addEventListener('pointerleave', () => { el.style.setProperty('--rx', '0deg'); el.style.setProperty('--ry', '0deg'); }));
+})();
+
+/* Slide: playlist (spinning vinyl you can scratch) */
+const vinyl = { angle: 0, vel: .6, dragging: false, lastA: 0, raf: 0 };
+enter.play = () => {
+  $('tracks').innerHTML = TRACKS.map(([a, where], i) =>
+    `<li class="rise" style="--d:${.35 + i * .1}s"><span>${String(i + 1).padStart(2, '0')}</span><div>${a}<small>${where}</small></div></li>`).join('');
+  $('spotify').textContent = 'Save to Spotify';
+  cancelAnimationFrame(vinyl.raf);
+  const spin = () => {
+    if (!vinyl.dragging) vinyl.vel += (.6 - vinyl.vel) * .03;
+    vinyl.angle += vinyl.vel;
+    $('vinyl').style.transform = `rotate(${vinyl.angle}deg)`;
+    vinyl.raf = requestAnimationFrame(spin);
+  };
+  spin();
+};
+leave.play = () => cancelAnimationFrame(vinyl.raf);
+(function vinylScratch() {
+  const v = $('vinyl');
+  const angleOf = (e) => { const r = v.getBoundingClientRect(); return Math.atan2(e.clientY - (r.top + r.height / 2), e.clientX - (r.left + r.width / 2)) * 180 / Math.PI; };
+  v.addEventListener('pointerdown', (e) => { vinyl.dragging = true; vinyl.lastA = angleOf(e); v.setPointerCapture(e.pointerId); });
+  v.addEventListener('pointermove', (e) => {
+    if (!vinyl.dragging) return;
+    const a = angleOf(e);
+    let d = a - vinyl.lastA;
+    if (d > 180) d -= 360; if (d < -180) d += 360;
+    vinyl.vel = d; vinyl.lastA = a;
+  });
+  const up = () => { vinyl.dragging = false; };
+  v.addEventListener('pointerup', up);
+  v.addEventListener('pointercancel', up);
+  $('spotify').addEventListener('click', () => { $('spotify').textContent = 'Saved to Spotify ✓'; toast('Playlist "BP 2026 — Replay" saved'); });
+})();
+
+/* Slide: final poster */
+enter.final = () => {
+  document.querySelectorAll('.p-strip i').forEach((el, i) => {
+    if (photoBg(i)) el.style.background = `${photoBg(i)} center / cover`;
+  });
+  setTimeout(() => {
+    const r = $('poster').getBoundingClientRect(), a = app.getBoundingClientRect();
+    confetti(r.left - a.left + r.width / 2, r.top - a.top + r.height * .3, 220);
+  }, 350);
+  storyImage();   // ready before the tap: iOS only allows the share sheet right inside the tap
+};
+
+/* ---------- Share to Instagram Stories ---------- */
+const CAPTION = 'My Beach, Please! 2026: 31h at the stage, 14 sets, last one out at 05:12. #ReplayPlease #BeachPlease';
+
+/** 1080x1920 PNG drawn on a canvas (Instagram's story size), built once per recap. */
+function storyImage() {
+  story.file ??= drawStoryImage().then(blob => {
+    story.url = URL.createObjectURL(blob);
+    return new File([blob], 'replay-please.png', { type: 'image/png' });
+  });
+  return story.file;
+}
+
+async function drawStoryImage() {
+  await Promise.all([document.fonts.load('100px Anton'), document.fonts.load('800 40px Geist')]);
+  const W = 1080, H = 1920;
+  const c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const x = c.getContext('2d');
+  x.fillStyle = '#050505';
+  x.fillRect(0, 0, W, H);
+  const glow = x.createRadialGradient(W / 2, -200, 0, W / 2, -200, H * .8);
+  glow.addColorStop(0, '#00ff00'); glow.addColorStop(.35, '#00a800'); glow.addColorStop(.7, '#050505');
+  x.fillStyle = glow;
+  x.fillRect(0, 0, W, H);
+
+  x.fillStyle = '#000';
+  x.font = '230px Anton, Impact, sans-serif';
+  x.fillText('REPLAY,', 80, 350);
+  x.fillText('PLEASE!', 80, 600);
+  x.font = '800 40px Geist, sans-serif';
+  x.fillText('BEACH, PLEASE! 2026 · COSTINEȘTI', 86, 670);
+
+  const picks = shots.items.slice(0, 3);
+  await Promise.all(picks.map(largeCanvas));
+  [[290, 1010, -10], [540, 985, 4], [790, 1010, 12]].forEach(([cx, cy, deg], i) => {
+    const w = 270, h = 360;
+    x.save();
+    x.translate(cx, cy);
+    x.rotate(deg * Math.PI / 180);
+    x.shadowColor = 'rgba(0,0,0,.6)'; x.shadowBlur = 40; x.shadowOffsetY = 20;
+    x.fillStyle = '#f4f4ef';
+    x.fillRect(-w / 2 - 16, -h / 2 - 16, w + 32, h + 80);
+    x.shadowColor = 'transparent';
+    x.beginPath(); x.rect(-w / 2, -h / 2, w, h); x.clip();
+    const shot = picks[i];
+    if (shot?.canvas) {
+      const s = Math.max(w / shot.canvas.width, h / shot.canvas.height);
+      x.drawImage(shot.canvas, -shot.canvas.width * s / 2, -shot.canvas.height * s / 2, shot.canvas.width * s, shot.canvas.height * s);
+    } else {
+      const g = x.createRadialGradient(0, -60, 0, 0, -60, 220);
+      g.addColorStop(0, ['#ff3df2', '#00ff00', '#ffd36e'][i]); g.addColorStop(1, '#0b0b16');
+      x.fillStyle = g; x.fillRect(-w / 2, -h / 2, w, h);
+    }
+    x.restore();
+  });
+
+  [['31H', 'AT THE STAGE'], ['14', 'SETS CAUGHT'], ['MAIN', 'HOME BASE'], ['05:12', 'LAST ONE OUT']].forEach(([value, label], i) => {
+    const sx = 86 + (i % 2) * 470, sy = 1440 + Math.floor(i / 2) * 210;
+    x.fillStyle = '#00ff00'; x.font = '150px Anton, Impact, sans-serif'; x.fillText(value, sx, sy);
+    x.fillStyle = '#f4f4ef'; x.font = '800 32px Geist, sans-serif'; x.fillText(label, sx + 4, sy + 48);
+  });
+  x.fillStyle = '#8b9088'; x.font = '800 32px Geist, sans-serif';
+  x.fillText('THE NIGHT OWL', 86, 1850);
+  x.textAlign = 'right';
+  x.fillText('#REPLAYPLEASE', W - 86, 1850);
+  return new Promise(resolve => c.toBlob(resolve, 'image/png'));
+}
+
+$('share').addEventListener('click', async () => {
+  navigator.clipboard?.writeText(CAPTION).catch(() => {});
+  const file = await storyImage();
+  // Image only, so Instagram receives a plain photo it can put on a Story; the caption goes via the clipboard
+  if (navigator.canShare?.({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file] });
+      toast('Caption copied. Paste it on your story.');
+      return;
+    } catch (e) {
+      if (e.name === 'AbortError') return;   // closed the share sheet
+    }
+  }
+  openSheet();
+});
+
+function openSheet() {
+  $('sheetImg').src = story.url;
+  $('saveImg').href = story.url;
+  $('openIg').style.display = /iPhone|iPad|Android/i.test(navigator.userAgent) ? '' : 'none';
+  $('sheet').classList.add('on');
+  $('sheetBg').classList.add('on');
+}
+$('sheetBg').addEventListener('click', () => { $('sheet').classList.remove('on'); $('sheetBg').classList.remove('on'); });
+$('replay').addEventListener('click', () => go(0));
+$('poster').addEventListener('click', (e) => {
+  const a = app.getBoundingClientRect();
+  confetti(e.clientX - a.left, e.clientY - a.top, 90);
+});
+
+/* ---------- Confetti ---------- */
+const cf = { parts: [], raf: 0 };
+function confetti(x, y, n) {
+  const cv = $('confetti'), dpr = window.devicePixelRatio || 1;
+  if (cv.width !== app.clientWidth * dpr) { cv.width = app.clientWidth * dpr; cv.height = app.clientHeight * dpr; }
+  const colors = ['#00ff00', '#56ff50', '#f4f4ef', '#006100', '#111'];
+  for (let i = 0; i < n; i++) {
+    const a = rand(0, Math.PI * 2), sp = rand(3, 13);
+    cf.parts.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 6, r: rand(0, 6.3), vr: rand(-.3, .3), w: rand(5, 11), h: rand(3, 7), c: colors[i % colors.length], life: rand(70, 120) });
+  }
+  if (!cf.raf) cf.raf = requestAnimationFrame(drawConfetti);
+}
+function drawConfetti() {
+  const cv = $('confetti'), ctx = cv.getContext('2d'), dpr = window.devicePixelRatio || 1;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  cf.parts = cf.parts.filter(p => p.life-- > 0);
+  for (const p of cf.parts) {
+    p.vy += .32; p.vx *= .985; p.x += p.vx; p.y += p.vy; p.r += p.vr;
+    ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r); ctx.globalAlpha = Math.min(1, p.life / 30);
+    ctx.fillStyle = p.c; ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h * Math.abs(Math.cos(p.r * 2)));
+    ctx.restore();
+  }
+  cf.raf = cf.parts.length ? requestAnimationFrame(drawConfetti) : 0;
+  if (!cf.raf) ctx.clearRect(0, 0, cv.width, cv.height);
+}
+
+// Deep link for reviewing one screen: prototype.html#story or #story-4
+if (location.hash.startsWith('#story')) { const n = Number(location.hash.split('-')[1] || 1); show('story'); go(n - 1); }
+</script>
+</body>
+</html>

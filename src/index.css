@@ -1,0 +1,73 @@
+@import "tailwindcss";
+
+/* Tokens: tasks/00-reguli-comune.md and tasks/00-reguli-dezvoltare.md. No other colors in components. */
+@theme {
+  --color-bg: #050505;      /* app background, with dark-green radial gradients (#0a2a0a) */
+  --color-bg-2: #0c0e0c;    /* slightly raised surfaces */
+  --color-green: #00ff00;   /* the one accent: big numbers, buttons, glow */
+  --color-green-2: #56ff50; /* secondary accent */
+  --color-green-3: #006100; /* gradient ends */
+  --color-ink: #f4f4ef;     /* main text */
+  --color-mute: #8b9088;    /* labels, secondary text */
+  --color-edge: #ffffff1a;  /* outlines, always as inset 0 0 0 1px */
+  --color-surface: #141614; /* cards, quiz options */
+  --color-sheet: #0f110f;   /* bottom sheet, tags */
+
+  --font-display: "Anton", Impact, "Arial Narrow", sans-serif;
+  --font-sans: "Geist", system-ui, sans-serif;
+
+  --ease-out: cubic-bezier(.2, .9, .3, 1);     /* entrances, sheet, bars */
+  --ease-spring: cubic-bezier(.2, 1.4, .4, 1); /* falling letters, stickers */
+  --ease-pop: cubic-bezier(.2, 1.6, .4, 1);    /* pills that pop in */
+  --ease-slow: cubic-bezier(.15, .9, .2, 1);   /* odometer, spinning digits */
+}
+
+@layer base {
+  * {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html,
+  body {
+    height: 100%;
+    background: #000;
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    overscroll-behavior: none;
+  }
+}
+
+@utility display {
+  font-family: var(--font-display);
+  text-transform: uppercase;
+  line-height: .86;
+  letter-spacing: -.005em;
+  font-weight: 400;
+}
+
+/* Entrance: add class "rise" and set --d for the stagger delay */
+@utility rise {
+  animation: rise .8s var(--ease-out) both;
+  animation-delay: var(--d, 0s);
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(6cqh);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}

@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recap, Please! — test GPS</title>
+<script src="https://cdn.jsdelivr.net/npm/exifr@7/dist/full.umd.js"></script>
+<style>
+  :root { --bg:#0f0d1a; --card:#1b1830; --line:#2e2a4a; --text:#f3f0ff; --muted:#a39fc0;
+          --ok:#3ddc97; --warn:#ffc857; --bad:#ff6b6b; --accent:#ff5ca8; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.45 system-ui, -apple-system, sans-serif; }
+  main { max-width:760px; margin:0 auto; padding:20px 16px 60px; }
+  h1 { margin:0 0 4px; font-size:26px; } h1 span { color:var(--accent); }
+  h2 { font-size:17px; margin:28px 0 10px; }
+  .muted { color:var(--muted); font-size:13px; }
+  .hint { background:#2a2140; border-left:3px solid var(--warn); padding:10px 12px; border-radius:8px; margin:16px 0; font-size:14px; }
+  label.pick { display:block; background:var(--accent); color:#fff; text-align:center; padding:16px; border-radius:12px;
+               font-weight:700; font-size:17px; cursor:pointer; }
+  input[type=file] { display:none; }
+  .stats { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:16px 0; }
+  .stat { background:var(--card); border-radius:10px; padding:10px; text-align:center; }
+  .stat b { display:block; font-size:22px; }
+  .photo { display:grid; grid-template-columns:72px 1fr; gap:12px; background:var(--card); border:1px solid var(--line);
+           border-radius:12px; padding:10px; margin-bottom:10px; }
+  .photo img { width:72px; height:72px; object-fit:cover; border-radius:8px; background:#000; }
+  .photo .name { font-weight:600; word-break:break-all; }
+  .kv { font-size:13px; color:var(--muted); }
+  .kv b { color:var(--text); font-weight:500; }
+  .badge { display:inline-block; font-size:12px; font-weight:700; padding:2px 8px; border-radius:99px; margin-top:6px; }
+  .ok { background:#173d2f; color:var(--ok); } .warn { background:#3d3317; color:var(--warn); } .bad { background:#3d1a1f; color:var(--bad); }
+  button { font:inherit; font-size:13px; border:1px solid var(--line); background:#262142; color:var(--text);
+           border-radius:8px; padding:6px 10px; margin:6px 6px 0 0; cursor:pointer; }
+  button.chosen { border-color:var(--ok); color:var(--ok); }
+  a { color:#9cc7ff; }
+  .concert { background:var(--card); border-radius:10px; padding:10px 12px; margin-bottom:8px; }
+  .err { color:var(--bad); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Recap, <span>Please!</span></h1>
+  <div class="muted">Prototip: verificăm ce oră și ce GPS ajung din poze și cu ce concert se potrivesc.</div>
+
+  <div class="hint">
+    <b>iPhone:</b> după ce alegi pozele, apasă <b>Options</b> (sus) și activează <b>Location</b>, altfel Safari scoate GPS-ul.
+    Alege poze originale din galerie, nu din WhatsApp sau Instagram.
+  </div>
+
+  <label class="pick">Alege poze din galerie<input id="files" type="file" accept="image/*" multiple></label>
+  <div class="muted" id="ua" style="margin-top:8px"></div>
+
+  <div class="stats" id="stats" hidden>
+    <div class="stat"><b id="sTotal">0</b>poze</div>
+    <div class="stat"><b id="sTime">0</b>cu oră</div>
+    <div class="stat"><b id="sGps">0</b>cu GPS</div>
+  </div>
+
+  <div id="concertsBox" hidden>
+    <h2>Concerte reconstruite</h2>
+    <div id="concerts"></div>
+  </div>
+
+  <div id="photosBox" hidden>
+    <h2>Fiecare poză</h2>
+    <div id="photos"></div>
+  </div>
+
+  <h2>Programul din baza de date</h2>
+  <div class="muted">Poți adăuga o scenă de test din orice poză cu GPS, ca să verifici potrivirea cu poze făcute oriunde.</div>
+  <div id="lineup" class="kv" style="margin-top:8px"></div>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let photos = [];          // { id, file, url, takenAt, rawTime, offset, lat, lng, device, error }
+const chosen = {};        // photoId -> slot id picked on an ambiguous photo
+
+$('ua').textContent = 'Browser: ' + navigator.userAgent;
+
+function el(tag, attrs = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === 'class') node.className = v;
+    else if (k.startsWith('on')) node.addEventListener(k.slice(2), v);
+    else node.setAttribute(k, v);
+  }
+  for (const c of children.flat()) if (c != null) node.append(c);
+  return node;
+}
+
+/** "2026:07:08 21:45:00" -> "2026-07-08T21:45:00" (wall-clock time, as the phone recorded it) */
+function exifToIso(raw) {
+  if (typeof raw !== 'string' || raw.length < 19) return null;
+  return raw.slice(0, 10).replaceAll(':', '-') + 'T' + raw.slice(11, 19);
+}
+
+async function readPhoto(file, i) {
+  const p = { id: String(i), file, url: URL.createObjectURL(file) };
+  try {
+    const tags = await exifr.parse(file, {
+      reviveValues: false,
+      pick: ['DateTimeOriginal', 'CreateDate', 'OffsetTimeOriginal', 'Make', 'Model'],
+    }) || {};
+    p.rawTime = tags.DateTimeOriginal || tags.CreateDate || null;
+    p.takenAt = exifToIso(p.rawTime);
+    p.offset = tags.OffsetTimeOriginal || null;
+    p.device = [tags.Make, tags.Model].filter(Boolean).join(' ') || null;
+    const gps = await exifr.gps(file).catch(() => null);
+    if (gps && Number.isFinite(gps.latitude) && Number.isFinite(gps.longitude)) {
+      p.lat = gps.latitude;
+      p.lng = gps.longitude;
+    }
+  } catch (e) {
+    p.error = 'Nu am putut citi EXIF: ' + e.message;
+  }
+  return p;
+}
+
+$('files').addEventListener('change', async (e) => {
+  const files = [...e.target.files];
+  if (!files.length) return;
+  photos = await Promise.all(files.map(readPhoto));
+  $('stats').hidden = false;
+  $('sTotal').textContent = photos.length;
+  $('sTime').textContent = photos.filter(p => p.takenAt).length;
+  $('sGps').textContent = photos.filter(p => p.lat != null).length;
+  reportDiagnostics();
+  await rematch();
+});
+
+/** Prototype only: tells the backend what was read from each photo, for debugging real phones. */
+function reportDiagnostics() {
+  const report = {
+    userAgent: navigator.userAgent,
+    photos: photos.map(p => ({
+      name: p.file.name, type: p.file.type, sizeKb: Math.round(p.file.size / 1024),
+      lastModified: new Date(p.file.lastModified).toISOString(),
+      device: p.device, rawTime: p.rawTime, offset: p.offset,
+      hasGps: p.lat != null, lat: p.lat ?? null, lng: p.lng ?? null, error: p.error ?? null,
+    })),
+  };
+  fetch('/api/diagnostics', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(report) })
+    .catch(() => {});
+}
+
+async function rematch() {
+  if (!photos.length) return;
+  const body = photos.map(p => ({ id: p.id, takenAt: p.takenAt, lat: p.lat ?? null, lng: p.lng ?? null }));
+  try {
+    const res = await fetch('/api/match', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    render(await res.json());
+  } catch (e) {
+    $('photosBox').hidden = false;
+    $('photos').replaceChildren(el('div', { class: 'err' }, 'Backend-ul nu a răspuns: ' + e.message));
+  }
+}
+
+const STATUS = {
+  MATCHED_GPS: ['ok', 'Potrivit după GPS + oră'],
+  MATCHED_TIME: ['ok', 'Potrivit doar după oră'],
+  AMBIGUOUS: ['warn', 'Mai multe concerte la ora asta, alege'],
+  AWAY_FROM_STAGES: ['bad', 'Departe de scenele care cântau atunci'],
+  NO_SET_AT_THAT_TIME: ['bad', 'Nu cânta nimeni la ora asta'],
+  NO_TIME: ['bad', 'Poza nu are oră în EXIF'],
+};
+
+const hhmm = (iso) => iso ? iso.slice(11, 16) : '';
+
+function render(result) {
+  $('photosBox').hidden = false;
+  $('photos').replaceChildren(...result.photos.map((m) => {
+    const p = photos[Number(m.photoId)];
+    const [cls, label] = STATUS[m.status];
+    const details = [
+      el('div', { class: 'name' }, p.file.name),
+      el('div', { class: 'kv' }, `${p.file.type || 'tip necunoscut'} · ${(p.file.size / 1024 / 1024).toFixed(1)} MB`, p.device ? ` · ${p.device}` : ''),
+      el('div', { class: 'kv' }, 'Oră: ', el('b', {}, p.rawTime || 'lipsă'), p.offset ? ` (${p.offset})` : ''),
+      el('div', { class: 'kv' }, 'GPS: ', p.lat != null
+        ? el('a', { href: `https://maps.google.com/?q=${p.lat},${p.lng}`, target: '_blank', rel: 'noopener' }, `${p.lat.toFixed(5)}, ${p.lng.toFixed(5)}`)
+        : el('b', {}, 'lipsă')),
+      p.error ? el('div', { class: 'err' }, p.error) : null,
+      el('span', { class: 'badge ' + cls }, label),
+    ];
+    if (m.slot) details.push(el('div', {}, el('b', {}, m.slot.artist), ` · ${m.slot.stage} · ${hhmm(m.slot.startsAt)}–${hhmm(m.slot.endsAt)}`));
+    if (m.distanceMeters != null) details.push(el('div', { class: 'kv' }, `la ${m.distanceMeters} m de cea mai apropiată scenă care cânta`));
+    if (m.status === 'AMBIGUOUS') {
+      details.push(el('div', {}, ...m.candidates.map(c => el('button', {
+        class: chosen[m.photoId] === c.id ? 'chosen' : '',
+        onclick: () => { chosen[m.photoId] = c.id; render(result); },
+      }, `${c.artist} · ${c.stage}`))));
+    }
+    if (p.lat != null && p.takenAt && m.status !== 'MATCHED_GPS') {
+      details.push(el('div', {}, el('button', { onclick: () => createTestStage(p) }, '+ Fă scenă de test aici')));
+    }
+    return el('div', { class: 'photo' }, el('img', { src: p.url, alt: '' }), el('div', {}, details));
+  }));
+
+  $('concertsBox').hidden = result.concerts.length === 0;
+  $('concerts').replaceChildren(...result.concerts.map(c => el('div', { class: 'concert' },
+    el('b', {}, c.slot.artist), ` · ${c.slot.stage}`,
+    el('div', { class: 'kv' }, `${c.photos} poze · ~${c.minutes} min în fața scenei · ${c.slot.startsAt.slice(0, 10)} ${hhmm(c.slot.startsAt)}`))));
+}
+
+async function createTestStage(p) {
+  await fetch('/api/test-stages', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ lat: p.lat, lng: p.lng, takenAt: p.takenAt }) });
+  await loadLineup();
+  await rematch();
+}
+
+async function loadLineup() {
+  try {
+    const slots = await (await fetch('/api/lineup')).json();
+    $('lineup').replaceChildren(...slots.map(s => el('div', {},
+      el('b', {}, s.artist), ` · ${s.stage} · ${s.startsAt.slice(0, 10)} ${hhmm(s.startsAt)}–${hhmm(s.endsAt)}`)));
+  } catch (e) {
+    $('lineup').replaceChildren(el('div', { class: 'err' }, 'Backend-ul nu a răspuns.'));
+  }
+}
+loadLineup();
+</script>
+</body>
+</html>
