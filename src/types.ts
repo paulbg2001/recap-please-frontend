@@ -104,3 +104,9 @@ export type SponsorStat = { zone: string; sponsor: string; fans: number | null; 
 export type ActivationStat = { placeId: number; name: string; sponsor: string | null; checkins: number | null; wallets: number | null; tokens: number | null; byHour: (number | null)[] };
 // Cele trei cifre de sus din /admin/activations: fiecare portofel numărat o singură dată; „azi” = ziua de festival (12:00–12:00).
 export type ActivationTotals = { checkinsToday: number | null; wallets: number | null; tokens: number | null };
+// Tombola în admin (M7, pe API-ul din M6). Premiul așa cum îl vede organizatorul: cu cele inactive și ordinea de tragere.
+export type AdminPrize = { id: number; name: string; description: string | null; sponsor: string | null; quantity: number; active: boolean; sort: number; imageUrl: string | null };
+export type PrizeInput = { name: string; description: string | null; sponsor: string | null; quantity: number; active: boolean };
+// O tragere: emailurile vin mascate („an***@gmail.com”); cele întregi doar în CSV-ul câștigătorilor.
+export type RaffleWinner = { prizeId: number; prize: string; walletId: string; tickets: number; emailMasked: string };
+export type RaffleDraw = { id: number; at: string; seed: number; ticketsTotal: number; entrants: number; winners: RaffleWinner[] };

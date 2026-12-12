@@ -12,7 +12,7 @@
 //   /tokens (M5): BP tokens, the map and "snap to earn"; /tokens/raffle (M8). Both open from points
 //   /admin, /admin/map, /admin/program… (M2): the organizer dashboard; an organizer who logs in on the first page lands there too
 import { useEffect, useRef, useState } from 'react';
-import { ApiError, createRecap, getLineup, getPersonaStats, getRecap, isMyRecap, match, sendEvent, updateRecap } from './api';
+import { ApiError, createRecap, getLineup, getPersonaStats, getRecap, getStages, isMyRecap, match, sendEvent, updateRecap } from './api';
 import { Login } from './account/Login';
 import { AdminApp } from './admin/AdminApp';
 import { isAdminPath } from './admin/routes';
@@ -44,6 +44,7 @@ import { Loading } from './upload/Loading';
 import { pickPhotos, PREP_LINE_MS, PREP_LINES, type Picking } from './upload/pickPhotos';
 import { warmUpLarge } from './upload/readShot';
 import { ShotsCheck } from './upload/ShotsCheck';
+import { retimeShots, stagePhotos, testMode } from './upload/testMode';
 import { getLastReport } from './upload/timing';
 
 type Screen =
@@ -88,6 +89,8 @@ function firstByTime(unclear: PhotoMatch[], read: PhotoPoint[]): string | null {
 }
 
 const CHECK_MODE = new URLSearchParams(location.search).has('check');
+/** ?test: any photos make a recap, placed on real sets of the program (upload/testMode). */
+const TEST_MODE = testMode();
 
 /** /admin and its pages (M2) are the organizer dashboard, full width; everything else is the fan app. */
 export function App() {
@@ -288,9 +291,21 @@ function FanApp() {
   };
 
   const onRead = (read: PhotoPoint[], readShots: Shot[]) => {
-    setPoints(read);
-    setShots(readShots);
-    void matchAndBuild(read);
+    if (!TEST_MODE) {
+      setPoints(read);
+      setShots(readShots);
+      void matchAndBuild(read);
+      return;
+    }
+    const current = run.current;
+    void Promise.all([getLineup(), getStages()])
+      .then(([lineup, stages]) => stagePhotos(read, lineup, stages), () => read)
+      .then((placed) => {
+        if (run.current !== current) return;
+        setPoints(placed);
+        setShots(retimeShots(readShots, placed));
+        void matchAndBuild(placed);
+      });
   };
 
   const startStory = () => setScreen({ name: 'story', initialSlide: 0, slides: slidesFor(profile), own: ownRecap.current });
@@ -381,6 +396,11 @@ function FanApp() {
 
   return (
     <AppFrame>
+      {TEST_MODE && (
+        <div className="pointer-events-none fixed left-1/2 top-2 z-50 -translate-x-1/2 rounded-full bg-[#ffd36e] px-3 py-1 text-[11px] font-extrabold tracking-widest text-black">
+          TEST MODE
+        </div>
+      )}
       {(screen.name === 'intro' || screen.name === 'points') && (
         <TopNav
           active={screen.name === 'intro' ? 'recap' : 'points'}

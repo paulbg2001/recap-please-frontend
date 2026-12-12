@@ -3,7 +3,9 @@
 // Routes and bodies: the API table in tasks/00-reguli-comune.md.
 import { clearSession, getSession, setSession } from './session';
 import type {
-  ActivationStat, ActivationTotals, CheckinRequest, CheckinResult, ConcertStat, CreateRecapRequest, FestivalMap, Heatmap, MatchResult, PersonaStats, PhotoPoint, Raffle, Reach, Recap, RecapEventType, Session, Slot, Stage, TwinSearch, Wallet,
+  ActivationStat, ActivationTotals, AdminPrize, CheckinRequest, CheckinResult, ConcertStat, CreateRecapRequest, FestivalMap,
+  Heatmap, MatchResult, PersonaStats, PhotoPoint, PrizeInput, Raffle, RaffleDraw, Reach, Recap, RecapEventType, Session, Slot,
+  Stage, TwinSearch, Wallet,
 } from './types';
 
 export const API_URL = import.meta.env.VITE_API_URL ?? 'http://127.0.0.1:8080';
@@ -186,9 +188,9 @@ export function getWallet(id: string): Promise<Wallet> {
   return getJson(`/api/wallets/${encodeURIComponent(id)}`);
 }
 
-/** The raffle and its prizes (M6). Prize images come back relative to the backend. */
-export async function getRaffle(): Promise<Raffle> {
-  const raffle = await getJson<Raffle>('/api/raffle');
+/** The raffle and its prizes (M6). Prize images come back relative to the backend. asOrganizer: for /admin/raffle (M7). */
+export async function getRaffle(asOrganizer = false): Promise<Raffle> {
+  const raffle = await getJson<Raffle>('/api/raffle', { organizer: asOrganizer });
   return { ...raffle, prizes: raffle.prizes.map((p) => ({ ...p, imageUrl: p.imageUrl && `${API_URL}${p.imageUrl}` })) };
 }
 
@@ -261,6 +263,59 @@ export async function saveFestivalMap(image: File | null, calibration: FestivalM
   form.append('calibration', new Blob([JSON.stringify(calibration)], { type: 'application/json' }));
   const map = await getJson<FestivalMap>('/api/admin/map', { method: 'PUT', body: form });
   return { ...map, imageUrl: map.imageUrl && `${API_URL}${map.imageUrl}` };
+}
+
+// The raffle in /admin (M7, on the M6 API)
+
+/** A new image gets a new address, so that the browser doesn't show the old one from its cache. */
+const prizeWithImage = (p: AdminPrize): AdminPrize => ({ ...p, imageUrl: p.imageUrl && `${API_URL}${p.imageUrl}?v=${Date.now()}` });
+
+export async function getAdminPrizes(): Promise<AdminPrize[]> {
+  return (await getJson<AdminPrize[]>('/api/admin/prizes')).map(prizeWithImage);
+}
+
+function prizeForm(prize: PrizeInput, image: File | null): FormData {
+  const form = new FormData();
+  form.append('prize', new Blob([JSON.stringify(prize)], { type: 'application/json' }));
+  if (image) form.append('image', image);
+  return form;
+}
+
+export async function createPrize(prize: PrizeInput, image: File | null): Promise<AdminPrize> {
+  return prizeWithImage(await getJson<AdminPrize>('/api/admin/prizes', { method: 'POST', body: prizeForm(prize, image) }));
+}
+
+/** image: null keeps the current one. */
+export async function updatePrize(id: number, prize: PrizeInput, image: File | null): Promise<AdminPrize> {
+  return prizeWithImage(await getJson<AdminPrize>(`/api/admin/prizes/${id}`, { method: 'PUT', body: prizeForm(prize, image) }));
+}
+
+export async function deletePrize(id: number): Promise<void> {
+  await request(`/api/admin/prizes/${id}`, { method: 'DELETE' });
+}
+
+/** Every prize id once, in the order they are drawn. */
+export async function orderPrizes(ids: number[]): Promise<AdminPrize[]> {
+  return (await getJson<AdminPrize[]>('/api/admin/prizes/order', { method: 'PUT', json: { ids } })).map(prizeWithImage);
+}
+
+/** closesAt: "2026-07-12T23:59:00", festival time, or null. */
+export function configureRaffle(open: boolean, closesAt: string | null): Promise<{ open: boolean; closesAt: string | null }> {
+  return getJson('/api/admin/raffle', { method: 'PUT', json: { open, closesAt } });
+}
+
+/** seed: null = the server picks one and saves it. */
+export function drawRaffle(seed: number | null): Promise<RaffleDraw> {
+  return getJson('/api/admin/raffle/draw', { method: 'POST', json: { seed } });
+}
+
+export function getRaffleDraws(): Promise<RaffleDraw[]> {
+  return getJson('/api/admin/raffle/draws');
+}
+
+/** The winners with their full emails: the only place they come out. */
+export async function winnersCsv(drawId: number): Promise<Blob> {
+  return (await request(`/api/admin/raffle/winners/${drawId}.csv`)).blob();
 }
 
 /** stages.csv with every column, for a backup or to edit in a spreadsheet (M1). */
