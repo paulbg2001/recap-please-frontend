@@ -4,11 +4,13 @@ import { useEffect, useMemo, useRef, useState, type FC } from 'react';
 import { reducedMotion } from '../ui/reducedMotion';
 import { read, write } from '../profile/localStore';
 import type { FestivalMap } from '../types';
+import { footageFor } from './data/footage';
 import { LookAround } from './engine/LookAround';
 import { StoryEngine } from './engine/StoryEngine';
 import { Outro } from './Outro';
 import { StoryContext, type Story, type Thumb } from './story';
 import { buildTracks, HERO_WORLD, OUTRO_WORLD, type Track } from './tracks';
+import { Film360 } from './tracks/Film360';
 import type { RecapData, SquadMate } from './types';
 import './recap.css';
 
@@ -78,6 +80,9 @@ export function RecapStory({ recapId, data, festivalMap, thumbs, files, artists,
   const [auto, setAuto] = useState(false);
   const [sound, setSound] = useState(false);
   const [intro, setIntro] = useState(!reduced && !place?.scroll);
+  const [filmed, setFilmed] = useState(false);
+  const film = footageFor(data.mainStage360);
+  const pano = tracks.findIndex((t) => t.id === 'pano');
 
   const root = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -102,7 +107,7 @@ export function RecapStory({ recapId, data, festivalMap, thumbs, files, artists,
 
   const byId = useMemo(() => new Map(thumbs.map((t) => [t.id, t])), [thumbs]);
   const story: Story = {
-    recapId, data, festivalMap, demo, shared, files, look, reduced, keepers, setKeepers, question, song, setSong, remembered, setRemembered, nickname, reroll,
+    recapId, data, festivalMap, demo, shared, files, look, reduced, filmed, keepers, setKeepers, question, song, setSong, remembered, setRemembered, nickname, reroll,
     squad, addFriend: onAddFriend, wave: onWave, waves, openToFriends: onShared, pickClips: onPickClips,
     thumb: (id) => (id === undefined ? undefined : byId.get(id)),
     answer: onAnswer,
@@ -120,6 +125,12 @@ export function RecapStory({ recapId, data, festivalMap, thumbs, files, artists,
     <StoryContext value={story}>
       <div className="rv2" ref={root}>
         <canvas ref={canvas} className="v-gl" aria-hidden="true" />
+        {film && (
+          <Film360
+            src={film.src} front={film.front} look={look} reduced={reduced} shown={filmed} onShow={setFilmed}
+            near={shown >= 0 && Math.abs(shown - pano) <= 1} active={shown === pano}
+          />
+        )}
         <div className="v-grain" />
         <div className="v-vig" />
         <div className="v-segs" aria-hidden="true">{[...tracks, null].map((_, i) => <i key={i}><b data-bar /></i>)}</div>

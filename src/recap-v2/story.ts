@@ -30,6 +30,8 @@ export type Story = {
   files: Map<string, File>;
   look: LookAround;
   reduced: boolean;
+  /** Track 08 is showing real footage, not the drawn stage. */
+  filmed: boolean;
   /** The clips of the Replay and of the 15-second cut. */
   keepers: string[];
   setKeepers: (ids: string[]) => void;

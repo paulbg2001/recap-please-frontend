@@ -1,4 +1,5 @@
-// Track 08: the Main Stage in 360°. There is no 360° footage, so the shader's stage stands in and the card says so.
+// Track 08: the concert in 360°. Film360 shows the organizer's footage; without it the shader's stage stands in, and
+// the card says which of the two is on screen.
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { formatClock } from '../../lib/format';
 import { wrap } from '../engine/LookAround';
@@ -10,7 +11,7 @@ const DRAG_ANGLE = Math.PI * 1.2;
 const KEY_STEP = .3;
 
 export function PanoWidget({ active }: WidgetProps) {
-  const { data: { mainStage360: moment }, look } = useStory();
+  const { data: { mainStage360: moment }, look, filmed } = useStory();
   const [full, setFull] = useState(look.full);
   const [used, setUsed] = useState(false);
   const slider = useRef<HTMLInputElement>(null);
@@ -54,7 +55,7 @@ export function PanoWidget({ active }: WidgetProps) {
 
   return (
     <div className={`v-pano ${used ? 'v-used' : ''}`} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
-      <div className="v-live"><i />REPLAY · {formatClock(moment.at)}</div>
+      <div className="v-live"><i />{filmed ? `FILMED · ${moment.artist}` : `REPLAY · ${formatClock(moment.at)}`}</div>
       <div className="v-hint" aria-hidden="true"><span>←</span> drag to look around <span>→</span></div>
       <div className="v-pctl v-glass">
         <div className="v-mode" role="group" aria-label="View mode">
@@ -68,7 +69,7 @@ export function PanoWidget({ active }: WidgetProps) {
             onInput={(e) => { look.turnTo(Number(e.currentTarget.value) / DEGREES); setUsed(true); }}
           />
         </label>
-        <small>Drawn, not filmed · Night {moment.night}</small>
+        <small>{filmed ? 'Filmed at the festival' : 'Drawn, not filmed'} · Night {moment.night}</small>
       </div>
     </div>
   );

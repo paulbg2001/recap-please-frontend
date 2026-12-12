@@ -1,6 +1,7 @@
 // computeRecap(): everything the scroll story shows, from the fan's own clips and the festival program. Pure.
 import { formatClock } from '../../lib/format';
 import { nightOf as nightOfTime, stageLabel, stagesByTime, topArtists } from '../../story/recapViews';
+import { FOOTAGE, footageFor, type Footage } from '../data/footage';
 import { planOf } from '../data/mapPlan';
 import type { Recap, Slot } from '../../types';
 import type { PlanStage, RecapData, RecapInput } from '../types';
@@ -68,7 +69,8 @@ export function computeRecap(input: RecapInput): RecapData {
     swipeCandidates: swipeCandidates(placed),
     clipLabels: Object.fromEntries(placed.filter((p) => p.picked).map((p) => [p.id, clipLabel(p)])),
     zoneHours: minutes.map(([stage, m]) => ({ stage, hours: m / 60 })),
-    mainStage360: mainStageMoment(placed, mainStageName(stages)) ?? mainStageMoment(sets, mainStageName(stages)),
+    mainStage360: mainStageMoment(placed, mainStageName(stages), input.footage)
+      ?? mainStageMoment(sets, mainStageName(stages), input.footage),
     nightRewind: nightRewind(placed, lineup, stages, plan, firstDay)
       ?? nightRewind(sets, lineup, stages, plan, firstDay) ?? nightRewind(placed, lineup, stages, plan, firstDay, 1)
       ?? nightRewind(sets, lineup, stages, plan, firstDay, 1),
@@ -110,10 +112,14 @@ function spareStats(recap: Recap): { loyalty?: number; allDays: number } {
   return { ...(total > 0 && { loyalty: times[0].minutes / total }), allDays: nights.size / recap.festival.nights };
 }
 
-/** The Main Stage set with the most clips, at the middle of them. A fan who never was there gets their own top set. */
-function mainStageMoment(placed: Placed[], main: string | null): RecapData['mainStage360'] {
+/**
+ * A filmed set, if the fan was at one. Else the Main Stage set with the most clips, or the fan's own top set when they
+ * never were there. The moment is the middle of its clips.
+ */
+function mainStageMoment(placed: Placed[], main: string | null, footage: Footage[] = FOOTAGE): RecapData['mainStage360'] {
   const all = placed.flatMap((p) => (p.set ? [p.set] : []));
-  const set = most(all.filter((s) => s.stage === main)) ?? most(all);
+  const filmed = placed.flatMap((p) => (p.set && footageFor({ ...p.set, night: p.night }, footage) ? [p.set] : []));
+  const set = most(filmed) ?? most(all.filter((s) => s.stage === main)) ?? most(all);
   if (!set) return undefined;
   const clips = placed.filter((p) => p.set?.id === set.id);
   return { at: iso(median(clips.map((c) => c.at))), night: clips[0].night, artist: set.artist, stage: set.stage };
@@ -122,7 +128,7 @@ function mainStageMoment(placed: Placed[], main: string | null): RecapData['main
 type FromSaved = Omit<RecapData, 'festival' | 'plan' | 'squad' | 'twin' | 'closestFan' | 'fansCompared' | 'voteOptions' | 'topArtists'>;
 
 /** A recap opened from a link: no clips on this phone, so only what the backend kept. */
-function fromSavedRecap({ recap, lineup, stages, favourites, aggregates, savedStats }: RecapInput, latestOut: string,
+function fromSavedRecap({ recap, lineup, stages, favourites, aggregates, savedStats, footage }: RecapInput, latestOut: string,
   plan: PlanStage[], sets: Placed[], firstDay: number): FromSaved {
   const perArtist = photosByArtist(recap);
   const perStage = new Map<string, number>();
@@ -130,7 +136,8 @@ function fromSavedRecap({ recap, lineup, stages, favourites, aggregates, savedSt
   const night = (at: string) => nightOfTime(recap, at);
   const main = mainStageName(stages);
   const byPhotos = [...recap.concerts].sort((a, b) => b.photos - a.photos);
-  const top = byPhotos.find((c) => c.slot.stage === main) ?? byPhotos[0];
+  const top = byPhotos.find((c) => footageFor({ ...c.slot, night: night(c.firstPhotoAt) }, footage))
+    ?? byPhotos.find((c) => c.slot.stage === main) ?? byPhotos[0];
   const { peak } = recap;
   const calmPeak = { t: peak.at, night: night(peak.at), count: peak.photos, stage: peak.stage, artist: peak.artist };
   // The sets say which headliners they saw; the other stats need the clips
