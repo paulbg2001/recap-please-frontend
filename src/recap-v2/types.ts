@@ -1,4 +1,5 @@
 // What the scroll story shows. Every number on screen comes from here, made by computeRecap() (docs/RECAP_PLEASE_UPGRADE.md, section 8).
+import type { Footage } from './data/footage';
 import type { Recap, Slot, Stage } from '../types';
 
 /** One photo or video, read on the phone. t is festival-local time, like everywhere else. */
@@ -92,4 +93,6 @@ export type RecapInput = {
   aggregates?: Aggregates;
   /** The stats this phone measured when it still had the clips. */
   savedStats?: Partial<Record<StatKey, number>>;
+  /** The filmed concerts; the app's own list when left out. */
+  footage?: Footage[];
 };

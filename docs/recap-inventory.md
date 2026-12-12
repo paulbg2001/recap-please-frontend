@@ -61,7 +61,7 @@ The story always has all 14 tracks. A track without its data says what is true i
 | Friends list | Squad Sync counts the sets in common with friends added by their recap link (`squad.ts`), kept on this phone |
 | Fans' routes | The twin is compared by sets, not by route: `GET /api/recaps/{id}/twin`, only among real fans with shareStats |
 | The clips, when a recap is reopened or opened from a link | Tracks 05 and 11 ask for them; the others use the saved sets |
-| 360° footage | Track 08 uses the animated stage, and says it is an animation |
+| 360° footage | Track 08 plays the videos listed in `src/recap-v2/data/footage.ts`; with none for the fan's concert it uses the animated stage, and says so |
 | A real source of related artists | Track 14 suggests names from our own list, `related-artists.csv` in the backend |
 | `crowd.percentile` | The backend assumes a crowd when it has under 20 recaps, so "fans you out-raved" is not shown |
 

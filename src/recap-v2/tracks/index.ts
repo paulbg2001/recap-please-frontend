@@ -8,6 +8,7 @@ import type { RecapData } from '../types';
 import { CutWidget } from './Cut';
 import { HomeBaseWidget, HoursWidget, MainCharacterWidget, ReconstructWidget, SongWidget } from './Numbers';
 import { IdWidget, RememberWidget, SquadWidget, TwinWidget, VoteWidget } from './People';
+import { footageFor } from '../data/footage';
 import { PanoWidget } from './Pano';
 import { RewindWidget } from './Rewind';
 import { SwipeWidget } from './Swipe';
@@ -99,9 +100,10 @@ export function buildTracks(d: RecapData): Track[] {
 function panoTrack({ mainStage360: moment }: RecapData): Track {
   const track = { id: 'pano', world: 13, Widget: PanoWidget };
   if (!moment) return { ...track, label: 'Back at the stage · 360°', title: "You're back at *the stage.*", body: 'Redrawn in 360°. Drag or slide to look around.' };
+  const drawn = footageFor(moment) ? '' : 'Redrawn in 360°. ';
   return {
     ...track, label: `Back at ${moment.stage} · 360°`, title: `You're back at *${moment.stage}.*`,
-    body: `Night ${moment.night}, ${formatClock(moment.at)}, ${moment.artist}. Redrawn in 360°. Drag or slide to look around.`,
+    body: `Night ${moment.night}, ${formatClock(moment.at)}, ${moment.artist}. ${drawn}Drag or slide to look around.`,
   };
 }
 
