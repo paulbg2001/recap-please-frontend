@@ -1,16 +1,17 @@
 // What App shows for the scroll story: gets the festival program, computes the recap and keeps the fan's answers.
 import { useEffect, useMemo, useState } from 'react';
-import { getFestivalMap, getLineup, getMyVote, getStages, getTwin, rankStats, sendEvent, sendVote } from '../api';
+import { getFestivalMap, getLineup, getMyVote, getSetlists, getStages, getTwin, getVoteOptions, rankStats, sendEvent, sendVote, waveAtTwin } from '../api';
 import { Prep } from '../story/screens/Prep';
 import { read, write } from '../profile/localStore';
 import type { FestivalMap, PhotoPoint, Recap, Shot, Slot, Stage, TwinSearch } from '../types';
 import { AppFrame } from '../ui/AppFrame';
+import { topArtists } from '../story/recapViews';
 import { computeRecap } from './compute';
 import { DEMO_INPUT, DEMO_SHOTS } from './data/demo';
 import { toItems, toThumbs, turnUpright } from './prepare';
 import { RecapStory, type StoryPlace } from './RecapStory';
 import { useSquad } from './squad';
-import type { Aggregates, StatKey } from './types';
+import type { Aggregates, RecapInput, StatKey, VoteOption } from './types';
 
 type Props = {
   recap: Recap;
@@ -34,7 +35,8 @@ type Props = {
   onAgain: () => void;
 };
 
-type Program = { stages: Stage[]; lineup: Slot[]; vote: string | null };
+type Program = { stages: Stage[]; lineup: Slot[]; vote: string | null; setlists: RecapInput['setlists']; voteOptions: VoteOption[] };
+const VOTE_ARTISTS = 5;
 type RawStats = Partial<Record<StatKey, number>>;
 
 /** How long the story waits for the twin. */
@@ -58,11 +60,16 @@ function savedStats(recapId: string): RawStats | undefined {
 }
 
 /** Without the program, the story still tells what the saved recap holds. */
-async function loadProgram(): Promise<Program | null> {
+async function loadProgram(recap: Recap): Promise<Program | null> {
   const vote = getMyVote().catch(() => null);
+  // The extras: the story plays without them
+  const setlists = getSetlists().then((all) => Object.fromEntries(all.map((s) => [s.slotId, s.songs])), () => undefined);
+  const voteOptions = getVoteOptions(topArtists(recap, VOTE_ARTISTS).map((a) => a.artist)).then(
+    (all) => all.map(({ name, percent }) => ({ name, ...(percent !== null && { percent }) })), () => [],
+  );
   try {
     const [stages, lineup] = await Promise.all([getStages(), getLineup()]);
-    return { stages, lineup, vote: await vote };
+    return { stages, lineup, vote: await vote, setlists: await setlists, voteOptions: await voteOptions };
   } catch {
     return null;
   }
@@ -88,12 +95,14 @@ export function RecapScreen({ recap, demo, own, points, shots: readShots, files:
   useEffect(() => {
     if (demo) return;
     let cancelled = false;
-    void Promise.all([loadProgram(), own ? loadTwin(recap.id) : null]).then(([loaded, found]) => {
+    void Promise.all([loadProgram(recap), own ? loadTwin(recap.id) : null]).then(([loaded, found]) => {
       if (cancelled) return;
       setTwin(found);
       setProgram(loaded);
     });
     return () => { cancelled = true; };
+    // An answer computes the recap again, with the same program
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [demo, own, recap.id]);
 
   useEffect(() => {
@@ -116,7 +125,9 @@ export function RecapScreen({ recap, demo, own, points, shots: readShots, files:
       lineup: program?.lineup ?? recap.concerts.map((c) => c.slot),
       choices: { ...choices, ...answers },
       scannedNights,
-      aggregates: { percentiles, twin: twin?.nearest ?? undefined, fansCompared: twin?.compared ?? undefined },
+      aggregates: { percentiles, twin: twin?.nearest ?? undefined, fansCompared: twin?.compared ?? undefined, voteOptions: program?.voteOptions },
+      setlists: program?.setlists,
+      fronts: Object.fromEntries((program?.stages ?? []).flatMap((s) => (s.front?.length ? [[s.name, s.front]] : []))),
       savedStats: own ? savedStats(recap.id) : undefined,
     });
     // Clips the fan has already skipped are not asked about again
@@ -172,6 +183,8 @@ export function RecapScreen({ recap, demo, own, points, shots: readShots, files:
       onAgain={own && !demo ? undefined : onAgain}
       onPickClips={onAgain}
       squad={demo ? [] : squad}
+      waves={twin?.waves ?? 0}
+      onWave={twin?.nearest && !demo ? () => waveAtTwin(recap.id, twin.nearest!.anonId) : undefined}
       onAddFriend={own && !demo ? addFriend : undefined}
     />
   );

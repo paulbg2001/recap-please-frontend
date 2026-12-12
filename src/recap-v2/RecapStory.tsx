@@ -42,6 +42,8 @@ type Props = {
   onAgain?: () => void;
   onPickClips: () => void;
   squad: SquadMate[];
+  onWave?: () => Promise<void>;
+  waves: number;
   onAddFriend?: (name: string, link: string) => Promise<string | null>;
 };
 
@@ -61,7 +63,7 @@ function useNickname(recapId: string, count: number): [number, () => void] {
   }];
 }
 
-export function RecapStory({ recapId, data, festivalMap, thumbs, files, artists, demo = false, shared = false, place, avatarUrl, onAnswer, onVote, savedVote, onShared, onProfile, onAgain, onPickClips, squad, onAddFriend }: Props) {
+export function RecapStory({ recapId, data, festivalMap, thumbs, files, artists, demo = false, shared = false, place, avatarUrl, onAnswer, onVote, savedVote, onShared, onProfile, onAgain, onPickClips, squad, onAddFriend, onWave, waves }: Props) {
   // An answer can change the numbers, but not the tracklist under the fan's feet
   const [tracks] = useState(() => buildTracks(data));
   const [question] = useState(data.unplacedClip);
@@ -101,7 +103,7 @@ export function RecapStory({ recapId, data, festivalMap, thumbs, files, artists,
   const byId = useMemo(() => new Map(thumbs.map((t) => [t.id, t])), [thumbs]);
   const story: Story = {
     recapId, data, festivalMap, demo, shared, files, look, reduced, keepers, setKeepers, question, song, setSong, remembered, setRemembered, nickname, reroll,
-    squad, addFriend: onAddFriend, openToFriends: onShared, pickClips: onPickClips,
+    squad, addFriend: onAddFriend, wave: onWave, waves, openToFriends: onShared, pickClips: onPickClips,
     thumb: (id) => (id === undefined ? undefined : byId.get(id)),
     answer: onAnswer,
     vote: myVote ?? savedVote,

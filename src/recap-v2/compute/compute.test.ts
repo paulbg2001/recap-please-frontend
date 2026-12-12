@@ -17,9 +17,9 @@ import { dayOf, ms } from './time';
 
 const FIRST_DAY = dayOf(ms('2026-07-08T20:00:00'));
 const GPS = {
-  main: { lat: 43.9505, lng: 28.6365 },
-  beach: { lat: 43.9483, lng: 28.6385 },
-  club: { lat: 43.9520, lng: 28.6340 },
+  main: { lat: 43.96402, lng: 28.64134 },
+  beach: { lat: 43.96343, lng: 28.64338 },
+  club: { lat: 43.96291, lng: 28.64455 },
   away: { lat: 43.9700, lng: 28.6600 },
 };
 let n = 0;
@@ -133,9 +133,9 @@ describe('night rewind (rule 10)', () => {
   });
 
   it('keeps a clip in its stage box, and one from the way between the stages', () => {
-    const edge = planSpot(43.9514, 28.6365, 'Main Stage', DEMO_STAGES, plan);
+    const edge = planSpot(43.96477, 28.64134, 'Main Stage', DEMO_STAGES, plan);
     expect(edge).toEqual({ x: 150, y: expect.closeTo(31 - 34 * .35 * .83, 0) });
-    const way = planSpot(43.9494, 28.6375, 'walk', DEMO_STAGES, plan);
+    const way = planSpot(43.96372, 28.64236, 'walk', DEMO_STAGES, plan);
     expect(way?.x).toBeGreaterThan(57);
     expect(way?.x).toBeLessThan(160);
     expect(planSpot(43.9, 28.6, 'walk', [], plan)).toBeNull();

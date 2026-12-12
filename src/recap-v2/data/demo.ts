@@ -10,9 +10,9 @@ const stage = (id: number, name: string, lat: number, lng: number, radiusMeters:
 
 /** The seeded program's stages. */
 export const DEMO_STAGES = [
-  stage(1, 'Main Stage', 43.9505, 28.6365, 120),
-  stage(2, 'Beach Stage', 43.9483, 28.6385, 100),
-  stage(3, 'Club Stage', 43.9520, 28.6340, 80),
+  stage(1, 'Main Stage', 43.96402, 28.64134, 100),
+  stage(2, 'Beach Stage', 43.96343, 28.64338, 60),
+  stage(3, 'Club Stage', 43.96291, 28.64455, 50),
 ];
 export const DEMO_LINEUP = mockRecap.concerts.map((c) => c.slot);
 
@@ -71,7 +71,7 @@ export const DEMO_INPUT: RecapInput = {
       { title: 'Magnolia', startsAt: '2026-07-09T00:17:00', endsAt: '2026-07-09T00:21:00' },
     ],
   },
-  fronts: { 'Main Stage': [[43.9505, 28.6355], [43.9505, 28.6375], [43.9516, 28.6375], [43.9516, 28.6355]] },
+  fronts: { 'Main Stage': [[43.96402, 28.64034], [43.96402, 28.64234], [43.96512, 28.64234], [43.96512, 28.64034]] },
   aggregates: {
     percentiles: { lateNight: 99, headliners: 98, frontRow: 97, distance: 96 },
     outRaved: 82,

@@ -101,9 +101,22 @@ export function RememberWidget() {
 }
 
 export function TwinWidget() {
-  const { data: { twin, closestFan }, demo } = useStory();
-  const [answer, setAnswer] = useState<string | null>(null);
+  const { data: { twin, closestFan }, demo, wave, waves } = useStory();
   const fan = twin ?? closestFan;
+  const [answer, setAnswer] = useState<string | null>(fan?.waved ? 'hi' : null);
+  const [failed, setFailed] = useState(false);
+  const isOver = answer === 'hi' && !failed;
+
+  async function choose(value: string) {
+    if (isOver) return;   // a wave can't be taken back
+    setAnswer(value);
+    setFailed(false);
+    if (value === 'hi') await wave?.().catch(() => setFailed(true));
+  }
+
+  const reply = failed ? "That didn't get through. Try again later."
+    : answer === 'hi' ? (fan?.wavedBack ? 'You both waved. Same festival, same vibe.' : 'Wave sent. They see it next time they open their recap.')
+      : answer === 'nah' ? 'Mystery kept.' : fan?.wavedBack ? 'They waved at you!' : '';
   return (
     <div className="v-tw">
       <div className="v-twc v-glass">
@@ -111,15 +124,15 @@ export function TwinWidget() {
         <div className="v-m"><strong>{fan ? `${Math.round(fan.overlap * 100)}%` : '?'}</strong><span>{fan ? 'same sets' : 'no match yet'}</span></div>
         <div className="v-av v-alt">{fan?.anonId ?? '#?'}</div>
       </div>
-      {/* Waves reach nobody yet, so only the demo has them */}
-      {demo && <Pick
+      {fan && (demo || wave) && <Pick
         two
         label="Your festival twin"
         options={[{ value: 'hi', text: 'Wave hi' }, { value: 'nah', text: 'Keep it a mystery' }]}
         value={answer}
-        reply={answer === 'hi' ? 'Wave sent. If they wave back, you can chat.' : answer === 'nah' ? 'Mystery kept.' : ''}
-        onPick={setAnswer}
+        reply={reply}
+        onPick={(value) => void choose(value)}
       />}
+      {waves > 0 && !fan?.wavedBack && <small>{plural(waves, 'fan')} waved at you.</small>}
     </div>
   );
 }

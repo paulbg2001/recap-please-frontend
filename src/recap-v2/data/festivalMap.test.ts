@@ -17,11 +17,23 @@ describe('heat on the festival map (track 06)', () => {
 
   it('uses the GPS calibration once the organizer made one', () => {
     const calibration = [
-      { x: 0, y: 0, lat: 43.954, lng: 28.632 }, { x: 1080, y: 0, lat: 43.954, lng: 28.642 }, { x: 0, y: 820, lat: 43.946, lng: 28.632 },
+      { x: 0, y: 0, lat: 43.968, lng: 28.636 }, { x: 1080, y: 0, lat: 43.968, lng: 28.646 }, { x: 0, y: 820, lat: 43.960, lng: 28.636 },
     ];
     const [main] = heatSpots({ plan, zoneHours }, { ...map, calibration })!;
-    expect(main.x).toBeCloseTo(486, 0);
-    expect(main.y).toBeCloseTo(358.75, 0);
+    expect(main.x).toBeCloseTo(576.7, 0);
+    expect(main.y).toBeCloseTo(408, 0);
+  });
+
+  it('lands on the same spots with the calibration the backend ships (Maps.SHIPPED_CALIBRATION)', () => {
+    const calibration = [
+      [43, 90, 43.96684, 28.64106], [225, 302, 43.96551, 28.64159], [255, 487, 43.96456, 28.64137], [515, 525, 43.96393, 28.64307],
+      [515, 170, 43.96559, 28.64387], [870, 525, 43.96333, 28.64535], [990, 790, 43.96181, 28.64573], [450, 598, 43.96356, 28.6428],
+    ].map(([x, y, lat, lng]) => ({ x, y, lat, lng }));
+    const all = ['Main Stage', 'Beach Stage', 'Club Stage'].map((stage) => ({ stage, hours: 1 }));
+    const byHand = heatSpots({ plan, zoneHours: all }, map)!;
+    heatSpots({ plan, zoneHours: all }, { ...map, calibration })!.forEach((spot, i) => {
+      expect(Math.hypot(spot.x - byHand[i].x, spot.y - byHand[i].y)).toBeLessThan(5);
+    });
   });
 
   it('gives up on a map it knows nothing about, or a stage outside it', () => {

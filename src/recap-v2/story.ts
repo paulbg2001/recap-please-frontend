@@ -18,6 +18,10 @@ export type Story = {
   /** The friends added on this phone. add: what went wrong, or null; missing when this isn't the fan's own recap. */
   squad: SquadMate[];
   addFriend?: (name: string, link: string) => Promise<string | null>;
+  /** Says hi to the nearest fan. Missing in the demo and on someone else's recap. */
+  wave?: () => Promise<void>;
+  /** How many fans said hi to this one. */
+  waves: number;
   /** The recap can be opened from its link from now on. */
   openToFriends: () => void;
   /** Back to the start, to pick clips. */

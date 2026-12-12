@@ -19,7 +19,7 @@ export type Rank = { tier: Tier; topPercent: number };
 
 export type SongWindow = { title: string; startsAt: string; endsAt: string };
 export type SquadMate = { name: string; setsTogether: number; closestMeters?: number; note?: string };
-export type Twin = { anonId: string; overlap: number; sharedSets: number };
+export type Twin = { anonId: string; overlap: number; sharedSets: number; waved?: boolean; wavedBack?: boolean };
 export type VoteOption = { name: string; percent?: number };
 
 /** A place on the stylised 300 × 200 festival plan. */

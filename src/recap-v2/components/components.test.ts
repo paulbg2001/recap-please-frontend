@@ -37,6 +37,15 @@ describe('the tracklist', () => {
     expect(less.zoneHours.length).toBeGreaterThan(0);
   });
 
+  it('offers the suggested names, and the songs and the front row when the festival has them', () => {
+    const { aggregates, ...input } = DEMO_INPUT;
+    const told = computeRecap({ ...input, aggregates: { voteOptions: [{ name: 'Ken Carson' }] } });
+    expect(buildTracks(told).at(-1)?.body).toMatch(/^Picked from your top artists/);
+    expect(told.songGuess?.title).toBe('Sky');
+    expect(told.festivalId?.stats.map((s) => s.key)).toContain('frontRow');
+    expect(aggregates).toBeDefined();
+  });
+
   it('says what the search for a twin really found', () => {
     const twin = (aggregates: Aggregates) => buildTracks(computeRecap({ ...DEMO_INPUT, aggregates })).find((t) => t.id === 'twin')?.title;
     const fan = (overlap: number, sharedSets: number) => ({ anonId: '#1', overlap, sharedSets });

@@ -9,6 +9,8 @@ import { cardText, playlist, shortHours, storyText } from './components/text';
 import { drawCard, numberRows, type CardKind } from './export/shareCard';
 import { isOn } from './flags';
 import { useStory } from './story';
+import { getPriorityAccess } from '../api';
+import type { PriorityAccess } from '../types';
 import { read, write } from '../profile/localStore';
 
 /** Gates open at Beach, Please! 2027: 7 July, 16:00 in Costinești. */
@@ -227,14 +229,29 @@ function Deck({ onShared }: { onShared: () => void }) {
   );
 }
 
+/** The fan's own code; null without an account, or while the sale isn't announced. */
+function usePriorityAccess(asked: boolean): PriorityAccess | null {
+  const [access, setAccess] = useState<PriorityAccess | null>(null);
+  useEffect(() => {
+    if (!asked) return;
+    let cancelled = false;
+    getPriorityAccess().then((mine) => { if (!cancelled) setAccess(mine); }, () => { /* no code: nothing is promised */ });
+    return () => { cancelled = true; };
+  }, [asked]);
+  return access;
+}
+
+/** "2027-01-14T12:00:00" → "14 January, 12:00". */
+const saleTime = (at: string) => `${new Date(`${at.slice(0, 10)}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' })}, ${at.slice(11, 16)}`;
+
 type Props = { onShared: () => void; onReplay: () => void; onAgain?: () => void };
 
 export function Outro({ onShared, onReplay, onAgain }: Props) {
-  const { data, song, remembered } = useStory();
+  const { data, demo, shared, song, remembered } = useStory();
   const { days, sets, clips } = data.outroNumbers;
   const { name, year } = data.festival;
   const rows = playlist(data, song, remembered);
-  const priority = isOn('recap.priorityAccess');
+  const priority = usePriorityAccess(!demo && !shared && isOn('recap.priorityAccess'));
 
   return (
     <section className="v-outro" data-outro aria-label="Outro, your replay">
@@ -268,12 +285,12 @@ export function Outro({ onShared, onReplay, onAgain }: Props) {
           <Countdown />
           <p>
             {priority && (
-              <><strong>Priority access unlocked.</strong> Buy 2027 tickets 24h before everyone else, same price. Send your recap to a friend and they get the same window. </>
+              <><strong>Priority access unlocked: {priority.code}.</strong> {priority.used ? 'Already used. See you there. ' : `Buy 2027 tickets from ${saleTime(priority.opensAt)}, 24h before everyone else, same price. A friend gets their own code with their own recap. `}</>
             )}
             7–11 July 2027 · Costinești.
           </p>
           <CopyButton
-            text={`Next year, you're coming. Beach, Please! 7–11 July 2027, Costinești.${priority ? ' My recap gets you 24h priority access to tickets.' : ''}`}
+            text={`Next year, you're coming. Beach, Please! 7–11 July 2027, Costinești.${priority ? ' Make your recap and you get tickets 24h before everyone else.' : ''}`}
             label="Copy invite for a friend" done="Invite copied ✓"
           />
         </div>

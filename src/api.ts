@@ -4,8 +4,8 @@
 import { clearSession, getSession, setSession } from './session';
 import type {
   ActivationStat, ActivationTotals, AdminPrize, CheckinRequest, CheckinResult, ConcertStat, CreateRecapRequest, FestivalMap,
-  Heatmap, MatchResult, PersonaStats, PhotoPoint, PrizeInput, Raffle, RaffleDraw, Reach, Recap, RecapEventType, Session, Slot,
-  Stage, TwinSearch, Wallet,
+  Heatmap, MatchResult, PersonaStats, PhotoPoint, PriorityAccess, PrizeInput, Raffle, RaffleDraw, Reach, Recap, RecapEventType, Session, Setlist, Slot,
+  Stage, TwinSearch, VoteSuggestion, Wallet,
 } from './types';
 
 export const API_URL = import.meta.env.VITE_API_URL ?? 'http://127.0.0.1:8080';
@@ -121,6 +121,26 @@ export function updateRecap(id: string, recap: CreateRecapRequest): Promise<Reca
 /** The fan's festival ID stats → where each stands among all fans, 0–100; null under 10 fans or without shareStats. */
 export function rankStats<K extends string>(recapId: string, stats: Partial<Record<K, number>>): Promise<Partial<Record<K, number | null>>> {
   return getJson(`/api/recaps/${encodeURIComponent(recapId)}/stats`, { method: 'PUT', json: stats });
+}
+
+/** The songs of each set, for the sets the organizer has a setlist of. */
+export function getSetlists(): Promise<Setlist[]> {
+  return getJson('/api/setlists');
+}
+
+/** Says hi to the twin. Rejects with 409 when somebody else is nearer by now. */
+export async function waveAtTwin(recapId: string, anonId: string): Promise<void> {
+  await request(`/api/recaps/${encodeURIComponent(recapId)}/twin/wave`, { method: 'POST', json: { anonId } });
+}
+
+/** Four names to vote for, like the fan's own top artists (the favourite first). */
+export function getVoteOptions(artists: string[]): Promise<VoteSuggestion[]> {
+  return getJson(`/api/votes/options?${new URLSearchParams(artists.map((name) => ['artist', name]))}`);
+}
+
+/** The account's own code for next year's tickets. Rejects for guests, and until the sale is announced. */
+export function getPriorityAccess(): Promise<PriorityAccess> {
+  return getJson('/api/priority-access', { method: 'POST' });
 }
 
 /** The other fan with the most sets in common. Only for the fan's own recap. */

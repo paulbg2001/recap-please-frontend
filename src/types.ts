@@ -8,6 +8,7 @@ export type Stage = { id: number; name: string; type: StageType; lat: number; ln
   tokens?: number | null;        // tokeni BP pe check-in; null sau 0 = nu dă
   opensAt?: string | null;       // "HH:mm", ora festivalului; ambele null = deschis mereu; closesAt poate fi după miezul nopții
   closesAt?: string | null;
+  front?: [number, number][] | null;   // zona din fața scenei, colțuri [lat, lng]
   active?: boolean };            // false: doar în /admin, ascuns pentru fani
 export type Slot = { id: number; artist: string; stage: string; startsAt: string; endsAt: string; spotifyArtistId?: string | null };
 
@@ -74,7 +75,15 @@ export type CheckinStatus = 'OK' | 'INACTIVE' | 'NOT_FESTIVAL' | 'CLOSED' | 'INA
 export type CheckinResult = { status: CheckinStatus; tokens: number; distanceMeters: number | null; wallet: Wallet };
 
 // Geamănul de festival, anonim. compared: null dacă fanul nu împarte statistici. overlap: 0–1.
-export type TwinSearch = { compared: number | null; nearest: { anonId: string; overlap: number; sharedSets: number } | null };
+// waved / wavedBack: cine a salutat pe cine. waves: câți fani l-au salutat pe acesta.
+export type TwinSearch = { compared: number | null; waves: number;
+  nearest: { anonId: string; overlap: number; sharedSets: number; waved: boolean; wavedBack: boolean } | null };
+// Melodiile unui concert, cu ore estimate. Doar concertele cu setlist importat.
+export type Setlist = { slotId: number; songs: { title: string; startsAt: string; endsAt: string }[] };
+// Propuneri la vot. percent: null până sunt destule voturi.
+export type VoteSuggestion = { name: string; percent: number | null };
+// Codul de acces prioritar la bilete. Ore locale ale festivalului.
+export type PriorityAccess = { code: string; opensAt: string; salesOpenAt: string; used: boolean };
 
 export type RecapEventType = 'SHARE' | 'LINK_VISIT' | 'TICKETS_CLICK' | 'PRESALE_SHOWN' | 'AFTERMOVIE_OPT_IN';
 
