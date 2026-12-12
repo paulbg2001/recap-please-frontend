@@ -1,0 +1,46 @@
+// The scroll story's math (brief, section 4): everything on screen is a function of the scroll position.
+
+/** heroH: the hero's height. chapterH: one track's spacer. tracks: how many. All measured from the real layout. */
+export type Layout = { heroH: number; chapterH: number; tracks: number };
+
+/** The share of a track spent reading; the rest is the way to the next world. */
+const READING = .62;
+/** The overlay is gone from here on. */
+export const OVERLAY_END = .68;
+
+export const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
+
+/** index: -1 in the hero, 0 for the first track. local: 0–1 inside it. */
+export function trackAt(y: number, { heroH, chapterH }: Layout): { index: number; local: number } {
+  if (y < heroH) return { index: -1, local: 0 };
+  const k = (y - heroH) / chapterH;
+  return { index: Math.floor(k), local: k - Math.floor(k) };
+}
+
+/** 0 = hero, 1…n = tracks, n + 1 = outro; the fraction is the transition. */
+export function sceneAt(y: number, layout: Layout): number {
+  if (y < layout.heroH) return clamp01((y - layout.heroH * .25) / (layout.heroH * .75));
+  const { index, local } = trackAt(y, layout);
+  return Math.min(1 + index + (local < READING ? 0 : (local - READING) / (1 - READING)), layout.tracks + 1);
+}
+
+export const overlayOpacity = (local: number) => (local < OVERLAY_END ? clamp01(local / .05) * clamp01((OVERLAY_END - local) / .08) : 0);
+
+/** Word j of a title is revealed. */
+export const isWordShown = (local: number, j: number, words: number) => ((local - .02) / .26) * words > j;
+export const isBodyShown = (local: number) => local > .22;
+export const isWidgetShown = (local: number) => local > .12 && local < OVERLAY_END;
+
+export const isReading = (y: number, layout: Layout) => {
+  const { index, local } = trackAt(y, layout);
+  return index >= 0 && index < layout.tracks && local < READING;
+};
+
+/** The shader's two worlds and how far between them. */
+export function worldsAt(scene: number, worlds: number[]): { from: number; to: number; mix: number } {
+  const i = Math.min(Math.floor(scene), worlds.length - 1);
+  return { from: worlds[i], to: worlds[Math.min(i + 1, worlds.length - 1)], mix: scene - i };
+}
+
+/** Where to scroll for track i to be open and readable. */
+export const trackTop = (i: number, { heroH, chapterH }: Layout) => heroH + chapterH * (i + .3);

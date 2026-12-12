@@ -1,7 +1,7 @@
 // computeRecap(): everything the scroll story shows, from the fan's own clips and the festival program. Pure.
 import { formatClock } from '../../lib/format';
-import { nightOf as nightOfTime, stagesByTime, topArtists } from '../../story/recapViews';
-import { planOf, planTransform } from '../data/mapPlan';
+import { nightOf as nightOfTime, stageLabel, stagesByTime, topArtists } from '../../story/recapViews';
+import { planOf } from '../data/mapPlan';
 import type { RecapData, RecapInput } from '../types';
 import { festivalId, mainStageName, rawStats } from './festivalId';
 import { zoneMinutes } from './hours';
@@ -51,9 +51,10 @@ export function computeRecap(input: RecapInput): RecapData {
     peak: found?.peak,
     songGuess: found ? guessSong(found.set, found.median, input.setlists ?? {}) : undefined,
     swipeCandidates: swipeCandidates(placed),
+    clipLabels: Object.fromEntries(placed.filter((p) => p.picked).map((p) => [p.id, clipLabel(p)])),
     zoneHours: minutes.map(([stage, m]) => ({ stage, hours: m / 60 })),
     mainStage360: mainStageMoment(placed, mainStageName(stages)),
-    nightRewind: nightRewind(placed, lineup, plan, planTransform(stages, plan), firstDay),
+    nightRewind: nightRewind(placed, lineup, stages, plan, firstDay),
     rememberThis: rememberThis(placed, recap.festival.nights, input.favourites),
     festivalId: festivalId(raw, aggregates.percentiles),
     outroNumbers: {
@@ -64,6 +65,11 @@ export function computeRecap(input: RecapInput): RecapData {
       outRaved: aggregates.outRaved,
     },
   };
+}
+
+function clipLabel({ t, zone, set }: Placed): string {
+  if (set) return `${stageLabel(set.stage)} · ${set.artist}`;
+  return zone !== null && zone !== WALK ? `${formatClock(t)} · ${stageLabel(zone)}` : formatClock(t);
 }
 
 function clipsByArtist(placed: Placed[]): Map<string, number> {
@@ -103,6 +109,7 @@ function fromSavedRecap({ recap, lineup, stages, favourites, aggregates }: Recap
       ? { t: peak.at, night: night(peak.at), count: peak.photos, stage: peak.stage, artist: peak.artist }
       : undefined,
     swipeCandidates: [],
+    clipLabels: {},
     zoneHours: stagesByTime(recap).map(({ stage, minutes }) => ({ stage, hours: minutes / 60 })),
     mainStage360: top && { at: top.firstPhotoAt, night: night(top.firstPhotoAt), artist: top.slot.artist, stage: top.slot.stage },
     outroNumbers: {

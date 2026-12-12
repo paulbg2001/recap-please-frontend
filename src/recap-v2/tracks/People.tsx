@@ -1,0 +1,154 @@
+// Tracks 07, 10, 12, 13 and 14: the fan, their friends and everyone else.
+import { useState, type CSSProperties, type FormEvent } from 'react';
+import { formatClock, plural } from '../../lib/format';
+import { copyText } from '../components/copy';
+import { IdCard, Pick, Polaroid } from '../components/parts';
+import { useStory, type WidgetProps } from '../story';
+
+const SQUAD_PATHS = [
+  'M20 120 C80 40 140 140 200 70 S270 40 285 30', 'M20 30 C90 60 120 20 200 70 S260 120 285 120', 'M150 140 C170 110 180 90 200 70',
+];
+const SQUAD_COLORS = ['#62ff3b', '#ff4fd8', '#f4f4ef'];
+const MAX_NAME = 40;
+
+export function SquadWidget() {
+  const { squad } = useStory().data;
+  const [invite, setInvite] = useState('Invite your squad');
+  return (
+    <div className="v-sq v-glass">
+      <svg viewBox="0 0 300 150" aria-hidden="true">
+        {SQUAD_PATHS.map((d, i) => <path key={d} className="v-ln" d={d} stroke={SQUAD_COLORS[i]} />)}
+        <circle cx="200" cy="70" r="7" fill="#62ff3b" />
+        <circle cx="200" cy="70" r="16" fill="none" stroke="#62ff3b" opacity=".5" />
+      </svg>
+      <ul>
+        {squad?.map((mate, i) => (
+          <li key={mate.name}>
+            <i style={{ background: SQUAD_COLORS[(i + 1) % SQUAD_COLORS.length] }} />
+            <b>{mate.name}</b>
+            <span>
+              {plural(mate.setsTogether, 'set')} together
+              {mate.closestMeters != null && ` · ${mate.closestMeters} m apart${mate.note ? ` at ${mate.note}` : ''}`}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <button
+        type="button" className="v-pill v-main"
+        onClick={async () => {
+          const copied = await copyText("Sync your Beach, Please! recap with me, let's see where we crossed paths. #RecapPlease");
+          setInvite(copied ? 'Invite copied ✓' : 'Copy blocked here');
+        }}
+      >
+        {invite}
+      </button>
+    </div>
+  );
+}
+
+export function RememberWidget() {
+  const { data: { rememberThis: clip }, thumb, setRemembered } = useStory();
+  const [answer, setAnswer] = useState<string | null>(null);
+  if (!clip) return null;
+  return (
+    <div className="v-mem">
+      <Polaroid thumb={thumb(clip.clipId)} label={`${formatClock(clip.t)} · ${clip.stage} · ${clip.artist}`} className="v-big1" />
+      <Pick
+        two
+        label="Remember this one?"
+        options={[{ value: 'yes', text: 'Yes, obviously' }, { value: 'wait', text: 'Wait… I was there?!' }]}
+        value={answer}
+        reply={answer === 'yes' ? 'Respect.' : answer === 'wait' ? 'Now you know. Added to your Replay playlist.' : ''}
+        onPick={(value) => { setAnswer(value); setRemembered(value === 'wait'); }}
+      />
+    </div>
+  );
+}
+
+export function TwinWidget() {
+  const { twin } = useStory().data;
+  const [answer, setAnswer] = useState<string | null>(null);
+  if (!twin) return null;
+  return (
+    <div className="v-tw">
+      <div className="v-twc v-glass">
+        <div className="v-av">YOU</div>
+        <div className="v-m"><strong>{Math.round(twin.overlap * 100)}%</strong><span>same route</span></div>
+        <div className="v-av v-alt">{twin.anonId}</div>
+      </div>
+      <Pick
+        two
+        label="Your festival twin"
+        options={[{ value: 'hi', text: 'Wave hi' }, { value: 'nah', text: 'Keep it a mystery' }]}
+        value={answer}
+        reply={answer === 'hi' ? 'Wave sent. If they wave back, you can chat.' : answer === 'nah' ? 'Mystery kept.' : ''}
+        onPick={setAnswer}
+      />
+    </div>
+  );
+}
+
+export function IdWidget({ active }: WidgetProps) {
+  const { data: { festivalId, festival }, nickname, reroll } = useStory();
+  if (!festivalId) return null;
+  return (
+    <div className="v-fidw">
+      <div className="v-rc" key={nickname}>
+        <div className="v-rtop"><span>FESTIVAL ID</span><span>BP {festival.year}</span></div>
+        <IdCard id={festivalId} year={festival.year} full={active} />
+      </div>
+      {festivalId.nicknames.length > 1 && <button type="button" className="v-pill v-reroll" onClick={reroll}>↻ Reroll nickname</button>}
+    </div>
+  );
+}
+
+export function VoteWidget({ active }: WidgetProps) {
+  const { data: { voteOptions }, vote, sendVote } = useStory();
+  const [name, setName] = useState('');
+  const [state, setState] = useState<'idle' | 'sending' | 'failed'>('idle');
+  const done = vote !== null;
+  const isWriteIn = done && !voteOptions.some((o) => o.name === vote);
+  const locked = done || state === 'sending';
+
+  async function send(artist: string) {
+    if (locked || !artist) return;
+    setState('sending');
+    try {
+      await sendVote(artist);
+      setState('idle');
+    } catch {
+      setState('failed');
+    }
+  }
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    void send(name.trim().slice(0, MAX_NAME));
+  }
+
+  const fill = (percent: number): CSSProperties => ({ width: `${done && active ? percent : 0}%` });
+  const reply = state === 'failed' ? "That didn't get through. Try again."
+    : !done ? '' : isWriteIn ? 'Write-in counted.' : 'Vote in.';
+  return (
+    <div className={`v-vote v-glass ${done ? 'v-done' : ''}`} role="group" aria-label="Vote for next year">
+      <small>YOUR VOTE · 1 PICK</small>
+      {voteOptions.map((o) => (
+        <button key={o.name} type="button" disabled={locked} aria-pressed={vote === o.name} onClick={() => send(o.name)}>
+          {o.percent !== undefined && <span className="v-fill" style={fill(o.percent)} />}
+          <b>{o.name}</b>
+          {o.percent !== undefined && <em>{o.percent}%</em>}
+        </button>
+      ))}
+      {isWriteIn && <button type="button" disabled className="v-mine" aria-pressed><span className="v-fill" /><b>{vote}</b><em>your pick</em></button>}
+      {!done && (
+        <form className="v-own" onSubmit={submit}>
+          <input
+            type="text" maxLength={MAX_NAME} value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" enterKeyHint="send"
+            placeholder={voteOptions.length ? 'Someone else? Type a name' : 'Type a name'} aria-label="Your own pick"
+          />
+          <button type="submit" disabled={locked || !name.trim()}>Vote</button>
+        </form>
+      )}
+      <div className="v-called" aria-live="polite">{reply}</div>
+    </div>
+  );
+}

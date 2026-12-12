@@ -1,5 +1,5 @@
 // The stylised festival plan of tracks 06 and 09 (300 × 200), and where each stage sits on it.
-import { fromCalibration, type MapTransform } from '../../map/mapTransform';
+import { distanceMeters } from '../../map/mapTransform';
 import type { Stage } from '../../types';
 import type { PlanStage } from '../types';
 
@@ -40,11 +40,28 @@ export function planOf(stages: Stage[]): PlanStage[] {
   }));
 }
 
-/** GPS → plan, fitted on the stages; null when they are fewer than three or on one line. */
-export function planTransform(stages: Stage[], plan: PlanStage[]): MapTransform | null {
-  const points = plan.flatMap(({ name, x, y }) => {
-    const stage = stages.find((s) => s.name === name);
-    return stage ? [{ x, y, lat: stage.lat, lng: stage.lng }] : [];
+const inside = (value: number) => Math.max(-1, Math.min(1, value));
+
+/**
+ * GPS → plan. The plan is stylised and the real stages lie almost on one line, so a fitted transform would turn a few
+ * metres of GPS error into half a map. Instead: at a stage, a small step inside its box; elsewhere, between the stages,
+ * pulled towards the closer ones.
+ */
+export function planSpot(lat: number, lng: number, zone: string, stages: Stage[], plan: PlanStage[]): { x: number; y: number } | null {
+  const known = plan.flatMap((place) => {
+    const stage = stages.find((s) => s.name === place.name);
+    return stage ? [{ place, stage, meters: distanceMeters(stage.lat, stage.lng, lat, lng) }] : [];
   });
-  try { return fromCalibration(points, PLAN.width, PLAN.height); } catch { return null; }
+  const at = known.find((k) => k.place.name === zone);
+  if (at) {
+    const { place, stage } = at;
+    const north = Math.sign(lat - stage.lat) * distanceMeters(stage.lat, stage.lng, lat, stage.lng);
+    const east = Math.sign(lng - stage.lng) * distanceMeters(stage.lat, stage.lng, stage.lat, lng);
+    return { x: place.x + inside(east / stage.radiusMeters) * place.w * .35, y: place.y - inside(north / stage.radiusMeters) * place.h * .35 };
+  }
+  if (!known.length) return null;
+  const pulls = known.map((k) => 1 / (k.meters + 1) ** 2);
+  const total = pulls.reduce((sum, w) => sum + w, 0);
+  const mean = (of: (place: PlanStage) => number) => known.reduce((sum, k, i) => sum + of(k.place) * pulls[i], 0) / total;
+  return { x: mean((s) => s.x), y: mean((s) => s.y) };
 }

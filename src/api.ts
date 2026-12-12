@@ -124,6 +124,16 @@ export function getPersonaStats(): Promise<PersonaStats> {
   return getJson('/api/stats/personas');
 }
 
+/** "Who should play next year?" (recap v2, track 14): one vote per fan, a name from the list or their own. */
+export async function sendVote(artist: string): Promise<void> {
+  await request('/api/votes', { method: 'POST', json: { artist } });
+}
+
+/** The fan's vote, to keep it locked when they come back. */
+export async function getMyVote(): Promise<string | null> {
+  return (await getJson<{ artist: string | null }>('/api/votes/mine')).artist;
+}
+
 /** Events are counters: a lost one never breaks the flow. */
 export async function sendEvent(recapId: string, type: RecapEventType): Promise<void> {
   try {

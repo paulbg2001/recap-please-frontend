@@ -22,7 +22,7 @@ export type VoteOption = { name: string; percent?: number };
 /** A place on the stylised 300 × 200 festival plan. */
 export type PlanStage = { name: string; label: string; x: number; y: number; w: number; h: number; color: string };
 
-export type RewindPoint = { tMin: number; zone: string; x: number; y: number; clipId?: string; label: string };
+export type RewindPoint = { tMin: number; zone: string; x: number; y: number; clipId?: string };
 export type SetSpan = { from: number; to: number; artist: string };
 
 export type RecapData = {
@@ -36,6 +36,8 @@ export type RecapData = {
   peak?: { t: string; night: number; count: number; stage: string | null; artist: string | null };
   songGuess?: { title: string; artist: string; alternatives: string[] };
   swipeCandidates: string[];
+  /** Clip id → where and what it is: "Main · Yeat". Picked clips only. */
+  clipLabels: Record<string, string>;
   zoneHours: { stage: string; hours: number }[];
   plan: PlanStage[];
   squad?: SquadMate[];

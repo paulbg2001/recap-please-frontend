@@ -100,8 +100,8 @@ async function decodePhoto(file: File, maxSide: number): Promise<HTMLCanvasEleme
 
 // from prototype: warmUpLarge, largeCanvas
 /** In the background while the first slides play: a ~720px upright copy of the first photos and video frames, 2 at a time. */
-export async function warmUpLarge(files: File[], shots: Shot[], onShot: (shot: Shot) => void): Promise<void> {
-  const count = Math.min(BIG_COUNT, files.length, shots.length);
+export async function warmUpLarge(files: File[], shots: Shot[], onShot: (shot: Shot) => void, most = BIG_COUNT): Promise<void> {
+  const count = Math.min(most, files.length, shots.length);
   await mapLimit(shots.slice(0, count), 2, async (shot, i) => {
     const canvas = await decodeScaled(files[i], BIG_SIDE);
     if (!canvas) return;

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { mockRecap } from '../../mockRecap';
 import type { Slot } from '../../types';
 import { DEMO_INPUT, DEMO_LINEUP, DEMO_STAGES } from '../data/demo';
-import { planOf, planTransform } from '../data/mapPlan';
+import { planOf, planSpot } from '../data/mapPlan';
 import type { Item, RecapInput, Stat } from '../types';
 import { festivalId, inPolygon, nicknames, rankOf, rawStats } from './festivalId';
 import { zoneMinutes } from './hours';
@@ -121,7 +121,7 @@ describe('remember this one (rule 9)', () => {
 
 describe('night rewind (rule 10)', () => {
   const plan = planOf(DEMO_STAGES);
-  const rewind = (items: Item[]) => nightRewind(place(items), DEMO_LINEUP, plan, planTransform(DEMO_STAGES, plan), FIRST_DAY);
+  const rewind = (items: Item[]) => nightRewind(place(items), DEMO_LINEUP, DEMO_STAGES, plan, FIRST_DAY);
 
   it('needs three points, and merges clips from the same minutes', () => {
     const items = [clip('2026-07-09T21:10:00', 'main'), clip('2026-07-09T21:12:00', 'main'), clip('2026-07-10T02:50:00', 'club')];
@@ -132,8 +132,17 @@ describe('night rewind (rule 10)', () => {
     expect(night?.schedule[0].sets.map((s) => s.artist)).toEqual(['Future', 'Yeat']);
   });
 
+  it('keeps a clip in its stage box, and one from the way between the stages', () => {
+    const edge = planSpot(43.9514, 28.6365, 'Main Stage', DEMO_STAGES, plan);
+    expect(edge).toEqual({ x: 150, y: expect.closeTo(31 - 34 * .35 * .83, 0) });
+    const way = planSpot(43.9494, 28.6375, 'walk', DEMO_STAGES, plan);
+    expect(way?.x).toBeGreaterThan(57);
+    expect(way?.x).toBeLessThan(160);
+    expect(planSpot(43.9, 28.6, 'walk', [], plan)).toBeNull();
+  });
+
   it('moves the dot between two points', () => {
-    const points = [{ tMin: 0, x: 0, y: 0 }, { tMin: 10, x: 100, y: 50 }].map((p) => ({ ...p, zone: 'z', label: '' }));
+    const points = [{ tMin: 0, x: 0, y: 0 }, { tMin: 10, x: 100, y: 50 }].map((p) => ({ ...p, zone: 'z' }));
     expect(dotAt(points, 5)).toEqual({ x: 50, y: 25, passed: 1 });
     expect(dotAt(points, 99)).toEqual({ x: 100, y: 50, passed: 2 });
     expect([rewindClock(0), rewindClock(432), rewindClock(720)]).toEqual(['18:00', '01:12', '06:00']);

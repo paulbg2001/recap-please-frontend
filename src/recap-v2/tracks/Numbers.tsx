@@ -1,0 +1,152 @@
+// Tracks 01, 02, 03, 04 and 06: what the clips say by themselves.
+import { useState, type CSSProperties } from 'react';
+import { formatClock, plural } from '../../lib/format';
+import { stageLabel } from '../../story/recapViews';
+import { CountUp, Pick, Polaroid } from '../components/parts';
+import { shortHours } from '../components/text';
+import { PLAN } from '../data/mapPlan';
+import { useStory, type WidgetProps } from '../story';
+
+/** Where the four thumbnails land around the radar. */
+const LANDINGS = [['-50%', '10%', '-10deg'], ['30%', '-20%', '6deg'], ['50%', '40%', '-4deg'], ['-5%', '70%', '8deg']];
+
+export function ReconstructWidget({ active }: WidgetProps) {
+  const { data, thumb } = useStory();
+  return (
+    <>
+      <div className="v-radar"><div className="v-sweep" /></div>
+      <div className="v-cnt">
+        <small>RECONSTRUCTING YOUR FESTIVAL</small>
+        <strong><CountUp to={data.clipsPlaced} active={active} /></strong>
+        <div>{data.clipsPlaced === 1 ? 'clip' : 'clips'} placed{data.topStage && <> · most at <span className="v-g">{data.topStage}</span></>}</div>
+      </div>
+      {data.swipeCandidates.slice(0, LANDINGS.length).map((id, i) => {
+        const [x, y, r] = LANDINGS[i];
+        return <Polaroid key={id} thumb={thumb(id)} className="v-fly" style={{ '--x': x, '--y': y, '--r': r, '--wait': `${i * .15}s` } as CSSProperties} />;
+      })}
+    </>
+  );
+}
+
+export function HoursWidget({ active }: WidgetProps) {
+  const { data, question, answer } = useStory();
+  const [picked, setPicked] = useState<string | null>(null);
+  const hours = Math.round(data.hoursAtStages);
+  return (
+    <div className="v-duo">
+      <div className="v-big"><CountUp to={hours} active={active} /></div>
+      <div>{hours === 1 ? 'Hour' : 'Hours'}</div>
+      {question && (
+        <Pick
+          label="Who were you watching?"
+          title={`1 CLIP NEEDS YOU, ${formatClock(question.t)} · WHO WERE YOU WATCHING?`}
+          options={question.candidates.map((s) => ({
+            value: String(s.id), text: <>{s.artist}<span>{stageLabel(s.stage)} · {formatClock(s.startsAt)}</span></>,
+          }))}
+          value={picked}
+          reply={picked ? 'Called it.' : ''}
+          onPick={(value) => { setPicked(value); answer(question.id, Number(value)); }}
+        />
+      )}
+    </div>
+  );
+}
+
+export function MainCharacterWidget({ active }: WidgetProps) {
+  const { mainCharacter } = useStory().data;
+  if (!mainCharacter) return null;
+  const { mostFilmed, favourite, favouriteFrom, runnerUp } = mainCharacter;
+  const other = favourite ?? runnerUp;
+  const isTwist = favourite && favourite.name !== mostFilmed.name;
+  const width = (count: number) => ({ width: `${active ? Math.max(4, (count / mostFilmed.count) * 100) : 4}%` });
+  return (
+    <div className="v-mc v-glass">
+      {other && other.name !== mostFilmed.name && (
+        <div className="v-row">
+          <small>{!favourite ? 'RUNNER-UP' : favouriteFrom === 'app' ? 'YOUR FAVOURITE' : 'BOOKED THE MOST'}</small>
+          <b>{other.name}</b>
+          <div className="v-bar"><i style={width(other.count)} /></div>
+          <span>{plural(other.count, 'clip')}</span>
+        </div>
+      )}
+      <div className="v-row v-hot">
+        <small>YOUR MAIN CHARACTER</small>
+        <b>{mostFilmed.name}</b>
+        <div className="v-bar"><i style={width(mostFilmed.count)} /></div>
+        <span>{plural(mostFilmed.count, 'clip')}</span>
+      </div>
+      {isTwist && <div className="v-twist">Plot twist</div>}
+    </div>
+  );
+}
+
+export function SongWidget() {
+  const { data: { peak, songGuess }, song, setSong } = useStory();
+  const [choice, setChoice] = useState<'yes' | 'no' | null>(song ? 'yes' : null);
+  if (!peak) return null;
+  const where = [peak.artist, peak.stage].filter(Boolean).join(' · ');
+  return (
+    <div className="v-np">
+      <div className="v-peak"><strong>{formatClock(peak.t)}</strong><span>{plural(peak.count, 'clip')} in 5 minutes</span></div>
+      {(songGuess || peak.artist) && (
+        <div className="v-now v-glass">
+          <div className="v-art" />
+          <div className="v-meta">
+            <small>YOU WERE FILMING</small>
+            <b>{songGuess ? song ?? songGuess.title : peak.artist}</b>
+            <span>{songGuess ? where : peak.stage}</span>
+            {songGuess && <div className="v-prog"><i /></div>}
+          </div>
+        </div>
+      )}
+      {songGuess && choice !== 'no' && (
+        <Pick
+          two
+          label="Is this the song?"
+          options={[{ value: 'yes', text: "That's the one" }, { value: 'no', text: 'Not this one' }]}
+          value={choice}
+          reply={choice === 'yes' ? 'Locked. Track 01 of your Replay.' : ''}
+          onPick={(value) => {
+            setChoice(value === 'yes' ? 'yes' : 'no');
+            if (value === 'yes') setSong(song ?? songGuess.title);
+          }}
+        />
+      )}
+      {songGuess && choice === 'no' && (
+        <Pick
+          label="Which song was it?"
+          title="WHICH ONE WAS IT?"
+          options={[songGuess.title, ...songGuess.alternatives].map((title) => ({ value: title, text: title }))}
+          value={null}
+          reply=""
+          onPick={(title) => { setSong(title); setChoice('yes'); }}
+        />
+      )}
+    </div>
+  );
+}
+
+export function HomeBaseWidget() {
+  const { plan, zoneHours } = useStory().data;
+  const zones = zoneHours.flatMap(({ stage, hours }) => {
+    const place = plan.find((s) => s.name === stage);
+    return place ? [{ ...place, hours }] : [];
+  });
+  const longest = Math.max(...zones.map((z) => z.hours));
+  return (
+    <div className="v-heat v-glass">
+      {zones.map((z, i) => {
+        const size = 22 + 40 * (z.hours / longest);
+        const left = Math.min(100 - size / 2, Math.max(size / 2, (z.x / PLAN.width) * 100));
+        const top = Math.min(88 - size / 2, Math.max(size / 2, (z.y / PLAN.height) * 100));
+        return (
+          <div key={z.name}>
+            <div className="v-blob" style={{ left: `${left - size / 2}%`, top: `${top - size / 2}%`, width: `${size}%`, height: `${size}%`, animationDelay: `${i * .5}s` }} />
+            <div className="v-tag" style={{ left: `${Math.min(78, Math.max(22, left))}%`, top: `${top}%` }}>{z.label} · {shortHours(z.hours).toUpperCase()}</div>
+          </div>
+        );
+      })}
+      <div className="v-sea">BLACK SEA</div>
+    </div>
+  );
+}

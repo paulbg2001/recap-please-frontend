@@ -1,8 +1,6 @@
 // Rule 10: one night as a path on the plan, from 18:00 to 06:00.
-import { formatClock } from '../../lib/format';
-import type { MapTransform } from '../../map/mapTransform';
-import type { Slot } from '../../types';
-import { PLAN } from '../data/mapPlan';
+import type { Slot, Stage } from '../../types';
+import { planSpot } from '../data/mapPlan';
 import type { PlanStage, RecapData, RewindPoint } from '../types';
 import type { Placed } from './placement';
 import { DAY, HOUR, MINUTE, ms } from './time';
@@ -11,12 +9,8 @@ export const NIGHT_MINUTES = 720;
 /** Clips this close in time, at the same place, are one point. */
 const MERGE = 5;
 const MIN_POINTS = 3;
-/** Keeps the dot inside the plan, for a clip from the edge of the festival. */
-const EDGE = 8;
 
-const clamp = (value: number, max: number) => Math.min(max - EDGE, Math.max(EDGE, value));
-
-export function nightRewind(placed: Placed[], lineup: Slot[], plan: PlanStage[], transform: MapTransform | null,
+export function nightRewind(placed: Placed[], lineup: Slot[], stages: Stage[], plan: PlanStage[],
   firstDay: number): RecapData['nightRewind'] {
   const minute = (at: number, night: number) => (at - (firstDay + night - 1) * DAY - 18 * HOUR) / MINUTE;
 
@@ -25,8 +19,9 @@ export function nightRewind(placed: Placed[], lineup: Slot[], plan: PlanStage[],
   for (const clip of placed) {
     const tMin = minute(clip.at, clip.night);
     const stage = plan.find((s) => s.name === clip.zone);
-    const spot = clip.lat != null && clip.lng != null && transform ? transform.toPixel(clip.lat, clip.lng) : stage;
-    if (clip.zone === null || !spot || tMin < 0 || tMin > NIGHT_MINUTES) continue;
+    if (clip.zone === null || tMin < 0 || tMin > NIGHT_MINUTES) continue;
+    const spot = clip.lat != null && clip.lng != null ? planSpot(clip.lat, clip.lng, clip.zone, stages, plan) : stage;
+    if (!spot) continue;
     located.set(clip.night, (located.get(clip.night) ?? 0) + 1);
     const points = byNight.get(clip.night) ?? [];
     byNight.set(clip.night, points);
@@ -35,10 +30,9 @@ export function nightRewind(placed: Placed[], lineup: Slot[], plan: PlanStage[],
     points.push({
       tMin,
       zone: clip.zone,
-      x: clamp(spot.x, PLAN.width),
-      y: clamp(spot.y, PLAN.height),
+      x: spot.x,
+      y: spot.y,
       ...(clip.picked && { clipId: clip.id }),
-      label: `${formatClock(clip.t)} · ${clip.set?.artist ?? stage?.label ?? 'On the move'}`,
     });
   }
 

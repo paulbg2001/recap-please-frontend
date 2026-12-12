@@ -1,0 +1,251 @@
+// Ties the scroll position to the shader and to the track overlays (prototype: update, loop).
+// It writes opacity, transforms and the shown/hidden classes itself: React only hears when a track opens or closes.
+import { buzz } from '../../ui/buzz';
+import { Background } from './Background';
+import { Beat, BPM } from './Beat';
+import type { LookAround } from './LookAround';
+import { clamp01, isBodyShown, isReading, isWidgetShown, isWordShown, OVERLAY_END, overlayOpacity, sceneAt, trackAt, trackTop, worldsAt, type Layout } from './scroll';
+
+/** The 360° main stage: the only world that follows the beat. */
+const PANO_WORLD = 13;
+const MAX_FRAME_S = .05;
+/** Autoplay speeds, in screens per second. */
+const READ_SPEED = .2;
+const TRAVEL_SPEED = .55;
+
+type Options = {
+  /** World ids: hero, one per track, outro. */
+  worlds: number[];
+  phone: boolean;
+  reduced: boolean;
+  look: LookAround;
+  /** The track whose widget is on screen, or -1. */
+  onShown: (track: number) => void;
+  onAuto: (playing: boolean) => void;
+  onSound: (playing: boolean) => void;
+};
+
+type Overlay = { el: HTMLElement; text: HTMLElement; words: HTMLElement[]; body: HTMLElement; widget: HTMLElement };
+
+export class StoryEngine {
+  private readonly root: HTMLElement;
+  private readonly options: Options;
+  private readonly background: Background;
+  private readonly overlays: Overlay[];
+  private readonly hero: HTMLElement;
+  private readonly chapter: HTMLElement | null;
+  private readonly outro: HTMLElement;
+  private readonly bars: HTMLElement[];
+  private readonly links: HTMLElement[];
+  private readonly off = new AbortController();
+  private raf = 0;
+  private beat: Beat | null = null;
+  private auto = false;
+  private autoY = 0;
+  private touched = false;
+  private track = -2;
+  private shown = -1;
+  // Read by the next frame
+  private target = 0;
+  private kick = 0;
+  private pointer: [number, number] = [0, 0];
+
+  constructor(root: HTMLElement, canvas: HTMLCanvasElement, options: Options) {
+    const find = <T extends HTMLElement>(selector: string) => [...root.querySelectorAll<T>(selector)];
+    this.root = root;
+    this.options = options;
+    this.hero = find('[data-hero]')[0];
+    this.chapter = find('[data-chapter]')[0] ?? null;
+    this.outro = find('[data-outro]')[0];
+    this.bars = find('[data-bar]');
+    this.links = find('[data-link]');
+    this.overlays = find('[data-track]').map((el) => ({
+      el,
+      text: el.querySelector<HTMLElement>('.v-tx')!,
+      words: [...el.querySelectorAll<HTMLElement>('.v-w')],
+      body: el.querySelector<HTMLElement>('.v-tx p')!,
+      widget: el.querySelector<HTMLElement>('.v-vx')!,
+    }));
+    this.background = new Background(canvas, options.phone, options.worlds);
+
+    const on = (target: EventTarget, type: string, fn: (e: Event) => void) =>
+      target.addEventListener(type, fn, { signal: this.off.signal, passive: true });
+    on(window, 'scroll', () => this.update());
+    on(window, 'resize', () => this.update());
+    on(window, 'wheel', () => this.setAuto(false));
+    on(window, 'touchstart', (e) => {
+      this.touched = true;
+      // Its own button toggles it: stopping here too would start it again on the click
+      if (!(e.target as Element).closest('[data-auto]')) this.setAuto(false);
+    });
+    on(window, 'pointermove', (e) => {
+      const { clientX, clientY, pointerType } = e as PointerEvent;
+      if (pointerType === 'mouse') this.pointer = [clientX / window.innerWidth - .5, .5 - clientY / window.innerHeight];
+    });
+    on(window, 'keydown', (e) => {
+      if (['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End', ' '].includes((e as KeyboardEvent).key)) this.setAuto(false);
+    });
+    on(document, 'visibilitychange', () => {
+      if (document.hidden) {
+        this.setAuto(false);
+        if (this.beat?.playing) this.mute();
+      }
+    });
+
+    this.update();
+    this.run();
+  }
+
+  dispose(): void {
+    this.off.abort();
+    cancelAnimationFrame(this.raf);
+    this.background.dispose();
+    void this.beat?.close();
+  }
+
+  setAuto(on: boolean): void {
+    if (on === this.auto) return;
+    this.auto = on;
+    this.autoY = window.scrollY;
+    this.options.onAuto(on);
+  }
+
+  toggleAuto(): void {
+    this.setAuto(!this.auto);
+  }
+
+  /** From a tap only. */
+  async play(): Promise<void> {
+    if (!this.beat) {
+      const ctx = new AudioContext();
+      this.beat = new Beat(ctx, ctx.destination, () => { this.kick = 1; });
+    }
+    try {
+      await this.beat.play();
+      this.options.onSound(true);
+    } catch {
+      this.options.onSound(false);   // no audio on this phone: the story goes on without
+    }
+  }
+
+  mute(): void {
+    this.beat?.stop();
+    this.options.onSound(false);
+  }
+
+  toggleSound(): void {
+    if (this.beat?.playing) this.mute();
+    else void this.play();
+  }
+
+  scrollTo(top: number): void {
+    this.setAuto(false);
+    window.scrollTo({ top, behavior: this.options.reduced ? 'auto' : 'smooth' });
+  }
+
+  scrollToTrack(i: number): void {
+    this.scrollTo(i < this.overlays.length ? trackTop(i, this.layout()) : this.outro.offsetTop);
+  }
+
+  private layout(): Layout {
+    return { heroH: this.hero.offsetHeight, chapterH: this.chapter?.offsetHeight ?? 1, tracks: this.overlays.length };
+  }
+
+  private update(): void {
+    const y = window.scrollY;
+    const layout = this.layout();
+    const { index, local } = trackAt(y, layout);
+    this.target = sceneAt(y, layout);
+
+    const past = (y - layout.heroH) / layout.chapterH;
+    const intoOutro = (y - layout.heroH - layout.chapterH * layout.tracks) / (window.innerHeight * .3);
+    this.bars.forEach((bar, i) => {
+      bar.style.transform = `scaleX(${clamp01(i < layout.tracks ? past - i : intoOutro)})`;
+    });
+
+    this.overlays.forEach(({ el, text, words, body, widget }, i) => {
+      const open = i === index && local < OVERLAY_END;
+      el.classList.toggle('v-on', open);
+      el.style.opacity = String(open ? overlayOpacity(local) : 0);
+      text.style.transform = open ? `translateY(${-local * (this.options.phone ? 20 : 50)}px)` : '';
+      words.forEach((word, j) => word.classList.toggle('v-v', open && isWordShown(local, j, words.length)));
+      body.classList.toggle('v-v', open && isBodyShown(local));
+      widget.classList.toggle('v-v', open && isWidgetShown(local));
+    });
+
+    const shown = index < layout.tracks && isWidgetShown(local) ? index : -1;
+    if (shown !== this.shown) {
+      this.shown = shown;
+      this.options.onShown(shown);
+    }
+    if (index !== this.track) {
+      this.track = index;
+      if (this.touched && index >= 0) buzz(8);
+      this.links.forEach((link, i) => link.classList.toggle('v-on', i === Math.min(index, layout.tracks)));
+    }
+    this.root.classList.toggle('v-inout', y > this.outro.offsetTop - 80);
+  }
+
+  private run(): void {
+    const { worlds, reduced, look } = this.options;
+    const start = performance.now();
+    let last = start;
+    let lastY = window.scrollY;
+    // Opens on the right world when coming back from the profile
+    let scene = this.target;
+    let velocity = 0;
+    let storyTime = 0;
+    let calm = reduced ? 1 : 0;
+    let still = 0;
+    let halfBeat = 0;
+    const mouse: [number, number] = [0, 0];
+
+    const frame = (now: number) => {
+      const elapsed = Math.max(0, (now - last) / 1000);
+      const dt = Math.min(MAX_FRAME_S, elapsed);
+      last = now;
+      const time = (now - start) / 1000;
+      if (this.auto) this.autoScroll(dt);
+
+      const y = window.scrollY;
+      velocity += ((y - lastY) / Math.max(dt, .001) / window.innerHeight - velocity) * .15;
+      lastY = y;
+      scene += (this.target - scene) * (1 - .002 ** dt);
+
+      const beats = this.beat?.clock() ?? null;
+      if (beats === null && Math.floor((time * BPM) / 120) !== halfBeat) {
+        halfBeat = Math.floor((time * BPM) / 120);
+        this.kick = .75;
+      }
+      this.kick *= .02 ** dt;
+
+      if (!reduced) {
+        still = Math.abs(velocity) < .3 ? still + dt : 0;
+        calm += ((isReading(y, this.layout()) && still > .5 ? 1 : 0) - calm) * (1 - .25 ** dt);
+      }
+      storyTime += dt * (1 - .85 * calm);
+      look.step(dt, time, !reduced);
+      mouse.forEach((m, i) => { mouse[i] = m + (this.pointer[i] - m) * .05; });
+
+      const { from, to, mix } = worldsAt(reduced ? Math.round(this.target) : scene, worlds);
+      this.background.draw({
+        T: storyTime, TR: time, F: mix, WA: from, WB: to, V: reduced ? 0 : velocity,
+        B: from === PANO_WORLD || to === PANO_WORLD ? this.kick : 0,
+        BT: beats ?? (time * BPM) / 60, Y: look.yaw, M: mouse,
+      });
+      this.background.adapt(elapsed < 1 ? elapsed : 0);
+      this.raf = requestAnimationFrame(frame);
+    };
+    this.raf = requestAnimationFrame(frame);
+  }
+
+  private autoScroll(dt: number): void {
+    const layout = this.layout();
+    const { index, local } = trackAt(window.scrollY, layout);
+    const speed = index >= 0 && index < layout.tracks && local <= .6 ? READ_SPEED : TRAVEL_SPEED;
+    // Kept apart: scrollY is rounded, and the fractions add up
+    this.autoY += window.innerHeight * dt * speed;
+    window.scrollTo(0, this.autoY);
+    if (this.autoY + window.innerHeight >= document.documentElement.scrollHeight - 2) this.setAuto(false);
+  }
+}

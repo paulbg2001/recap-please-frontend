@@ -7,6 +7,7 @@
 //   /recap/{id} or /r/{id} (share link; preview bots get the backend page) ─▶ getRecap ─▶ story, on the last slide
 //   login (demo accounts, N6) or guest ─▶ home ─▶ intro (the recap) or points (placeholder); the top menu links these three
 //   My Profile opens from the home, the top menu and the story, and goes back to that same screen
+//   The story is the scroll one (src/recap-v2), outside the phone frame; with the flag recap.v2 off, the tap-through one
 //   ?check: after loading, the C1 check screen (what was read + timings) instead of the story
 //   /admin, /admin/map, /admin/program… (M2): the organizer dashboard; an organizer who logs in on the first page lands there too
 import { useEffect, useRef, useState } from 'react';
@@ -23,6 +24,9 @@ import { Profile } from './profile/Profile';
 import { profileId } from './profile/profileId';
 import { rarestCard } from './profile/rarity';
 import { useAvatar } from './profile/useAvatar';
+import { recapV2 } from './recap-v2/flags';
+import { RecapScreen } from './recap-v2/RecapScreen';
+import type { StoryPlace } from './recap-v2/RecapStory';
 import { Prep } from './story/screens/Prep';
 import { Intro } from './story/screens/Intro';
 import { clearSession, getSession } from './session';
@@ -49,13 +53,15 @@ type Screen =
   | { name: 'ambiguous'; questions: PhotoMatch[] }
   | { name: 'building' }
   | { name: 'opening' }
-  | { name: 'story'; initialSlide: number; slides: SlideDef[] }
+  | { name: 'story'; initialSlide: number; slides: SlideDef[]; own: boolean; place?: StoryPlace }
   | { name: 'profile'; from: Screen }
   | { name: 'check' }
   | { name: 'error'; kind: FlowErrorKind };
 
 /** More questions than this and the fan gives up: the remaining ambiguous photos are left out. */
 const MAX_QUESTIONS = 5;
+/** The scroll story shows up to this many clips large. */
+const MAX_LARGE_V2 = 20;
 /** How long an opened recap waits for the profile's extras (whose it is, card rarity) before it shows without them. */
 const EXTRAS_MS = 1500;
 const SECTION_SCREENS: Record<Exclude<Section, 'profile'>, Screen> = { home: { name: 'home' }, recap: { name: 'intro' }, points: { name: 'points' } };
@@ -70,6 +76,14 @@ function within<T>(promise: Promise<T>, ms: number, fallback: T): Promise<T> {
   return Promise.race([promise, new Promise<T>((resolve) => setTimeout(() => resolve(fallback), ms))]);
 }
 
+/** The earliest clip that two different stages could claim: the one the scroll story asks about. */
+function firstByTime(unclear: PhotoMatch[], read: PhotoPoint[]): string | null {
+  const times = new Map(read.map((p) => [p.id, p.takenAt ?? '']));
+  return unclear
+    .filter((p) => new Set(p.candidates.map((c) => c.stage)).size > 1)
+    .sort((a, b) => (times.get(a.photoId) ?? '').localeCompare(times.get(b.photoId) ?? ''))[0]?.photoId ?? null;
+}
+
 const CHECK_MODE = new URLSearchParams(location.search).has('check');
 
 /** /admin and its pages (M2) are the organizer dashboard, full width; everything else is the fan app. */
@@ -81,6 +95,7 @@ function FanApp() {
   // Only the address the app was opened with: a recap made here also ends up in the URL, and must not be loaded again
   const [sharedId] = useState(recapIdFromPath);
   const [saved] = useState(() => getSession('FAN'));
+  const [v2] = useState(() => recapV2());
   const [screen, setScreen] = useState<Screen>(() => ({ name: sharedId ? 'opening' : saved ? 'home' : 'login' }));
   const [artists, setArtists] = useState(DEMO_ARTISTS);
   const [shareStats, setShareStats] = useState(true);
@@ -97,6 +112,9 @@ function FanApp() {
   const [recap, setRecap] = useState<Recap | null>(null);
   const [sets, setSets] = useState<number | null>(null);
   const [ready, setReady] = useState(false);
+  const [choices, setChoices] = useState<Record<string, number>>({});
+  // The clip the scroll story asks about itself
+  const [storyQuestion, setStoryQuestion] = useState<string | null>(null);
   const picking = useRef<Picking | null>(null);
   const questions = useRef<PhotoMatch[]>([]);
   // A new pick or a restart makes answers from an older one land nowhere
@@ -145,7 +163,7 @@ function FanApp() {
         const slides = slidesFor(owner);
         setRecap(opened);
         setShots([]);
-        setScreen({ name: 'story', initialSlide: slides.length - 1, slides });
+        setScreen({ name: 'story', initialSlide: slides.length - 1, slides, own: isOwn });
       },
       (e: unknown) => {
         const status = e instanceof ApiError ? e.status : 0;
@@ -175,6 +193,8 @@ function FanApp() {
   const startLoading = (picked: File[]) => {
     run.current++;
     questions.current = [];
+    setChoices({});
+    setStoryQuestion(null);
     ownRecap.current = false;
     if (picked.length) void loadPersonaStats();
     setFiles(picked);
@@ -219,9 +239,11 @@ function FanApp() {
     try {
       const result = await match(read);
       if (run.current !== current) return;
-      const ambiguous = result.photos
-        .filter((p) => p.status === 'AMBIGUOUS' && p.candidates.length > 1)
-        .slice(0, MAX_QUESTIONS);
+      const unclear = result.photos.filter((p) => p.status === 'AMBIGUOUS' && p.candidates.length > 1);
+      // One question goes into the scroll story, when the recap can be built without its answer
+      const held = v2 && result.concerts.length ? firstByTime(unclear, read) : null;
+      setStoryQuestion(held);
+      const ambiguous = unclear.filter((p) => p.photoId !== held).slice(0, MAX_QUESTIONS);
       if (!result.concerts.length && !ambiguous.length) return fail('NO_CONCERTS');
       if (ambiguous.length) {
         questions.current = ambiguous;
@@ -265,19 +287,20 @@ function FanApp() {
     void matchAndBuild(read);
   };
 
-  const startStory = () => setScreen({ name: 'story', initialSlide: 0, slides: slidesFor(profile) });
+  const startStory = () => setScreen({ name: 'story', initialSlide: 0, slides: slidesFor(profile), own: ownRecap.current });
 
   const onLoaded = () => {
-    void warmUpLarge(files, shots, (big) => setShots((all) => all.map((s) => (s.id === big.id ? big : s))));
+    void warmUpLarge(files, shots, (big) => setShots((all) => all.map((s) => (s.id === big.id ? big : s))), v2 ? MAX_LARGE_V2 : undefined);
     if (CHECK_MODE && files.length) setScreen({ name: 'check' });
     else if (questions.current.length) setScreen({ name: 'ambiguous', questions: questions.current });
     else startStory();
   };
 
-  const onAnswered = async (choices: Record<string, number>) => {
+  const onAnswered = async (answers: Record<string, number>) => {
     const current = ++run.current;
+    setChoices(answers);
     setScreen({ name: 'building' });
-    if (await buildRecap(points, choices, current)) startStory();
+    if (await buildRecap(points, answers, current)) startStory();
   };
 
   const onErrorAction = () => {
@@ -313,6 +336,26 @@ function FanApp() {
   };
   const openProfile = (from: Screen) => setScreen({ name: 'profile', from });
   const open = (next: Section) => (next === 'profile' ? openProfile(screen) : setScreen(SECTION_SCREENS[next]));
+
+  if (screen.name === 'story' && recap && v2) {
+    return (
+      <RecapScreen
+        recap={recap}
+        demo={recap === mockRecap}
+        own={screen.own}
+        points={points}
+        shots={shots}
+        files={files}
+        choices={choices}
+        question={storyQuestion}
+        scannedNights={account?.nights ?? null}
+        place={screen.place}
+        avatarUrl={avatar.url}
+        onProfile={(place) => openProfile({ ...screen, place })}
+        onAgain={backToIntro}
+      />
+    );
+  }
 
   return (
     <AppFrame>
