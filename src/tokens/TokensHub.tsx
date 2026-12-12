@@ -146,7 +146,7 @@ export function TokensHub() {
         <Display as="h1" className="tk-total">{total}</Display>
         <p className="tk-sub">
           Win prizes: every token is a raffle ticket.{' '}
-          <button type="button" className="linkbtn" onClick={() => toast('The raffle opens soon')}>Raffle</button>
+          <a className="linkbtn tk-inline" href="/tokens/raffle">Raffle</a>
         </p>
         {privateMode && <p className="tk-warn">Private mode: your tokens stay only until you close this tab.</p>}
       </header>

@@ -3,7 +3,7 @@
 // Routes and bodies: the API table in tasks/00-reguli-comune.md.
 import { clearSession, getSession, setSession } from './session';
 import type {
-  ActivationStat, ActivationTotals, CheckinRequest, CheckinResult, ConcertStat, CreateRecapRequest, FestivalMap, Heatmap, MatchResult, PersonaStats, PhotoPoint, Reach, Recap, RecapEventType, Session, Slot, Stage, Wallet,
+  ActivationStat, ActivationTotals, CheckinRequest, CheckinResult, ConcertStat, CreateRecapRequest, FestivalMap, Heatmap, MatchResult, PersonaStats, PhotoPoint, Raffle, Reach, Recap, RecapEventType, Session, Slot, Stage, Wallet,
 } from './types';
 
 export const API_URL = import.meta.env.VITE_API_URL ?? 'http://127.0.0.1:8080';
@@ -159,6 +159,17 @@ export function checkin(request: CheckinRequest): Promise<CheckinResult> {
 
 export function getWallet(id: string): Promise<Wallet> {
   return getJson(`/api/wallets/${encodeURIComponent(id)}`);
+}
+
+/** The raffle and its prizes (M6). Prize images come back relative to the backend. */
+export async function getRaffle(): Promise<Raffle> {
+  const raffle = await getJson<Raffle>('/api/raffle');
+  return { ...raffle, prizes: raffle.prizes.map((p) => ({ ...p, imageUrl: p.imageUrl && `${API_URL}${p.imageUrl}` })) };
+}
+
+/** consent is what the fan ticked; the form doesn't send without it. */
+export function enterRaffle(walletId: string, email: string): Promise<Wallet> {
+  return getJson(`/api/wallets/${encodeURIComponent(walletId)}/raffle`, { method: 'POST', json: { email, consent: true } });
 }
 
 // Organizers only

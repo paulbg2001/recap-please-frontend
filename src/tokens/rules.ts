@@ -38,6 +38,19 @@ export function distanceLabel(meters: number): string {
   return meters < 1000 ? `${Math.round(meters)} m away` : `${(meters / 1000).toFixed(1)} km away`;
 }
 
+/**
+ * "About 1 in N": every ticket in the raffle over the fan's. Before entering, the fan's aren't in the total yet.
+ * null without tickets.
+ */
+export function oneIn(mine: number, total: number, entered: boolean): number | null {
+  if (mine <= 0) return null;
+  const pool = entered ? total : total + mine;
+  return Math.max(1, Math.round(pool / mine));
+}
+
+/** The server checks again; this only says so before sending. */
+export const isEmail = (text: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text.trim());
+
 /** What the fan reads after a check-in. */
 export function resultMessage(result: CheckinResult, place: Stage): string {
   switch (result.status) {

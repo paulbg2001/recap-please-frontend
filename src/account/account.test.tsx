@@ -114,10 +114,10 @@ describe('TopNav', () => {
 });
 
 describe('PointsSoon', () => {
-  it('is only a placeholder with a way back', () => {
+  it('leads to the raffle and the stops, with a way back', () => {
     const onBack = vi.fn();
     const points = <PointsSoon onBack={onBack} />;
-    expect(renderToStaticMarkup(points)).toContain('Coming soon');
+    expect(renderToStaticMarkup(points)).toContain('href="/tokens/raffle"');
     expect(renderToStaticMarkup(points).replaceAll('&#x27;', "'")).not.toMatch(/>[^<]*\d/);   // no made-up totals
     press(points, 'Back home');
     expect(onBack).toHaveBeenCalledOnce();

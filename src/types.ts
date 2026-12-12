@@ -64,6 +64,9 @@ export type FestivalMap = { imageUrl: string | null; width: number; height: numb
 // Portofelul anonim de tokeni BP (M4). raffle.entered: false până la tombolă (M6).
 export type Wallet = { id: string; total: number; items: { placeId: number; place: string; tokens: number; at: string; night: number }[];
   raffle: { entered: boolean } };
+// Tombola (M6). imageUrl e relativ la backend; api.ts îl face absolut. Nimic despre alți fani.
+export type RafflePrize = { id: number; name: string; description: string | null; sponsor: string | null; quantity: number; imageUrl: string | null };
+export type Raffle = { open: boolean; closesAt: string | null; prizes: RafflePrize[]; totalTickets: number; entrants: number };
 // Check-in la o activare (M4). La server ajung doar acestea, niciodată poza.
 export type CheckinRequest = { walletId: string; placeId: number; lat: number; lng: number; accuracyMeters: number };
 export type CheckinStatus = 'OK' | 'INACTIVE' | 'NOT_FESTIVAL' | 'CLOSED' | 'INACCURATE' | 'TOO_FAR' | 'ALREADY_TODAY';

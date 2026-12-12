@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CheckinResult, Stage, Wallet } from '../types';
-import { byDistance, distanceLabel, doneToday, isOpen, resultMessage, tokenPlaces } from './rules';
+import { byDistance, distanceLabel, doneToday, isEmail, isOpen, oneIn, resultMessage, tokenPlaces } from './rules';
 import { newWalletId } from './wallet';
 
 const place = (id: number, extra: Partial<Stage> = {}): Stage =>
@@ -33,6 +33,18 @@ describe('tokens', () => {
     const places = [place(1, { lat: 44.01 }), place(2)];
     expect(byDistance(places, { lat: 44, lng: 28.6 }).map((p) => p.id)).toEqual([2, 1]);
     expect(distanceLabel(120.4)).toBe('120 m away');
+  });
+
+  it('gives odds that improve with more tokens', () => {
+    expect(oneIn(30, 1230, false)).toBe(42);
+    expect(oneIn(60, 1260, true)).toBe(21);
+    expect(oneIn(0, 100, false)).toBeNull();
+    expect(oneIn(10, 0, false)).toBe(1);
+  });
+
+  it('checks an email before sending it', () => {
+    expect(isEmail(' andrei@gmail.com ')).toBe(true);
+    expect(isEmail('andrei@gmail')).toBe(false);
   });
 
   it('says how far the fan is', () => {
