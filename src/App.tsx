@@ -5,15 +5,17 @@
 //     └────────────┴──────────────┴──────▶ error ◀──────────┘
 //   intro ─demo─▶ loading (no photos) ─▶ story on mockRecap
 //   /recap/{id} (or /r/{id} in dev) ─▶ getRecap ─▶ story, opened on the last slide
-//   intro ─▶ login (simulated, N6) or points (placeholder) ─▶ intro; nothing else in the flow changes
+//   top menu on these three: intro (Recap) ◀─▶ points (placeholder) ◀─▶ account (simulated login, N6)
 //   ?check: after loading, the C1 check screen (what was read + timings) instead of the story
 //   /admin (C4): the organizer dashboard
 import { useEffect, useRef, useState } from 'react';
 import { ApiError, createRecap, getLineup, getRecap, match } from './api';
 import { recapRequest } from './account/accounts';
 import { Login } from './account/Login';
+import { Profile } from './account/Profile';
 import { AdminPage } from './admin/AdminPage';
 import { mockRecap, mockShots } from './mockRecap';
+import { TopNav, type Section } from './nav/TopNav';
 import { PointsSoon } from './points/PointsSoon';
 import { Prep } from './story/screens/Prep';
 import { Intro } from './story/screens/Intro';
@@ -32,7 +34,7 @@ import { getLastReport } from './upload/timing';
 
 type Screen =
   | { name: 'intro' }
-  | { name: 'login' }
+  | { name: 'account' }
   | { name: 'points' }
   | { name: 'prep' }
   | { name: 'loading' }
@@ -45,6 +47,8 @@ type Screen =
 
 /** More questions than this and the fan gives up: the remaining ambiguous photos are left out. */
 const MAX_QUESTIONS = 5;
+const SECTIONS: Partial<Record<Screen['name'], Section>> = { intro: 'recap', points: 'points', account: 'account' };
+const SECTION_SCREENS: Record<Section, Screen> = { recap: { name: 'intro' }, points: { name: 'points' }, account: { name: 'account' } };
 const DEMO_ARTISTS = [...new Set(mockRecap.concerts.map((c) => c.slot.artist))];
 
 /** /recap/{id}, or /r/{id} where the frontend serves it itself (dev). In production /r/* is the backend's share page (A6). */
@@ -224,8 +228,12 @@ function FanApp() {
     } else backToIntro();
   };
 
+  const section = SECTIONS[screen.name];
+  const open = (next: Section) => setScreen(SECTION_SCREENS[next]);
+
   return (
     <AppFrame>
+      {section && <TopNav active={section} accountName={account?.name ?? null} onOpen={open} />}
       {screen.name === 'intro' && (
         <Intro
           artists={artists}
@@ -233,19 +241,16 @@ function FanApp() {
           onDemo={onDemo}
           shareStats={shareStats}
           onShareStatsChange={setShareStats}
-          accountName={account?.name ?? null}
-          onLogin={() => setScreen({ name: 'login' })}
-          onLogout={() => setAccount(null)}
-          onPoints={() => setScreen({ name: 'points' })}
+          signedIn={account !== null}
+          onLogin={() => open('account')}
         />
       )}
-      {screen.name === 'login' && (
-        <Login
-          onSelect={(picked) => { setAccount(picked); setScreen({ name: 'intro' }); }}
-          onBack={() => setScreen({ name: 'intro' })}
-        />
-      )}
-      {screen.name === 'points' && <PointsSoon onBack={() => setScreen({ name: 'intro' })} />}
+      {screen.name === 'account' && (account ? (
+        <Profile account={account} names={artists} onBack={() => open('recap')} onLogout={() => setAccount(null)} />
+      ) : (
+        <Login names={artists} onSelect={(picked) => { setAccount(picked); open('recap'); }} onBack={() => open('recap')} />
+      ))}
+      {screen.name === 'points' && <PointsSoon onBack={() => open('recap')} />}
       {screen.name === 'prep' && <Prep message={PREP_LINES[prepLine]} progress={null} onCancel={backToIntro} />}
       {screen.name === 'loading' && <Loading files={files} ready={ready} sets={sets} onRead={onRead} onDone={onLoaded} />}
       {screen.name === 'ambiguous' && <Ambiguous questions={screen.questions} points={points} shots={shots} onDone={onAnswered} />}

@@ -2,11 +2,13 @@ import type { ReactElement, ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createRecap } from '../api';
+import { TopNav } from '../nav/TopNav';
 import { PointsSoon } from '../points/PointsSoon';
 import { Intro } from '../story/screens/Intro';
 import type { DemoAccount, PhotoPoint } from '../types';
 import { accountLabel, loadAccounts, recapRequest, type AccountsState } from './accounts';
 import { LoginView } from './LoginView';
+import { Profile } from './Profile';
 
 const alex: DemoAccount = { id: 'demo-alex', name: 'Alex', ticket: 'GA', nights: [1, 2, 3] };
 const maria: DemoAccount = { id: 'demo-maria', name: 'Maria', ticket: 'VIP', nights: [1, 2, 3, 4, 5] };
@@ -66,7 +68,7 @@ describe('loadAccounts', () => {
 
 describe('LoginView', () => {
   const view = (state: AccountsState, on = { onRetry: vi.fn(), onSelect: vi.fn(), onBack: vi.fn() }) =>
-    ({ element: <LoginView state={state} {...on} />, ...on });
+    ({ element: <LoginView state={state} names={['Tyla']} {...on} />, ...on });
 
   it.each<AccountsState>([{ status: 'loading' }, { status: 'error', message: 'Nope.' }, { status: 'ready', accounts: [alex] }])(
     'always says that the login is simulated, and has a way back ($status)', (state) => {
@@ -94,34 +96,53 @@ describe('LoginView', () => {
 });
 
 describe('Intro', () => {
-  const on = () => ({ onPick: vi.fn(), onDemo: vi.fn(), onLogin: vi.fn(), onLogout: vi.fn(), onPoints: vi.fn() });
-  const intro = (accountName: string | null, handlers = on()) =>
-    <Intro artists={['Tyla']} shareStats onShareStatsChange={() => {}} accountName={accountName} {...handlers} />;
+  const intro = (signedIn: boolean, on = { onPick: vi.fn(), onDemo: vi.fn(), onLogin: vi.fn() }) =>
+    ({ element: <Intro artists={['Tyla']} shareStats onShareStatsChange={() => {}} signedIn={signedIn} {...on} />, ...on });
 
-  it('keeps upload and demo for guests, next to login and points', () => {
-    const handlers = on();
-    press(intro(null, handlers), 'Drop your photos');
-    press(intro(null, handlers), 'No photos handy? Try the demo');
-    press(intro(null, handlers), 'Continue with Beach, Please!');
-    press(intro(null, handlers), 'Points & prizes');
-    for (const name of ['onPick', 'onDemo', 'onLogin', 'onPoints'] as const) expect(handlers[name]).toHaveBeenCalledOnce();
-    expect(labels(intro(null))).not.toContain('Log out');
+  it('keeps upload and demo for guests, next to the login', () => {
+    const { element, onPick, onDemo, onLogin } = intro(false);
+    press(element, 'Drop your photos');
+    press(element, 'No photos handy? Try the demo');
+    press(element, 'Continue with Beach, Please!');
+    for (const handler of [onPick, onDemo, onLogin]) expect(handler).toHaveBeenCalledOnce();
   });
 
-  it('shows the picked profile and logs out', () => {
-    const handlers = on();
-    expect(renderToStaticMarkup(intro('Alex'))).toContain('>Alex<');
-    expect(labels(intro('Alex'))).not.toContain('Continue with Beach, Please!');
-    press(intro('Alex', handlers), 'Log out');
-    expect(handlers.onLogout).toHaveBeenCalledOnce();
+  it('stops offering the login once a profile is picked', () => {
+    expect(labels(intro(true).element)).toEqual(['Drop your photos', 'No photos handy? Try the demo']);
+  });
+});
+
+describe('TopNav', () => {
+  it('opens each section and marks the active one', () => {
+    const onOpen = vi.fn();
+    const nav = <TopNav active="points" accountName={null} onOpen={onOpen} />;
+    for (const button of buttons(nav)) button.props.onClick?.();
+    expect(onOpen.mock.calls.flat()).toEqual(['recap', 'points', 'account']);
+    expect(renderToStaticMarkup(nav).match(/aria-current="page">[^<]*/g)).toEqual(['aria-current="page">Points &amp; prizes']);
+  });
+
+  it('shows the picked profile', () => {
+    expect(renderToStaticMarkup(<TopNav active="recap" accountName="Alex" onOpen={() => {}} />)).toContain('>Alex<');
+  });
+});
+
+describe('Profile', () => {
+  it('logs out, and still says that the login is simulated', () => {
+    const onLogout = vi.fn();
+    const profile = <Profile account={alex} names={['Tyla']} onBack={() => {}} onLogout={onLogout} />;
+    press(profile, 'Log out');
+    expect(onLogout).toHaveBeenCalledOnce();
+    expect(renderToStaticMarkup(profile)).toContain('DEMO — simulated login.');
   });
 });
 
 describe('PointsSoon', () => {
   it('is only a placeholder with a way back', () => {
     const onBack = vi.fn();
-    expect(renderToStaticMarkup(<PointsSoon onBack={onBack} />)).not.toMatch(/>[^<]*\d/);
-    press(<PointsSoon onBack={onBack} />, 'Back');
+    const points = <PointsSoon onBack={onBack} />;
+    expect(renderToStaticMarkup(points)).toContain('Coming soon');
+    expect(renderToStaticMarkup(points).replaceAll('&#x27;', "'")).not.toMatch(/>[^<]*\d/);   // no made-up totals
+    press(points, 'Back to recap');
     expect(onBack).toHaveBeenCalledOnce();
   });
 });

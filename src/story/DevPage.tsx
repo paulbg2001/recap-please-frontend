@@ -52,10 +52,8 @@ export function DevPage() {
           onDemo={() => toast('onDemo')}
           shareStats={shareStats}
           onShareStatsChange={setShareStats}
-          accountName={null}
+          signedIn={false}
           onLogin={() => toast('onLogin')}
-          onLogout={() => toast('onLogout')}
-          onPoints={() => toast('onPoints')}
         />
       ) : screen === 'prep' ? (
         <Prep message="Pick your best 20 festival shots…" progress={null} onCancel={() => toast('onCancel')} />
