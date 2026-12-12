@@ -20,8 +20,15 @@
   93% { transform: translate(-2px, 1px) skewX(-8deg); text-shadow: 3px 0 #ff00aa, -3px 0 #00ffff; }
   96% { transform: translate(2px, -1px); text-shadow: -3px 0 #ff00aa, 3px 0 #00ffff; }
 }
-.intro-body .sub { margin-bottom: 5cqh; }
+.intro-body .sub { margin-bottom: 3cqh; }
 .intro-body .btn { width: 100%; }
+.intro-body .btn.login { margin-bottom: 1.5cqh; padding: 0 3cqw; }
+.intro-top { position: absolute; z-index: 4; inset: calc(2.5cqh + env(safe-area-inset-top)) 7cqw auto; display: flex; align-items: center; gap: 2cqw; }
+.intro-top .points { margin-left: auto; height: 11cqw; padding: 0 4.5cqw; white-space: nowrap; }
+.intro-account { display: flex; align-items: center; min-width: 0; font: 800 3.6cqw/1.2 var(--font-sans); }
+.intro-account .avatar { flex: none; display: grid; place-items: center; width: 9cqw; height: 9cqw; margin-right: 2cqw; border-radius: 999px; background: var(--color-green); color: #000; }
+.intro-account .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.intro-account .linkbtn { flex: none; }
 .intro-body small { display: block; text-align: center; margin-top: 2.4cqh; color: var(--color-mute); font-size: 3.2cqw; }
 .intro-body small .linkbtn { display: block; margin: 0 auto; }
 .consent { display: flex; justify-content: center; align-items: center; gap: 2cqw; min-height: 11cqw; color: var(--color-mute); font-size: 3.2cqw; cursor: pointer; }

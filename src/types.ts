@@ -45,6 +45,9 @@ export type CreateRecapRequest = {
   walletId?: string | null;          // N8: portofelul de puncte, din localStorage
 };
 
+// Contul Beach, Please! simulat (N6). nights: nopțile cu scanare la intrare.
+export type DemoAccount = { id: string; name: string; ticket: 'GA' | 'VIP'; nights: number[] };
+
 // Harta festivalului (N7): imaginea organizatorului + 3 puncte de calibrare pixel ↔ GPS.
 export type FestivalMap = { imageUrl: string | null; width: number; height: number; calibration: { x: number; y: number; lat: number; lng: number }[] };
 // Portofelul de puncte (N8).

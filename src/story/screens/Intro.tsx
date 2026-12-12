@@ -10,12 +10,19 @@ type Props = {
   onDemo: () => void;
   shareStats: boolean;
   onShareStatsChange: (shareStats: boolean) => void;
+  /** The picked demo profile (N6); null for guests. */
+  accountName: string | null;
+  onLogin: () => void;
+  onLogout: () => void;
+  onPoints: () => void;
 };
 
 const ROWS = ['outline', 'green', 'fill', 'outline', 'green', 'fill', 'outline'];
 const WORDS = ['Recap,', 'Please!'];
 
-export function Intro({ artists, onPick, onDemo, shareStats, onShareStatsChange }: Props) {
+export function Intro({
+  artists, onPick, onDemo, shareStats, onShareStatsChange, accountName, onLogin, onLogout, onPoints,
+}: Props) {
   let delay = .15;
 
   return (
@@ -31,6 +38,16 @@ export function Intro({ artists, onPick, onDemo, shareStats, onShareStatsChange 
           );
         })}
       </Display>
+      <div className="intro-top">
+        {accountName && (
+          <div className="intro-account">
+            <span className="avatar" aria-hidden="true">{accountName[0]}</span>
+            <span className="name">{accountName}</span>
+            <button type="button" className="linkbtn" onClick={onLogout}>Log out</button>
+          </div>
+        )}
+        <Button variant="glass" className="points" onClick={onPoints}>Points &amp; prizes</Button>
+      </div>
       <div className="intro-body">
         <Tag>Beach, Please! 2026 · Costinești</Tag>
         <Display as="h1" className="title" aria-label={WORDS.join(' ')}>
@@ -49,6 +66,7 @@ export function Intro({ artists, onPick, onDemo, shareStats, onShareStatsChange 
           Your photos already know where you were. Pick your <b className="text-green">best 20 shots</b> and we
           rebuild your festival, set by set.
         </p>
+        {!accountName && <Button variant="glass" className="login" onClick={onLogin}>Continue with Beach, Please!</Button>}
         <Button onClick={onPick}>Drop your photos</Button>
         <small>
           Photos never leave your phone.

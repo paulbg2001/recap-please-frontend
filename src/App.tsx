@@ -5,17 +5,21 @@
 //     └────────────┴──────────────┴──────▶ error ◀──────────┘
 //   intro ─demo─▶ loading (no photos) ─▶ story on mockRecap
 //   /recap/{id} (or /r/{id} in dev) ─▶ getRecap ─▶ story, opened on the last slide
+//   intro ─▶ login (simulated, N6) or points (placeholder) ─▶ intro; nothing else in the flow changes
 //   ?check: after loading, the C1 check screen (what was read + timings) instead of the story
 //   /admin (C4): the organizer dashboard
 import { useEffect, useRef, useState } from 'react';
 import { ApiError, createRecap, getLineup, getRecap, match } from './api';
+import { recapRequest } from './account/accounts';
+import { Login } from './account/Login';
 import { AdminPage } from './admin/AdminPage';
 import { mockRecap, mockShots } from './mockRecap';
+import { PointsSoon } from './points/PointsSoon';
 import { Prep } from './story/screens/Prep';
 import { Intro } from './story/screens/Intro';
 import { SLIDES } from './story/slides';
 import { StoryPlayer } from './story/StoryPlayer';
-import type { PhotoMatch, PhotoPoint, Recap, Shot } from './types';
+import type { DemoAccount, PhotoMatch, PhotoPoint, Recap, Shot } from './types';
 import { AppFrame } from './ui/AppFrame';
 import { toast } from './ui/toastStore';
 import { Ambiguous } from './upload/Ambiguous';
@@ -28,6 +32,8 @@ import { getLastReport } from './upload/timing';
 
 type Screen =
   | { name: 'intro' }
+  | { name: 'login' }
+  | { name: 'points' }
   | { name: 'prep' }
   | { name: 'loading' }
   | { name: 'ambiguous'; questions: PhotoMatch[] }
@@ -58,6 +64,8 @@ function FanApp() {
   const [screen, setScreen] = useState<Screen>(sharedId ? { name: 'opening' } : { name: 'intro' });
   const [artists, setArtists] = useState(DEMO_ARTISTS);
   const [shareStats, setShareStats] = useState(true);
+  // null = guest. Kept in memory only: a refresh signs out
+  const [account, setAccount] = useState<DemoAccount | null>(null);
   const [prepLine, setPrepLine] = useState(0);
   const [files, setFiles] = useState<File[]>([]);
   const [points, setPoints] = useState<PhotoPoint[]>([]);
@@ -122,7 +130,7 @@ function FanApp() {
   /** POST /api/recaps. Until A3 lands, a 404 falls back to mockRecap so the story can still be checked. */
   const buildRecap = async (photos: PhotoPoint[], choices: Record<string, number>, current: number): Promise<boolean> => {
     try {
-      const saved = await createRecap({ photos, choices, shareStats });
+      const saved = await createRecap(recapRequest(photos, choices, shareStats, account));
       if (run.current !== current) return false;
       setRecap(saved);
       setSets(saved.concerts.length);
@@ -219,8 +227,25 @@ function FanApp() {
   return (
     <AppFrame>
       {screen.name === 'intro' && (
-        <Intro artists={artists} onPick={onPick} onDemo={onDemo} shareStats={shareStats} onShareStatsChange={setShareStats} />
+        <Intro
+          artists={artists}
+          onPick={onPick}
+          onDemo={onDemo}
+          shareStats={shareStats}
+          onShareStatsChange={setShareStats}
+          accountName={account?.name ?? null}
+          onLogin={() => setScreen({ name: 'login' })}
+          onLogout={() => setAccount(null)}
+          onPoints={() => setScreen({ name: 'points' })}
+        />
       )}
+      {screen.name === 'login' && (
+        <Login
+          onSelect={(picked) => { setAccount(picked); setScreen({ name: 'intro' }); }}
+          onBack={() => setScreen({ name: 'intro' })}
+        />
+      )}
+      {screen.name === 'points' && <PointsSoon onBack={() => setScreen({ name: 'intro' })} />}
       {screen.name === 'prep' && <Prep message={PREP_LINES[prepLine]} progress={null} onCancel={backToIntro} />}
       {screen.name === 'loading' && <Loading files={files} ready={ready} sets={sets} onRead={onRead} onDone={onLoaded} />}
       {screen.name === 'ambiguous' && <Ambiguous questions={screen.questions} points={points} shots={shots} onDone={onAnswered} />}

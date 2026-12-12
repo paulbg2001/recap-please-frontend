@@ -1,7 +1,7 @@
 // The only place that calls fetch. Owned by C (task C3).
 // Routes and bodies: the API table in tasks/00-reguli-comune.md.
 import type {
-  ConcertStat, CreateRecapRequest, Heatmap, MatchResult, PhotoPoint, Reach, Recap, RecapEventType, Slot, Stage,
+  ConcertStat, CreateRecapRequest, DemoAccount, Heatmap, MatchResult, PhotoPoint, Reach, Recap, RecapEventType, Slot, Stage,
 } from './types';
 
 export const API_URL = import.meta.env.VITE_API_URL ?? 'http://127.0.0.1:8080';
@@ -59,6 +59,11 @@ export function getStages(): Promise<Stage[]> {
 
 export function getLineup(): Promise<Slot[]> {
   return getJson('/api/lineup');
+}
+
+/** The simulated Beach, Please! accounts (N6). */
+export function getDemoAccounts(): Promise<DemoAccount[]> {
+  return getJson('/api/demo/accounts');
 }
 
 export function match(photos: PhotoPoint[]): Promise<MatchResult> {
