@@ -8,6 +8,7 @@ import { pickPhotos, PREP_LINE_MS, PREP_LINES, type Picking } from './upload/pic
 import { PrepFallback } from './upload/PrepFallback';
 import { warmUpLarge } from './upload/readShot';
 import { ShotsCheck } from './upload/ShotsCheck';
+import { getLastReport } from './upload/timing';
 
 type Screen = 'intro' | 'prep' | 'loading' | 'check';
 
@@ -81,7 +82,7 @@ export function App() {
         <PrepFallback message={PREP_LINES[prepLine]} progress={null} onCancel={() => picking.current?.cancel()} />
       )}
       {screen === 'loading' && <Loading files={files} sets={sets} onRead={onRead} onDone={onLoaded} />}
-      {screen === 'check' && <ShotsCheck points={points} shots={shots} onRestart={() => setScreen('intro')} />}
+      {screen === 'check' && <ShotsCheck points={points} shots={shots} timing={getLastReport()} onRestart={() => setScreen('intro')} />}
     </main>
   );
 }

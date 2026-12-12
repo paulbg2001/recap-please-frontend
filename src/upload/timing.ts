@@ -21,21 +21,39 @@ function between(from: TimingMark, to: TimingMark): number | null {
   return a != null && b != null ? Math.round(b - a) : null;
 }
 
+export type TimingReport = {
+  kind: 'upload-timing';
+  accept: string;
+  photos: number;
+  types: string;
+  avgSizeKb: number;
+  tapToFilesMs: number | null;
+  filesToFirstTileMs: number | null;
+  filesToAllReadMs: number | null;
+  filesToStoryMs: number | null;
+  exifThumbnails: number;
+};
+
+let lastReport: TimingReport | null = null;
+
+/** The last upload's report, shown on the check screen so it can be read on the phone itself. */
+export function getLastReport(): TimingReport | null {
+  return lastReport;
+}
+
 export function reportTiming(files: File[], shots: Shot[], accept: string): void {
   if (!files.length) return;
-  void sendDiagnostics({
-    userAgent: navigator.userAgent,
-    photos: [{
-      kind: 'upload-timing',
-      accept,
-      photos: files.length,
-      types: [...new Set(files.map((f) => f.type || f.name.split('.').pop() || '?'))].join(','),
-      avgSizeKb: Math.round(files.reduce((sum, f) => sum + f.size, 0) / files.length / 1024),
-      tapToFilesMs: between('tap', 'change'),
-      filesToFirstTileMs: between('change', 'firstTile'),
-      filesToAllReadMs: between('change', 'allRead'),
-      filesToStoryMs: between('change', 'done'),
-      exifThumbnails: shots.filter((s) => s.url?.startsWith('blob:')).length,
-    }],
-  });
+  lastReport = {
+    kind: 'upload-timing',
+    accept,
+    photos: files.length,
+    types: [...new Set(files.map((f) => f.type || f.name.split('.').pop() || '?'))].join(','),
+    avgSizeKb: Math.round(files.reduce((sum, f) => sum + f.size, 0) / files.length / 1024),
+    tapToFilesMs: between('tap', 'change'),
+    filesToFirstTileMs: between('change', 'firstTile'),
+    filesToAllReadMs: between('change', 'allRead'),
+    filesToStoryMs: between('change', 'done'),
+    exifThumbnails: shots.filter((s) => s.url?.startsWith('blob:')).length,
+  };
+  void sendDiagnostics({ userAgent: navigator.userAgent, photos: [lastReport] });
 }
