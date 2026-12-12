@@ -53,10 +53,10 @@ The story always has all 14 tracks. A track without its data says what is true i
 
 | Missing | Effect on a real recap |
 | --- | --- |
-| Setlists, until `setlists.csv` is imported (`POST /api/admin/setlists`) | Track 04 shows the peak and the set, without a song; no "Song of your summer" card |
+| Setlists, until `setlists.csv` is imported (/admin/program, "Upload setlists") | Track 04 shows the peak and the set, without a song; no "Song of your summer" card |
 | Favourite artist in the app | Track 03 compares with the artist booked for the most sets, and says so |
 | Headliner flag in the program | Every Main Stage set counts as a headliner set |
-| `front` polygon per stage, until the organizer sets it (`PUT /api/admin/places/{id}`; the map editor can't draw it yet) | No "Front row" stat |
+| `front` polygon per stage, until the organizer draws it (/admin/map, a stage, "Draw front row") | No "Front row" stat |
 | Percentiles, with fewer than 10 other real fans | No rank stamp (tier, top %); the ID shows the raw values |
 | Friends list | Squad Sync counts the sets in common with friends added by their recap link (`squad.ts`), kept on this phone |
 | Fans' routes | The twin is compared by sets, not by route: `GET /api/recaps/{id}/twin`, only among real fans with shareStats |

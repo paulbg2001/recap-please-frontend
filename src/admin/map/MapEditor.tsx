@@ -13,12 +13,14 @@ import { adminToast } from '../ui/toast';
 import { errorMessage, useAdminApi } from '../ui/useAdminApi';
 import { CalibrationLayer, CalibrationPanel } from './Calibration';
 import { MAX_POINTS, type DraftPoint } from './calibrationRules';
+import { FrontLayer, FrontPanel } from './FrontRow';
 import { PlaceForm } from './PlaceForm';
 import { MeLayer, PlaceLayer, type LayerPlace } from './PlaceLayer';
-import { changed, newPlace, problem, toInput, TYPE_LABEL, TYPE_ORDER } from './places';
+import { changed, MAX_CORNERS, moveFront, newPlace, problem, toInput, TYPE_LABEL, TYPE_ORDER } from './places';
 import './editor.css';
 
-type Mode = 'view' | 'add' | 'calibrate';
+/** front: drawing the selected stage's front row, corner by corner. */
+type Mode = 'view' | 'add' | 'calibrate' | 'front';
 const NEW = 'new';
 
 function fit(points: FestivalMap['calibration'], map: FestivalMap): { transform: MapTransform | null; error: string | null } {
@@ -27,6 +29,13 @@ function fit(points: FestivalMap['calibration'], map: FestivalMap): { transform:
   } catch (e) {
     return { transform: null, error: e instanceof CalibrationError ? e.message : 'This calibration does not fit.' };
   }
+}
+
+/** A drag's change to a place: a stage's front row moves with it. */
+function withChange(place: PlaceInput, change: Partial<PlaceInput>): PlaceInput {
+  const next = { ...place, ...change };
+  if (change.lat == null || change.lng == null || !place.front) return next;
+  return { ...next, front: moveFront(place.front, change.lat - place.lat, change.lng - place.lng) };
 }
 
 export function MapEditor() {
@@ -46,6 +55,8 @@ export function MapEditor() {
   const lastMove = useRef<Stage | null>(null);
   const [pendingImage, setPendingImage] = useState<File | null>(null);
   const imageInput = useRef<HTMLInputElement>(null);
+  /** The front row before drawing started, for Cancel. */
+  const frontBefore = useRef<PlaceInput['front']>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -113,6 +124,11 @@ export function MapEditor() {
     if (mode === 'calibrate') {
       if (calPoints.length >= MAX_POINTS) return adminToast(`${MAX_POINTS} points is plenty`, 'error');
       setCalPoints([...calPoints, { x: Math.round(pt.x), y: Math.round(pt.y), text: '' }]);
+    } else if (mode === 'front' && transform && draft) {
+      const corners = draft.front ?? [];
+      if (corners.length >= MAX_CORNERS) return adminToast(`${MAX_CORNERS} corners is the most`, 'error');
+      const ll = transform.toLatLng(pt.x, pt.y);
+      setDraft({ ...draft, front: [...corners, [ll.lat, ll.lng]] });
     } else if (mode === 'add' && transform) {
       if (!select(null)) return;
       const ll = transform.toLatLng(pt.x, pt.y);
@@ -127,16 +143,37 @@ export function MapEditor() {
   const replaceIn = (list: Stage[], place: Stage) => list.map((p) => (p.id === place.id ? place : p));
 
   const savePlace = async () => {
-    if (!draft) return;
+    if (!draft) return false;
     const wrong = problem(draft);
-    if (wrong) return saving.setError(wrong);
+    if (wrong) {
+      saving.setError(wrong);
+      return false;
+    }
     const input = toInput(draft);
     const done = await saving.run(() => (selected === NEW ? createPlace(input) : updatePlace(Number(selected), input)));
-    if (!done) return;
+    if (!done) return false;
     setPlaces((list) => (selected === NEW ? [...(list ?? []), done] : replaceIn(list ?? [], done)));
     setSelected(String(done.id));
     setDraft(toInput(done));
     adminToast(selected === NEW ? `${done.name} added` : 'Saved');
+    return true;
+  };
+
+  const startFront = () => {
+    if (!draft) return;
+    frontBefore.current = draft.front ?? null;
+    saving.setError(null);
+    setMode('front');
+  };
+
+  const saveFront = async () => {
+    if (await savePlace()) setMode('view');
+  };
+
+  const cancelFront = () => {
+    setDraft((d) => (d ? { ...d, front: frontBefore.current } : d));
+    saving.setError(null);
+    setMode('view');
   };
 
   const removePlace = async () => {
@@ -157,10 +194,10 @@ export function MapEditor() {
       const place = places?.find((p) => String(p.id) === key);
       if (!place) return;
       setSelected(key);
-      setDraft({ ...toInput(place), ...change });
+      setDraft(withChange(toInput(place), change));
       return;
     }
-    setDraft((d) => (d ? { ...d, ...change } : d));
+    setDraft((d) => (d ? withChange(d, change) : d));
   };
 
   const onCommit = async (key: string) => {
@@ -286,11 +323,12 @@ export function MapEditor() {
   return (
     <div className="map-editor">
       <div className="map-toolbar">
-        <AdminButton variant={mode === 'add' ? 'primary' : 'secondary'} disabled={!saved.transform || mode === 'calibrate'}
+        <AdminButton variant={mode === 'add' ? 'primary' : 'secondary'} disabled={!saved.transform || mode === 'calibrate' || mode === 'front'}
           title={saved.transform ? undefined : 'Calibrate the map first'} onClick={() => setMode(mode === 'add' ? 'view' : 'add')}>
           {mode === 'add' ? 'Click the map…' : '+ Add place'}
         </AdminButton>
-        <AdminButton variant={mode === 'calibrate' ? 'primary' : 'secondary'} onClick={() => (mode === 'calibrate' ? setMode('view') : startCalibration())}>
+        <AdminButton variant={mode === 'calibrate' ? 'primary' : 'secondary'} disabled={mode === 'front'}
+          onClick={() => (mode === 'calibrate' ? setMode('view') : startCalibration())}>
           {mode === 'calibrate' ? 'Calibrating…' : 'Calibrate'}
         </AdminButton>
         <span className="map-layers" role="group" aria-label="Show on the map">
@@ -328,6 +366,10 @@ export function MapEditor() {
         <FestivalMapView src={map.imageUrl ?? ''} width={map.width} height={map.height} focus={focus}
           picking={mode !== 'view'} onMapClick={onMapClick} className="map-canvas" label="Festival map editor">
           {transform && (
+            <FrontLayer places={shown} transform={transform} editing={mode === 'front' ? selected : null}
+              onMoveCorner={(i, lat, lng) => setDraft((d) => (d?.front ? { ...d, front: d.front.map((c, j) => (j === i ? [lat, lng] : c)) } : d))} />
+          )}
+          {transform && (
             <PlaceLayer places={shown} transform={transform} selected={selected} editable={mode === 'view'}
               onSelect={(key) => { if (select(key)) { const p = shown.find((s) => s.key === key); if (p) centerOn(p.lat, p.lng); } }}
               onPreview={onPreview} onCommit={(key) => void onCommit(key)} />
@@ -341,8 +383,12 @@ export function MapEditor() {
             <CalibrationPanel points={calPoints} residuals={draftCalibration?.residuals ?? null}
               fitError={draftCalibration?.error ?? null} busy={saving.busy} error={saving.error}
               onChange={setCalPoints} onSave={() => void saveCalibration()} onCancel={() => setMode('view')} />
+          ) : mode === 'front' && draft ? (
+            <FrontPanel stage={draft.name || 'New stage'} corners={draft.front ?? []} busy={saving.busy} error={saving.error}
+              onChange={(front) => setDraft({ ...draft, front })} onSave={() => void saveFront()} onCancel={cancelFront} />
           ) : draft ? (
             <PlaceForm draft={draft} isNew={selected === NEW} dirty={dirty} busy={saving.busy} error={saving.error}
+              onDrawFront={saved.transform ? startFront : null}
               onChange={setDraft} onSave={() => void savePlace()} onDelete={() => void removePlace()}
               onCancel={() => { setSelected(null); setDraft(null); saving.setError(null); }} />
           ) : (

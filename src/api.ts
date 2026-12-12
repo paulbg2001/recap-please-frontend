@@ -124,8 +124,8 @@ export function rankStats<K extends string>(recapId: string, stats: Partial<Reco
 }
 
 /** The songs of each set, for the sets the organizer has a setlist of. */
-export function getSetlists(): Promise<Setlist[]> {
-  return getJson('/api/setlists');
+export function getSetlists(asOrganizer = false): Promise<Setlist[]> {
+  return getJson('/api/setlists', { organizer: asOrganizer });
 }
 
 /** Says hi to the twin. Rejects with 409 when somebody else is nearer by now. */
@@ -226,6 +226,13 @@ export function uploadProgram(stages: File, slots: File): Promise<{ stages: numb
   form.append('stages', stages);
   form.append('slots', slots);
   return getJson('/api/admin/program', { method: 'POST', body: form });
+}
+
+/** setlists.csv (artist,stage,startsAt,title,minutes): replaces every setlist, or nothing when a line is wrong. */
+export function uploadSetlists(setlists: File): Promise<{ sets: number; songs: number }> {
+  const form = new FormData();
+  form.append('setlists', setlists);
+  return getJson('/api/admin/setlists', { method: 'POST', body: form });
 }
 
 export function getConcertStats(): Promise<ConcertStat[]> {
