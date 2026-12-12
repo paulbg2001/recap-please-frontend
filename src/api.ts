@@ -164,3 +164,14 @@ export function simulate(fans: number): Promise<{ created: number }> {
 export function clearSimulated(): Promise<{ deleted: number }> {
   return getJson('/api/admin/simulate', { method: 'DELETE' });
 }
+
+/** Every place on the map, the inactive ones too (M1). */
+export function getAdminPlaces(): Promise<Stage[]> {
+  return getJson('/api/admin/places');
+}
+
+/** stages.csv with every column, for a backup or to edit in a spreadsheet (M1). */
+export async function exportPlacesCsv(): Promise<Blob> {
+  const response = await request('/api/admin/places/export.csv');
+  return response.blob();
+}

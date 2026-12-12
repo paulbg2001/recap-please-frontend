@@ -7,11 +7,12 @@
 //   /recap/{id} or /r/{id} (share link; preview bots get the backend page) ─▶ getRecap ─▶ story, on the last slide
 //   login (demo accounts, N6) or guest ─▶ home ─▶ intro (the recap) or points (placeholder); the top menu links these three
 //   ?check: after loading, the C1 check screen (what was read + timings) instead of the story
-//   /admin (C4): the organizer dashboard; an organizer who logs in on the first page lands there too
+//   /admin, /admin/map, /admin/program… (M2): the organizer dashboard; an organizer who logs in on the first page lands there too
 import { useEffect, useRef, useState } from 'react';
 import { ApiError, createRecap, getLineup, getRecap, match, sendEvent } from './api';
 import { Login } from './account/Login';
-import { AdminPage } from './admin/AdminPage';
+import { AdminApp } from './admin/AdminApp';
+import { isAdminPath } from './admin/routes';
 import { Home } from './home/Home';
 import { mockRecap, mockShots } from './mockRecap';
 import { TopNav, type Section } from './nav/TopNav';
@@ -58,9 +59,9 @@ function recapIdFromPath(): string | null {
 
 const CHECK_MODE = new URLSearchParams(location.search).has('check');
 
-/** /admin is the organizer dashboard (C4), full width; everything else is the fan app. */
+/** /admin and its pages (M2) are the organizer dashboard, full width; everything else is the fan app. */
 export function App() {
-  return /^\/admin\/?$/.test(location.pathname) ? <AdminPage /> : <FanApp />;
+  return isAdminPath(location.pathname) ? <AdminApp /> : <FanApp />;
 }
 
 function FanApp() {
