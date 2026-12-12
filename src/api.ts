@@ -58,6 +58,19 @@ export async function sendRatings(_recapId: string, _ratings: { slotId: number; 
   return notImplemented('sendRatings');
 }
 
+/** Upload timings from real phones (C1), until the demo. Fire and forget: never blocks or breaks the flow. */
+export async function sendDiagnostics(report: { userAgent: string; photos: Record<string, unknown>[] }): Promise<void> {
+  try {
+    await fetch(`${API_URL}/api/diagnostics`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(report),
+    });
+  } catch {
+    // diagnostics only
+  }
+}
+
 // Admin (X-Admin-Token)
 
 export async function uploadProgram(_token: string, _stages: File, _slots: File): Promise<{ stages: number; slots: number }> {

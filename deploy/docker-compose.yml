@@ -1,0 +1,65 @@
+# recap.kipalabs.com pe VPS-ul 45.8.46.199. Niciun port publicat: HTTPS-ul il face Caddy-ul jurnalului
+# (journal-web-1), care include caddy/recap.caddy si ajunge la recap-web prin reteaua comuna "edge".
+# Numele containerelor sunt explicite: pe "edge" exista deja alias-ul "web" al jurnalului.
+name: recap
+
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: recap-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: recap
+      POSTGRES_USER: recap
+      POSTGRES_PASSWORD: "${DB_PASSWORD:?DB_PASSWORD lipseste din .env}"
+      TZ: Europe/Bucharest
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U recap -d recap"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  api:
+    image: eclipse-temurin:25-jre
+    container_name: recap-api
+    restart: unless-stopped
+    command: ["java", "-jar", "/app/app.jar"]
+    environment:
+      DB_URL: jdbc:postgresql://recap-db:5432/recap
+      DB_USER: recap
+      DB_PASSWORD: "${DB_PASSWORD}"
+      SERVER_ADDRESS: 0.0.0.0
+      ADMIN_TOKEN: "${ADMIN_TOKEN:?ADMIN_TOKEN lipseste din .env}"
+      WEB_ORIGIN: "https://${RECAP_HOST}"
+      # 4 GB RAM pe server, impartiti cu jurnalul, scoala23 si vault-ul
+      JAVA_TOOL_OPTIONS: "-Xmx512m -XX:+UseSerialGC"
+      TZ: Europe/Bucharest
+    volumes:
+      - ./app.jar:/app/app.jar:ro
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    image: caddy:2-alpine
+    container_name: recap-web
+    restart: unless-stopped
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./web:/srv:ro
+    depends_on:
+      - api
+    networks:
+      - default
+      - edge
+
+volumes:
+  db-data:
+
+networks:
+  # Creata de journal-app (docker-compose.yml de acolo)
+  edge:
+    name: edge
+    external: true
