@@ -1,0 +1,17 @@
+.s-quiz h2 { font-size: 15cqw; line-height: .95; margin: 2cqh 0 4cqh; }
+.opts { display: grid; gap: 2.4cqw; }
+.opt { appearance: none; border: 0; cursor: pointer; text-align: left; display: flex; justify-content: space-between; align-items: center; gap: 3cqw;
+  min-width: 0; height: 16cqw; padding: 0 5cqw; border-radius: 4cqw; background: var(--color-surface); color: var(--color-ink);
+  box-shadow: inset 0 0 0 1px var(--color-edge); font: 400 7cqw/1 var(--font-display); text-transform: uppercase;
+  transition: background .3s, color .3s, opacity .4s, transform .4s, box-shadow .3s;
+  animation: opt-in .4s backwards; }
+@keyframes opt-in { from { opacity: 0; transform: translateX(-20px); } }
+.opt span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.opt small { font: 800 3.2cqw/1 var(--font-sans); letter-spacing: .06em; color: var(--color-mute); white-space: nowrap; }
+.opt.right { background: var(--color-green); color: #000; box-shadow: 0 10px 40px -8px #00ff00aa; transform: scale(1.04); }
+.opt.right small { color: #000; }
+.opt.wrong { animation: shake .45s; background: #2a1414; color: #ff8a8a; }
+.opt.dim { opacity: .35; }
+@keyframes shake { 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
+.quiz-res { margin-top: 4cqh; min-height: 12cqw; opacity: 0; transition: opacity .4s; }
+.quiz-res.on { opacity: 1; }
