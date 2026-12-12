@@ -240,6 +240,7 @@ export function numberRows(d: RecapData): [string, string][] {
   return [
     ['TIME AT A STAGE', shortHours(d.hoursAtStages)],
     ['SETS CAUGHT', String(d.outroNumbers.sets)],
+    ['NIGHTS OUT', String(d.outroNumbers.days)],
     ...(d.outroNumbers.outRaved !== undefined ? [['FANS YOU OUT-RAVED', `${d.outroNumbers.outRaved}%`] as [string, string]] : []),
     ...(d.twin ? [['FESTIVAL TWIN MATCH', `${Math.round(d.twin.overlap * 100)}%`] as [string, string]] : []),
     ['LAST ONE OUT', d.outroNumbers.latestOut],

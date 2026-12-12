@@ -31,7 +31,7 @@ const PARTS:Record<Animal,Parts>={
 let avN=0;
 
 /** Our own line art, no outside images. Every drawing gets its own ids, so that two on a page don't share filters. */
-export const animalSvg=(a:Animal,still=false):string=>{const P=PARTS[a],u='a'+(++avN);const svg=`<svg viewBox="0 0 100 100"><defs>
+export const animalSvg=(a:Animal,still=false):string=>{const P=PARTS[a],u='a'+(++avN);const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs>
 <radialGradient id="bg${u}" cx="50%" cy="45%" r="62%"><stop offset="0" stop-color="#0d2a12"/><stop offset="1" stop-color="#010402"/></radialGradient>
 <filter id="fl${u}" x="-25%" y="-25%" width="150%" height="150%"><feTurbulence type="fractalNoise" baseFrequency=".035 .1" numOctaves="2" seed="3"><animate attributeName="baseFrequency" dur="5s" values=".035 .1;.045 .13;.035 .1" repeatCount="indefinite"/></feTurbulence><feDisplacementMap in="SourceGraphic" scale="16"/><feGaussianBlur stdDeviation="1.4"/></filter>
 <filter id="gl${u}" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="1.8" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>

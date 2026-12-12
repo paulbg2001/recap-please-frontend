@@ -444,6 +444,14 @@
   .v-rc .v-nk span { text-align:left }
   .v-swb { position:relative;z-index:20 }
   &.v-inout .v-demo { opacity:0 }
+  .v-c2 .v-foot { width:100% }
+  .v-c4 .v-stamp { top:54% }
+  .v-c5 dl { gap:6px }
+  .v-c5 dt { line-height:1.3 }
+  @media(max-width:374px) {
+    .v-c5 dd { font-size:36px }
+    .v-c2 .v-av2 { width:88px }
+  }
   @container (max-height:400px) {
     .v-rc { padding:10px 14px }
     .v-rc .v-av2 { width:60px }

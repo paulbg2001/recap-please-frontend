@@ -90,10 +90,10 @@ function toStat(key: StatKey, raw: number, percentile?: number): Stat {
 export function festivalId(raw: Partial<Record<StatKey, number>>, percentiles: Aggregates['percentiles'] = {}): RecapData['festivalId'] {
   const measured = KEYS.filter((key) => raw[key] !== undefined);
   const stats = measured.map((key) => toStat(key, raw[key] ?? 0, percentiles[key])).sort((a, b) => b.value - a.value);
-  const telling = stats.filter((s) => s.value > 0);
-  // The name is made from two stats
+  // "0 m walked" is nothing to show. The name is made from two stats
+  const telling = stats.filter((s) => s.value >= 1);
   if (telling.length < 2) return undefined;
   const ranked = measured.flatMap((key) => percentiles[key] ?? []);
   const rank = ranked.length === measured.length ? rankOf(ranked) : undefined;
-  return { stats, nicknames: nicknames(telling, rank?.tier), rank };
+  return { stats: telling, nicknames: nicknames(telling, rank?.tier), rank };
 }

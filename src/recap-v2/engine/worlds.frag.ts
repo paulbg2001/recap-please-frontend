@@ -2,6 +2,7 @@
 // what differs:
 // - One program per world instead of one for all: Direct3D needed almost three minutes to link them together.
 //   A transition is two passes, the next world blended over the current one along the same noisy edge.
+// - The moon's glow goes round the back of the 360° view; it used to stop at a vertical line there.
 // - highp where the phone has it, because the hash and the long-running clock break down in mediump.
 
 /** World id → its function below. */
@@ -117,7 +118,7 @@ float wh(vec2 q,float t){float s=0.;
  s+=.12*sin(dot(q,vec2(-.4,-.92))*.9-t*2.97+2.1);s+=.06*sin(dot(q,vec2(.7,-.71))*1.7-t*4.08+.7);
  s+=.035*sin(dot(q,vec2(-.8,-.6))*2.9-t*5.3+4.);return s;}
 vec3 sky(float y,float az){vec3 c=mix(vec3(.06,.03,.09),vec3(.008,.01,.025),smoothstep(0.,.6,y));c+=vec3(.4,.14,.35)*exp(-abs(y)*13.)*.22;
- vec2 md=vec2(az-3.04,y-.27);c+=vec3(.95,.95,1.)*smoothstep(.034,.03,length(md))+vec3(.4,.45,.7)*exp(-length(md)*8.)*.22;return c;}
+ vec2 md=vec2(mod(az-3.04+3.14159,6.28318)-3.14159,y-.27);c+=vec3(.95,.95,1.)*smoothstep(.034,.03,length(md))+vec3(.4,.45,.7)*exp(-length(md)*8.)*.22;return c;}
 vec3 wp(vec2 u){float px=1.15/R.y;vec3 rd=normalize(vec3(u*1.15,1.));float P=-.07;
  rd.yz=mat2(cos(P),-sin(P),sin(P),cos(P))*rd.yz;rd.xz=mat2(cos(Y),sin(Y),-sin(Y),cos(Y))*rd.xz;
  float a=atan(rd.x,rd.z),e=asin(clamp(rd.y,-1.,1.)),sa=abs(a);float az=a;

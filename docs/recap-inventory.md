@@ -62,7 +62,27 @@ The track or number is hidden, never filled in.
 | Related artists | Track 14 has only the write-in field |
 | `crowd.percentile` | The backend assumes a crowd when it has under 20 recaps, so "fans you out-raved" is not shown |
 
+## Milestones
+
+| | State |
+| --- | --- |
+| M0, M1, M2 | Done. The metadata scan is the part of M2 a web page cannot do |
+| M3 | Done: share card PNG, 15-second MP4, playlist copy and Spotify links, vote, invites, haptics (Android only) |
+| M4 | Does not apply (path B). The old story is still there, behind the flag |
+| M5 | Not started, except the vote. Needs decisions: see below |
+
+The vote is in the backend: `POST /api/votes`, `GET /api/votes/mine`, `GET /api/admin/stats/votes`.
+
+Still needed for M5: 360° footage from the organizer, a friends list for Squad Sync, the fans' consent to send a route
+for the twin, stored stats for the percentiles (and at least 10 real fans), and a ticket system for priority access.
+
 ## Known differences from the brief
+
+- The shader is one program per world, drawn in two passes. As a single program it took 165 s to link on Windows (Direct3D).
+- The plan of Night rewind does not use an affine fit: the three stages lie almost on one line, so GPS error exploded.
+- The 360° world has no colour split during transitions: it is too heavy to draw three times.
+- The old Persona screen is not in this story (the brief replaces it). The card is still in My Profile.
+- The question in track 02 changes the story on the phone, not the recap already saved by the backend.
 
 - Hours follow rule 3 (gaps of at most 45 minutes). My Profile and shared links use the backend's number, so they can differ.
 - A set also owns the 15 minutes before and after it, as in the backend, so both place a clip on the same set.
