@@ -32,6 +32,7 @@ export type TimingReport = {
   filesToAllReadMs: number | null;
   filesToStoryMs: number | null;
   exifThumbnails: number;
+  videos: number;
 };
 
 let lastReport: TimingReport | null = null;
@@ -54,6 +55,7 @@ export function reportTiming(files: File[], shots: Shot[], accept: string): void
     filesToAllReadMs: between('change', 'allRead'),
     filesToStoryMs: between('change', 'done'),
     exifThumbnails: shots.filter((s) => s.url?.startsWith('blob:')).length,
+    videos: shots.filter((s) => s.video).length,
   };
   void sendDiagnostics({ userAgent: navigator.userAgent, photos: [lastReport] });
 }

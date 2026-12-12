@@ -56,9 +56,9 @@ export function Peak({ recap, shots, active }: SlideProps) {
     <div className="s-peak">
       <div className="flash" />
       <Kicker className="rise">Peak moment · Night {nightOf(recap, at)} · {formatClock(at)}</Kicker>
-      <Display as="h2" className="rise [--d:.1s]">{photos} {photos === 1 ? 'pic' : 'pics'}</Display>
+      <Display as="h2" className="rise [--d:.1s]">{photos} {photos === 1 ? 'shot' : 'shots'}</Display>
       <p className="sub rise [--d:.3s]">in 5 minutes{stage && `, at ${stage}`}. Something happened there. Tap the stack.</p>
-      <button type="button" className="stack" aria-label="Shuffle the photos" data-interactive
+      <button type="button" className="stack" aria-label="Shuffle the shots" data-interactive
         onClick={() => setShuffles((n) => n + 1)}>
         {picks.map((shot, i) => {
           // 0 is the bottom of the pile

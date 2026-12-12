@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clockOf, exifDateToIso, isPhoto, orientationToRotate } from './exif';
+import { clockOf, exifDateToIso, isMedia, isVideo, orientationToRotate } from './exif';
 
 describe('exifDateToIso', () => {
   it('keeps the local time as written by the phone', () => {
@@ -41,10 +41,18 @@ describe('clockOf', () => {
   });
 });
 
-describe('isPhoto', () => {
-  it('accepts images and HEIC files without a type', () => {
-    expect(isPhoto({ type: 'image/jpeg', name: 'a.jpg' })).toBe(true);
-    expect(isPhoto({ type: '', name: 'IMG_0001.HEIC' })).toBe(true);
-    expect(isPhoto({ type: 'video/quicktime', name: 'IMG_0002.MOV' })).toBe(false);
+describe('isMedia', () => {
+  it('accepts photos, HEIC files without a type, and videos', () => {
+    expect(isMedia({ type: 'image/jpeg', name: 'a.jpg' })).toBe(true);
+    expect(isMedia({ type: '', name: 'IMG_0001.HEIC' })).toBe(true);
+    expect(isMedia({ type: 'video/quicktime', name: 'IMG_0002.MOV' })).toBe(true);
+    expect(isMedia({ type: '', name: 'VID_0003.mp4' })).toBe(true);
+    expect(isMedia({ type: 'application/pdf', name: 'ticket.pdf' })).toBe(false);
+  });
+
+  it('tells videos apart', () => {
+    expect(isVideo({ type: 'video/mp4', name: 'a' })).toBe(true);
+    expect(isVideo({ type: '', name: 'IMG_0002.MOV' })).toBe(true);
+    expect(isVideo({ type: 'image/heic', name: 'IMG_0001.HEIC' })).toBe(false);
   });
 });

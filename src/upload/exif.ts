@@ -26,7 +26,12 @@ export function clockOf(takenAt: string | null): string | null {
   return takenAt ? takenAt.slice(11, 16) : null;
 }
 
-/** HEIC files sometimes arrive with an empty type, so the name decides. */
-export function isPhoto(file: { type: string; name: string }): boolean {
-  return file.type.startsWith('image/') || /\.(heic|heif)$/i.test(file.name);
+/** MOV from iPhone, MP4 from Android; the type is sometimes empty, so the name decides too. */
+export function isVideo(file: { type: string; name: string }): boolean {
+  return file.type.startsWith('video/') || /\.(mov|mp4|m4v|3gp)$/i.test(file.name);
+}
+
+/** A photo or a video. HEIC files sometimes arrive with an empty type, so the name decides. */
+export function isMedia(file: { type: string; name: string }): boolean {
+  return file.type.startsWith('image/') || /\.(heic|heif)$/i.test(file.name) || isVideo(file);
 }

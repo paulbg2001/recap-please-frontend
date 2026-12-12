@@ -24,6 +24,7 @@ export function ShotsCheck({ points, shots, timing, onRestart }: ShotsCheckProps
           <dt className="text-mute">→ all photos read</dt><dd className="font-bold text-green">{ms(timing.filesToAllReadMs)}</dd>
           <dt className="text-mute">→ story</dt><dd className="font-bold text-green">{ms(timing.filesToStoryMs)}</dd>
           <dt className="text-mute">EXIF thumbnails</dt><dd className="font-bold text-ink">{timing.exifThumbnails} / {timing.photos}</dd>
+          <dt className="text-mute">Videos</dt><dd className="font-bold text-ink">{timing.videos}</dd>
           <dt className="text-mute">Types · avg size</dt><dd className="font-bold text-ink">{timing.types} · {timing.avgSizeKb} KB</dd>
         </dl>
       )}
@@ -52,6 +53,7 @@ export function ShotsCheck({ points, shots, timing, onRestart }: ShotsCheckProps
                 <br />
                 {point?.lat != null ? `${point.lat.toFixed(4)}, ${point.lng?.toFixed(4)}` : 'no GPS'}
                 {point?.offset ? ` · ${point.offset}` : ''}
+                {point?.durationSeconds != null ? ` · ▶ ${point.durationSeconds}s` : ''}
               </figcaption>
             </figure>
           );

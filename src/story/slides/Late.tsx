@@ -63,7 +63,7 @@ export function Late({ recap, active }: SlideProps) {
     <div className="s-late" style={{ '--dawn': dawn.toFixed(3) } as CSSProperties}>
       <div className="dawn" />
       <div className="sun" />
-      <Kicker className="rise">Your last photo of the night</Kicker>
+      <Kicker className="rise">Your last shot of the night</Kicker>
       <Display className="clock">{clockAt(from, to, progress)}</Display>
       <Display as="h2" className="rise [--d:2.6s]">Last one out.</Display>
       <p className="sub rise [--d:3s]">

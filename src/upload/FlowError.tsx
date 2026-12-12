@@ -8,12 +8,12 @@ export type FlowErrorKind = 'NO_CONCERTS' | 'NO_DATE' | 'NETWORK' | 'MISSING' | 
 const COPY: Record<FlowErrorKind, { title: [string, string]; text: string; action: string }> = {
   NO_CONCERTS: {
     title: ['Not at the', 'festival?'],
-    text: "We couldn't place any of these photos at the festival. Pick photos taken at Beach, Please!, straight from your gallery.",
-    action: 'Pick other photos',
+    text: "We couldn't place any of these at the festival. Pick photos and videos taken at Beach, Please!, straight from your gallery.",
+    action: 'Pick other shots',
   },
   NO_DATE: {
     title: ['No date,', 'no story'],
-    text: 'These photos have no date. Photos sent through WhatsApp or saved from Instagram lose it. Pick the originals.',
+    text: 'These have no date. Photos and videos sent through WhatsApp or saved from Instagram lose it. Pick the originals.',
     action: 'Pick the originals',
   },
   NETWORK: {
@@ -23,7 +23,7 @@ const COPY: Record<FlowErrorKind, { title: [string, string]; text: string; actio
   },
   MISSING: {
     title: ['This recap', 'is gone'],
-    text: "We can't find this recap. Make your own: it takes 20 photos and a few seconds.",
+    text: "We can't find this recap. Make your own: it takes 20 shots and a few seconds.",
     action: 'Make mine',
   },
   SESSION: {
@@ -33,7 +33,7 @@ const COPY: Record<FlowErrorKind, { title: [string, string]; text: string; actio
   },
   UNKNOWN: {
     title: ['Something', 'broke'],
-    text: 'Something went wrong on our side. Your photos are still on your phone. Try again.',
+    text: 'Something went wrong on our side. Your photos and videos are still on your phone. Try again.',
     action: 'Try again',
   },
 };

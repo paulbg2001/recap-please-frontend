@@ -183,12 +183,17 @@ function statusLines(demo: boolean, photos: number, gps: number, latest: string 
   const lateNight = clock != null && clock < '08:00';
   return [
     'Reading timestamps…',
-    <>Reading GPS from <b>{photos}</b> photos…</>,
+    <>Reading GPS from <b>{photos}</b> shots…</>,
     ...(gps > 0 ? [<>Pinned <b>{gps}</b> on the festival map</>] : []),
     'Matching sets to the program…',
-    ...(lateNight ? [<>Last photo at <b>{clock}</b>. Really?</>] : []),
+    ...(lateNight ? [<>Last shot at <b>{clock}</b>. Really?</>] : []),
     'Building your recap…',
   ];
+}
+
+/** 42 → "0:42", 185 → "3:05": the length on a video tile. */
+function clipLength(seconds: number): string {
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 }
 
 // from prototype: flyTile
@@ -204,6 +209,12 @@ function flyTile(tilesEl: HTMLElement, shot: Shot | null, i: number, delay: numb
     const label = document.createElement('span');
     label.textContent = shot.time ?? '';
     t.append(img, label);
+    if (shot.video) {
+      t.classList.add('video');
+      const play = document.createElement('i');
+      play.textContent = shot.durationSeconds ? `▶ ${clipLength(shot.durationSeconds)}` : '▶';
+      t.append(play);
+    }
   } else {
     // Demo tiles: festival-light gradients with a plausible late-night time
     const hue = [120, 300, 30, 190, 90][i % 5];

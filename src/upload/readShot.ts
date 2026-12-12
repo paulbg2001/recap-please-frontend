@@ -1,7 +1,10 @@
-// Reads only time, time zone, GPS and orientation from each photo. The photo itself never leaves the phone.
+// Reads only time, time zone, GPS and orientation from each photo, and time, place and length from each video.
+// The photo or video itself never leaves the phone.
 import exifr from 'exifr';
 import type { PhotoPoint, Shot } from '../types';
-import { clockOf, exifDateToIso, orientationToRotate } from './exif';
+import { clockOf, exifDateToIso, isVideo, orientationToRotate } from './exif';
+import { readVideoMeta } from './videoMeta';
+import { videoFrame } from './videoFrame';
 
 /** Side of the fallback thumbnail, for photos with no EXIF thumbnail (screenshots, some HEICs). */
 const THUMB_SIDE = 240;
@@ -28,6 +31,7 @@ export async function mapLimit<T>(items: T[], limit: number, fn: (item: T, index
 // from prototype: readShot
 /** Time and the thumbnail embedded in the EXIF (a few KB), instead of decoding the full 12 MP photo. Never throws. */
 export async function readShot(file: File, id: string): Promise<{ point: PhotoPoint; shot: Shot }> {
+  if (isVideo(file)) return readVideo(file, id);
   const [tags, gps, thumb] = await Promise.all([
     exifr.parse(file, {
       reviveValues: false,      // the time as text, in local time, no conversions
@@ -57,8 +61,29 @@ export async function readShot(file: File, id: string): Promise<{ point: PhotoPo
   };
 }
 
-// from prototype: decodeScaled
+/** A video: time, place and length from its metadata, a frame as the thumbnail. Never throws. */
+async function readVideo(file: File, id: string): Promise<{ point: PhotoPoint; shot: Shot }> {
+  const [meta, frame] = await Promise.all([
+    readVideoMeta(file).catch(() => null),
+    videoFrame(file, THUMB_SIDE),
+  ]);
+  const durationSeconds = meta?.durationSeconds ?? frame?.durationSeconds ?? null;
+  const takenAt = meta?.takenAt ?? null;
+  return {
+    point: { id, takenAt, offset: meta?.offset ?? null, lat: meta?.lat ?? null, lng: meta?.lng ?? null, durationSeconds },
+    // The browser draws the frame upright
+    shot: { id, url: frame ? frame.canvas.toDataURL('image/jpeg', .8) : null, rotate: 0, time: clockOf(takenAt), bigUrl: null, video: true, durationSeconds },
+  };
+}
+
+/** A photo decoded small, or a video's frame: the same canvas either way. */
 async function decodeScaled(file: File, maxSide: number): Promise<HTMLCanvasElement | null> {
+  if (isVideo(file)) return (await videoFrame(file, maxSide))?.canvas ?? null;
+  return decodePhoto(file, maxSide);
+}
+
+// from prototype: decodeScaled
+async function decodePhoto(file: File, maxSide: number): Promise<HTMLCanvasElement | null> {
   try {
     const bmp = await createImageBitmap(file);
     const s = Math.min(1, maxSide / Math.max(bmp.width, bmp.height));
@@ -74,7 +99,7 @@ async function decodeScaled(file: File, maxSide: number): Promise<HTMLCanvasElem
 }
 
 // from prototype: warmUpLarge, largeCanvas
-/** In the background while the first slides play: a ~720px upright copy of the first photos, 2 at a time. */
+/** In the background while the first slides play: a ~720px upright copy of the first photos and video frames, 2 at a time. */
 export async function warmUpLarge(files: File[], shots: Shot[], onShot: (shot: Shot) => void): Promise<void> {
   const count = Math.min(BIG_COUNT, files.length, shots.length);
   await mapLimit(shots.slice(0, count), 2, async (shot, i) => {

@@ -15,13 +15,13 @@ export function Intro({ artists, onPick, onDemo, shareStats, onShareStatsChange 
   return (
     <Hero names={artists} words={['Recap,', 'Please!']} tag={<Tag>Beach, Please! 2026 · Costinești</Tag>}>
       <p className="sub">
-        Your photos already know where you were. Pick your <b className="text-green">best 20 shots</b> and we
+        Your photos and videos already know where you were. Pick your <b className="text-green">best 20 shots</b> and we
         rebuild your festival, set by set.
       </p>
-      <Button onClick={onPick}>Drop your photos</Button>
+      <Button onClick={onPick}>Drop your shots</Button>
       <small>
-        Photos never leave your phone.
-        <button type="button" className="linkbtn" onClick={onDemo}>No photos handy? Try the demo</button>
+        Photos and videos never leave your phone.
+        <button type="button" className="linkbtn" onClick={onDemo}>Nothing handy? Try the demo</button>
       </small>
       <label className="consent">
         <input type="checkbox" checked={shareStats} onChange={(e) => onShareStatsChange(e.target.checked)} />

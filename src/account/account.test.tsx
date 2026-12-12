@@ -93,8 +93,8 @@ describe('Intro', () => {
   it('keeps upload and demo', () => {
     const on = { onPick: vi.fn(), onDemo: vi.fn() };
     const intro = <Intro artists={['Tyla']} shareStats onShareStatsChange={() => {}} {...on} />;
-    press(intro, 'Drop your photos');
-    press(intro, 'No photos handy? Try the demo');
+    press(intro, 'Drop your shots');
+    press(intro, 'Nothing handy? Try the demo');
     expect(on.onPick).toHaveBeenCalledOnce();
     expect(on.onDemo).toHaveBeenCalledOnce();
   });
