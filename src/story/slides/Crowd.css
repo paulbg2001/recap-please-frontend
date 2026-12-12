@@ -1,0 +1,21 @@
+.s-crowd h2 { font-size: 13.5cqw; line-height: .95; margin: 2cqh 0 3cqh; }
+.guess-box { display: grid; justify-items: center; gap: 3cqh; margin-top: 2cqh; }
+.guess { font-size: 38cqw; color: var(--color-green); text-shadow: 0 0 40px #00ff0060; font-variant-numeric: tabular-nums; }
+.range { -webkit-appearance: none; appearance: none; width: 100%; height: 12cqw; background: transparent; touch-action: none; }
+.range::-webkit-slider-runnable-track { height: 2.4cqw; border-radius: 999px; background: linear-gradient(90deg, var(--color-green-3), var(--color-green)); }
+.range::-webkit-slider-thumb { -webkit-appearance: none; width: 11cqw; height: 11cqw; margin-top: -4.3cqw; border-radius: 50%; background: var(--color-ink);
+  box-shadow: 0 0 0 4px var(--color-bg), 0 0 24px var(--color-green); }
+.range::-moz-range-track { height: 2.4cqw; border-radius: 999px; background: linear-gradient(90deg, var(--color-green-3), var(--color-green)); }
+.range::-moz-range-thumb { width: 11cqw; height: 11cqw; border: 0; border-radius: 50%; background: var(--color-ink); }
+.guess-box .btn { width: 100%; }
+.duel { display: flex; gap: 6cqw; height: 34cqh; margin: 1cqh 0 3cqh; }
+.col-bar { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 1.5cqw; }
+/* bar heights are a share of the track; the numbers sit on top of them */
+.col-bar .track { flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 1.5cqw; }
+.col-bar .track > div { font-size: 16cqw; color: var(--color-green); }
+.col-bar.avg .track > div { color: var(--color-ink); }
+.col-bar i { flex-shrink: 0; width: 100%; border-radius: 3cqw 3cqw 0 0; background: linear-gradient(var(--color-green), var(--color-green-3));
+  box-shadow: 0 0 30px #00ff0060; transition: height 1.2s var(--ease-spring); }
+.col-bar.avg i { background: linear-gradient(var(--color-ink), var(--color-mute)); box-shadow: none; transition-delay: .25s; }
+.col-bar span { font: 800 3.2cqw/1 var(--font-sans); letter-spacing: .1em; text-transform: uppercase; color: var(--color-mute); }
+.verdict { font-size: 10cqw; margin-bottom: 1.5cqh; }
