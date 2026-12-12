@@ -1,0 +1,82 @@
+/* from prototype: #loading, .pin, .tile, .scan */
+.loading-scan {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 22cqh;
+  z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(transparent, #00ff0018 80%, #00ff0060 99%, transparent);
+  animation: loading-scan 1.6s linear infinite;
+}
+
+@keyframes loading-scan {
+  from { transform: translateY(-22cqh); }
+  to { transform: translateY(100cqh); }
+}
+
+.loading-pin .ring {
+  fill: none;
+  stroke: var(--color-green);
+  stroke-width: .4;
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.loading-pin.hit .ring {
+  animation: loading-ring 1s ease-out;
+}
+
+@keyframes loading-ring {
+  from { opacity: .9; transform: scale(.4); }
+  to { opacity: 0; transform: scale(3.2); }
+}
+
+.loading-status b {
+  color: var(--color-green);
+}
+
+.loading-tile {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 4;
+  width: 15cqw;
+  height: 19cqw;
+  border-radius: 2cqw;
+  box-shadow: 0 10px 30px #000a, inset 0 0 0 1px #ffffff22;
+  font: 800 2.6cqw/1 var(--font-sans);
+  display: flex;
+  align-items: flex-end;
+  padding: 1.4cqw;
+  color: #fff;
+  will-change: transform;
+}
+
+.loading-tile.photo {
+  overflow: hidden;
+  background: #111;
+  text-shadow: 0 1px 4px #000;
+}
+
+.loading-tile span {
+  position: relative;
+}
+
+/* EXIF thumbnails are unrotated: rotate the inner image; sideways ones swap width and height */
+.loading-tile .ti {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 100%;
+  height: 100%;
+  background: center / cover;
+  transform: translate(-50%, -50%) rotate(var(--rot, 0deg));
+}
+
+.loading-tile .ti.sideways {
+  width: 19cqw;
+  height: 15cqw;
+}
