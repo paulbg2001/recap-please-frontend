@@ -1,10 +1,10 @@
-// The sections of the fan app, always in reach at the top. Hidden while a recap is being made or watched.
+// The menu at the top of each section. Hidden while a recap is being made or watched.
 import './TopNav.css';
 
-export type Section = 'recap' | 'points' | 'account';
+export type Section = 'home' | 'recap' | 'points';
 
 type TopNavProps = {
-  active: Section;
+  active: Exclude<Section, 'home'>;
   /** The picked demo profile (N6); null for guests. */
   accountName: string | null;
   onOpen: (section: Section) => void;
@@ -19,12 +19,12 @@ export function TopNav({ active, accountName, onOpen }: TopNavProps) {
 
   return (
     <nav className="topnav" aria-label="Sections">
+      <button {...item('home')}>
+        {accountName && <span className="avatar" aria-hidden="true">{accountName[0]}</span>}
+        Home
+      </button>
       <button {...item('recap')}>Recap</button>
       <button {...item('points')}>Points &amp; prizes</button>
-      <button {...item('account')}>
-        {accountName && <span className="avatar" aria-hidden="true">{accountName[0]}</span>}
-        <span className="name">{accountName ?? 'Account'}</span>
-      </button>
     </nav>
   );
 }

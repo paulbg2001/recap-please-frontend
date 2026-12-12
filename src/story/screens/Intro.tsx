@@ -9,19 +9,15 @@ type Props = {
   onDemo: () => void;
   shareStats: boolean;
   onShareStatsChange: (shareStats: boolean) => void;
-  /** True once a demo profile is picked (N6): no need to offer it again. */
-  signedIn: boolean;
-  onLogin: () => void;
 };
 
-export function Intro({ artists, onPick, onDemo, shareStats, onShareStatsChange, signedIn, onLogin }: Props) {
+export function Intro({ artists, onPick, onDemo, shareStats, onShareStatsChange }: Props) {
   return (
     <Hero names={artists} words={['Recap,', 'Please!']} tag={<Tag>Beach, Please! 2026 · Costinești</Tag>}>
       <p className="sub">
         Your photos already know where you were. Pick your <b className="text-green">best 20 shots</b> and we
         rebuild your festival, set by set.
       </p>
-      {!signedIn && <Button variant="glass" className="login" onClick={onLogin}>Continue with Beach, Please!</Button>}
       <Button onClick={onPick}>Drop your photos</Button>
       <small>
         Photos never leave your phone.

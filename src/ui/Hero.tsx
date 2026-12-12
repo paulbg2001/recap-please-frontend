@@ -1,4 +1,4 @@
-// from prototype: #intro, intro(). The look of every section in the top menu: moving rows, falling letters, content.
+// from prototype: #intro, intro(). The look of the login, home and sections: moving rows, falling letters, content.
 import type { ReactNode } from 'react';
 import { Display } from './Display';
 import './Hero.css';
@@ -10,7 +10,7 @@ type HeroProps = {
   words: [string, string];
   children: ReactNode;
   tag?: ReactNode;
-  /** Under the menu, at the top of the screen. */
+  /** At the top of the screen, over the moving rows. */
   top?: ReactNode;
 };
 

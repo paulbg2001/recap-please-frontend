@@ -24,7 +24,7 @@ export function PointsSoon({ onBack }: { onBack: () => void }) {
           </li>
         ))}
       </ul>
-      <Button onClick={onBack}>Back to recap</Button>
+      <Button onClick={onBack}>Back home</Button>
     </Hero>
   );
 }

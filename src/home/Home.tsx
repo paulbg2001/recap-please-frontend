@@ -1,0 +1,35 @@
+// After the login or guest choice: one big button per section.
+import { accountLabel } from '../account/accounts';
+import type { DemoAccount } from '../types';
+import { Display } from '../ui/Display';
+import { Hero } from '../ui/Hero';
+import { Tag } from '../ui/Tag';
+import './Home.css';
+
+type HomeProps = {
+  /** null = guest. */
+  account: DemoAccount | null;
+  names: string[];
+  onRecap: () => void;
+  onPoints: () => void;
+  /** Back to the login page; also signs out. */
+  onLeave: () => void;
+};
+
+export function Home({ account, names, onRecap, onPoints, onLeave }: HomeProps) {
+  return (
+    <Hero names={names} words={['Hey,', account?.name ?? 'raver']} tag={<Tag>{account ? `Demo · ${accountLabel(account)}` : 'Guest'}</Tag>}>
+      <div className="home-sections">
+        <button type="button" className="home-card main" onClick={onRecap}>
+          <Display as="h2">My recap</Display>
+          <p>Your best 20 shots, rebuilt set by set.</p>
+        </button>
+        <button type="button" className="home-card" onClick={onPoints}>
+          <Display as="h2">Points &amp; prizes</Display>
+          <p>Coming soon.</p>
+        </button>
+      </div>
+      <button type="button" className="linkbtn mx-auto mt-[1.5cqh] block" onClick={onLeave}>{account ? 'Log out' : 'Log in instead'}</button>
+    </Hero>
+  );
+}

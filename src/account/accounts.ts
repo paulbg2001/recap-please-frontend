@@ -12,7 +12,19 @@ export function accountLabel({ name, ticket, nights }: DemoAccount): string {
   return `${name} — ${ticket}, ${nights.length} ${nights.length === 1 ? 'night' : 'nights'}`;
 }
 
-/** Also the retry. Without an answer there is nothing to pick: never a made-up list. */
+/** Shown on the login page. Only a demo prop: it protects nothing. */
+export const DEMO_PASSWORD = 'demo';
+
+export function usernameOf(account: DemoAccount): string {
+  return account.name.toLowerCase();
+}
+
+export function findLogin(accounts: DemoAccount[], username: string, password: string): DemoAccount | null {
+  if (password !== DEMO_PASSWORD) return null;
+  return accounts.find((a) => usernameOf(a) === username.trim().toLowerCase()) ?? null;
+}
+
+/** Also the retry. Without an answer there is no one to log in: never a made-up list. */
 export async function loadAccounts(onState: (state: AccountsState) => void): Promise<void> {
   onState({ status: 'loading' });
   try {

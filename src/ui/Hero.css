@@ -1,4 +1,4 @@
-/* from prototype: Intro. Shared by the Recap, Points and Account sections. */
+/* from prototype: Intro. Shared by the login, home, recap and points screens. */
 .hero { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; }
 .marquees { position: absolute; inset: -12% -30% 38%; transform: rotate(-9deg); display: flex; flex-direction: column; justify-content: center; gap: 1.5cqh; opacity: .9; }
 .mq { white-space: nowrap; font-size: 14cqw; }
@@ -22,7 +22,6 @@
 }
 .hero-body .sub { margin-bottom: 3cqh; }
 .hero-body .btn { width: 100%; }
-.hero-body .btn.login { margin-bottom: 1.5cqh; padding: 0 3cqw; }
 .hero-body small { display: block; text-align: center; margin-top: 2.4cqh; color: var(--color-mute); font-size: 3.2cqw; }
 .hero-body small .linkbtn { display: block; margin: 0 auto; }
 .consent { display: flex; justify-content: center; align-items: center; gap: 2cqw; min-height: 11cqw; color: var(--color-mute); font-size: 3.2cqw; cursor: pointer; }
@@ -31,4 +30,4 @@
 @media (prefers-reduced-motion: reduce) {
   .title .ch { opacity: 1; transform: none; }
 }
-.hero-top { position: absolute; z-index: 4; inset: calc(4cqh + 14cqw + env(safe-area-inset-top)) 7cqw auto; }
+.hero-top { position: absolute; z-index: 4; inset: calc(2.5cqh + env(safe-area-inset-top)) 7cqw auto; }

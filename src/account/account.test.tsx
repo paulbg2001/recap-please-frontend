@@ -2,13 +2,13 @@ import type { ReactElement, ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createRecap } from '../api';
+import { Home } from '../home/Home';
 import { TopNav } from '../nav/TopNav';
 import { PointsSoon } from '../points/PointsSoon';
 import { Intro } from '../story/screens/Intro';
 import type { DemoAccount, PhotoPoint } from '../types';
-import { accountLabel, loadAccounts, recapRequest, type AccountsState } from './accounts';
+import { accountLabel, findLogin, loadAccounts, recapRequest, type AccountsState } from './accounts';
 import { LoginView } from './LoginView';
-import { Profile } from './Profile';
 
 const alex: DemoAccount = { id: 'demo-alex', name: 'Alex', ticket: 'GA', nights: [1, 2, 3] };
 const maria: DemoAccount = { id: 'demo-maria', name: 'Maria', ticket: 'VIP', nights: [1, 2, 3, 4, 5] };
@@ -66,73 +66,89 @@ describe('loadAccounts', () => {
   });
 });
 
+describe('findLogin', () => {
+  it('accepts only the demo users, with the demo password', () => {
+    expect(findLogin([alex, maria], ' Maria ', 'demo')).toBe(maria);
+    expect(findLogin([alex, maria], 'alex', 'wrong')).toBeNull();
+    expect(findLogin([alex, maria], 'nobody', 'demo')).toBeNull();
+    expect(findLogin([], 'alex', 'demo')).toBeNull();
+  });
+});
+
 describe('LoginView', () => {
-  const view = (state: AccountsState, on = { onRetry: vi.fn(), onSelect: vi.fn(), onBack: vi.fn() }) =>
-    ({ element: <LoginView state={state} names={['Tyla']} {...on} />, ...on });
+  const view = (state: AccountsState, wrong = false) => {
+    const on = { onUsername: vi.fn(), onPassword: vi.fn(), onSubmit: vi.fn(), onRetry: vi.fn(), onGuest: vi.fn() };
+    return { element: <LoginView state={state} names={['Tyla']} username="" password="" wrong={wrong} {...on} />, ...on };
+  };
 
   it.each<AccountsState>([{ status: 'loading' }, { status: 'error', message: 'Nope.' }, { status: 'ready', accounts: [alex] }])(
-    'always says that the login is simulated, and has a way back ($status)', (state) => {
-      const { element, onBack } = view(state);
-      expect(renderToStaticMarkup(element).replace('&#x27;', "'")).toContain(
+    'always says that the login is simulated, and lets guests in ($status)', (state) => {
+      const { element, onGuest } = view(state);
+      expect(renderToStaticMarkup(element).replaceAll('&#x27;', "'")).toContain(
         "DEMO — simulated login. A real integration would use the festival's own sign-in.");
-      press(element, 'Back, stay a guest');
-      expect(onBack).toHaveBeenCalledOnce();
+      press(element, 'Continue as guest');
+      expect(onGuest).toHaveBeenCalledOnce();
     });
 
-  it('offers no profile while loading or after an error, only a retry', () => {
-    expect(labels(view({ status: 'loading' }).element)).toEqual(['Back, stay a guest']);
-    const { element, onRetry, onSelect } = view({ status: 'error', message: 'Nope.' });
-    expect(labels(element)).toEqual(['Try again', 'Back, stay a guest']);
+  it('can log in only once the demo users are loaded; an error offers a retry', () => {
+    const disabled = (state: AccountsState) => /<button[^>]*disabled=""[^>]*>Log in</.test(renderToStaticMarkup(view(state).element));
+    expect(disabled({ status: 'loading' })).toBe(true);
+    expect(disabled({ status: 'error', message: 'Nope.' })).toBe(true);
+    expect(disabled({ status: 'ready', accounts: [alex] })).toBe(false);
+    const { element, onRetry } = view({ status: 'error', message: 'Nope.' });
     press(element, 'Try again');
     expect(onRetry).toHaveBeenCalledOnce();
-    expect(onSelect).not.toHaveBeenCalled();
   });
 
-  it('selects the pressed profile', () => {
-    const { element, onSelect } = view({ status: 'ready', accounts: [alex, maria] });
-    press(element, 'Maria — VIP, 5 nights');
-    expect(onSelect).toHaveBeenCalledExactlyOnceWith(maria);
+  it('names the demo users, or says that the last try was wrong', () => {
+    expect(renderToStaticMarkup(view({ status: 'ready', accounts: [alex, maria] }).element)).toContain('alex, maria');
+    expect(renderToStaticMarkup(view({ status: 'ready', accounts: [alex] }, true).element)).toContain('Not a demo user.');
+  });
+});
+
+describe('Home', () => {
+  const home = (account: DemoAccount | null) => {
+    const on = { onRecap: vi.fn(), onPoints: vi.fn(), onLeave: vi.fn() };
+    return { element: <Home account={account} names={['Tyla']} {...on} />, ...on };
+  };
+
+  it('opens both sections', () => {
+    const { element, onRecap, onPoints } = home(null);
+    const [recap, points] = buttons(element);
+    recap.props.onClick?.();
+    expect(onRecap).toHaveBeenCalledOnce();
+    expect(onPoints).not.toHaveBeenCalled();
+    points.props.onClick?.();
+    expect(onPoints).toHaveBeenCalledOnce();
+  });
+
+  it('logs out a profile and offers the login to guests', () => {
+    const { element, onLeave } = home(alex);
+    expect(renderToStaticMarkup(element)).toContain('Alex — GA, 3 nights');
+    press(element, 'Log out');
+    expect(onLeave).toHaveBeenCalledOnce();
+    expect(labels(home(null).element)).toContain('Log in instead');
   });
 });
 
 describe('Intro', () => {
-  const intro = (signedIn: boolean, on = { onPick: vi.fn(), onDemo: vi.fn(), onLogin: vi.fn() }) =>
-    ({ element: <Intro artists={['Tyla']} shareStats onShareStatsChange={() => {}} signedIn={signedIn} {...on} />, ...on });
-
-  it('keeps upload and demo for guests, next to the login', () => {
-    const { element, onPick, onDemo, onLogin } = intro(false);
-    press(element, 'Drop your photos');
-    press(element, 'No photos handy? Try the demo');
-    press(element, 'Continue with Beach, Please!');
-    for (const handler of [onPick, onDemo, onLogin]) expect(handler).toHaveBeenCalledOnce();
-  });
-
-  it('stops offering the login once a profile is picked', () => {
-    expect(labels(intro(true).element)).toEqual(['Drop your photos', 'No photos handy? Try the demo']);
+  it('keeps upload and demo', () => {
+    const on = { onPick: vi.fn(), onDemo: vi.fn() };
+    const intro = <Intro artists={['Tyla']} shareStats onShareStatsChange={() => {}} {...on} />;
+    press(intro, 'Drop your photos');
+    press(intro, 'No photos handy? Try the demo');
+    expect(on.onPick).toHaveBeenCalledOnce();
+    expect(on.onDemo).toHaveBeenCalledOnce();
   });
 });
 
 describe('TopNav', () => {
   it('opens each section and marks the active one', () => {
     const onOpen = vi.fn();
-    const nav = <TopNav active="points" accountName={null} onOpen={onOpen} />;
+    const nav = <TopNav active="points" accountName="Alex" onOpen={onOpen} />;
     for (const button of buttons(nav)) button.props.onClick?.();
-    expect(onOpen.mock.calls.flat()).toEqual(['recap', 'points', 'account']);
+    expect(onOpen.mock.calls.flat()).toEqual(['home', 'recap', 'points']);
     expect(renderToStaticMarkup(nav).match(/aria-current="page">[^<]*/g)).toEqual(['aria-current="page">Points &amp; prizes']);
-  });
-
-  it('shows the picked profile', () => {
-    expect(renderToStaticMarkup(<TopNav active="recap" accountName="Alex" onOpen={() => {}} />)).toContain('>Alex<');
-  });
-});
-
-describe('Profile', () => {
-  it('logs out, and still says that the login is simulated', () => {
-    const onLogout = vi.fn();
-    const profile = <Profile account={alex} names={['Tyla']} onBack={() => {}} onLogout={onLogout} />;
-    press(profile, 'Log out');
-    expect(onLogout).toHaveBeenCalledOnce();
-    expect(renderToStaticMarkup(profile)).toContain('DEMO — simulated login.');
   });
 });
 
@@ -142,7 +158,7 @@ describe('PointsSoon', () => {
     const points = <PointsSoon onBack={onBack} />;
     expect(renderToStaticMarkup(points)).toContain('Coming soon');
     expect(renderToStaticMarkup(points).replaceAll('&#x27;', "'")).not.toMatch(/>[^<]*\d/);   // no made-up totals
-    press(points, 'Back to recap');
+    press(points, 'Back home');
     expect(onBack).toHaveBeenCalledOnce();
   });
 });
