@@ -1,6 +1,5 @@
 // Which of the fan's Persona cards is the rarest, by how common each persona is among real recaps (GET /api/stats/personas).
-import type { PersonaStats } from '../types';
-import type { RecapSnapshot } from './history';
+import type { PersonaStats, RecapSnapshot } from '../types';
 
 /** percent: null when fewer than 10 recaps have this persona, so the backend hides the number. */
 export type RarestCard = { card: RecapSnapshot; percent: number | null };

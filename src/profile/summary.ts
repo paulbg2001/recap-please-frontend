@@ -1,6 +1,6 @@
-// The fan's numbers, added up from the recaps saved on this device.
+// The fan's numbers, added up from their saved recaps.
 import { festivalDay } from '../story/recapViews';
-import type { ConcertSnapshot, RecapSnapshot } from './history';
+import type { ConcertSnapshot, RecapSnapshot } from '../types';
 
 export type Summary = {
   /** By minutes at their concerts, not by anything played on Spotify. */

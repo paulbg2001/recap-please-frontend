@@ -1,4 +1,4 @@
-// My Profile: the photo, the rarest Persona card, the fan's numbers and their years. Everything but the rarity is local.
+// My Profile: the photo, the rarest Persona card, the fan's numbers and their years. The photo never leaves this device.
 import { useCallback, useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { getPersonaStats } from '../api';
 import type { DemoAccount } from '../types';
@@ -8,9 +8,9 @@ import { Sheet } from '../ui/Sheet';
 import { toast } from '../ui/toastStore';
 import { Avatar } from './Avatar';
 import { AVATAR_TYPES, avatarProblem, shrinkAvatar } from './avatarStore';
-import { loadHistory } from './history';
 import { ProfileView, type Rarity } from './ProfileView';
 import { useBlobUrl, type AvatarState } from './useAvatar';
+import { useHistory } from './useHistory';
 
 type ProfileProps = {
   /** From profileId(). */
@@ -19,6 +19,8 @@ type ProfileProps = {
   avatar: AvatarState;
   onBack: () => void;
   onMakeRecap: () => void;
+  /** The session ended. */
+  onLogin: () => void;
 };
 
 /** Keyboards continue from the sheet. Not autoFocus: that scrolls the whole app to where the sheet slides in from. */
@@ -26,8 +28,8 @@ const focusQuietly = (el: HTMLElement | null) => el?.focus({ preventScroll: true
 
 const CANT_STORE = "This browser won't let us save it. Private mode, maybe?";
 
-export function Profile({ profile, account, avatar, onBack, onMakeRecap }: ProfileProps) {
-  const [history] = useState(() => loadHistory(profile));
+export function Profile({ profile, account, avatar, onBack, onMakeRecap, onLogin }: ProfileProps) {
+  const { history, sync, retry } = useHistory(profile, account !== null);
   const [rarity, setRarity] = useState<Rarity>({ status: 'loading' });
   const [picked, setPicked] = useState<Blob | null>(null);
   const [busy, setBusy] = useState(false);
@@ -85,6 +87,7 @@ export function Profile({ profile, account, avatar, onBack, onMakeRecap }: Profi
         account={account}
         avatarUrl={avatar.url}
         history={history}
+        sync={sync}
         rarity={rarity}
         photoError={error}
         photoBusy={busy}
@@ -92,6 +95,8 @@ export function Profile({ profile, account, avatar, onBack, onMakeRecap }: Profi
         onRemovePhoto={() => void store(avatar.remove, 'Photo removed.')}
         onBack={onBack}
         onMakeRecap={onMakeRecap}
+        onRetry={retry}
+        onLogin={onLogin}
       />
       {picked && (
         <Sheet label="Preview your profile photo" onClose={closePreview}>

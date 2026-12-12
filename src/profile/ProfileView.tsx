@@ -1,16 +1,16 @@
 import { accountLabel } from '../account/accounts';
 import { formatDate, formatDuration, plural } from '../lib/format';
 import { PersonaCard } from '../story/PersonaCard';
-import type { DemoAccount, PersonaStats } from '../types';
+import type { DemoAccount, PersonaStats, RecapSnapshot } from '../types';
 import { Button } from '../ui/Button';
 import { Display } from '../ui/Display';
 import { Kicker } from '../ui/Kicker';
 import { Progress } from '../ui/Progress';
 import { Tag } from '../ui/Tag';
 import { Avatar } from './Avatar';
-import type { RecapSnapshot } from './history';
 import { rarestCard, rarityLine } from './rarity';
 import { seasons, summarize } from './summary';
+import type { HistorySync } from './useHistory';
 import './Profile.css';
 
 export type Rarity = { status: 'loading' | 'failed' } | { status: 'ready'; stats: PersonaStats };
@@ -20,6 +20,8 @@ type ProfileViewProps = {
   account: DemoAccount | null;
   avatarUrl: string | null;
   history: RecapSnapshot[];
+  /** Whether history has everything the account has. Always ready for a guest. */
+  sync: HistorySync;
   rarity: Rarity;
   /** What went wrong with the last photo. */
   photoError: string | null;
@@ -28,10 +30,12 @@ type ProfileViewProps = {
   onRemovePhoto: () => void;
   onBack: () => void;
   onMakeRecap: () => void;
+  onRetry: () => void;
+  onLogin: () => void;
 };
 
 export function ProfileView({
-  account, avatarUrl, history, rarity, photoError, photoBusy, onChangePhoto, onRemovePhoto, onBack, onMakeRecap,
+  account, avatarUrl, history, sync, rarity, photoError, photoBusy, onChangePhoto, onRemovePhoto, onBack, onMakeRecap, onRetry, onLogin,
 }: ProfileViewProps) {
   return (
     <section className="profile" aria-label="My Profile">
@@ -49,18 +53,34 @@ export function ProfileView({
       </div>
       {photoError && <p role="alert" className="profile-error">{photoError}</p>}
 
-      {history.length
-        ? <Collection history={history} rarity={rarity} />
-        : (
-          <div className="profile-empty">
-            <Display as="h2">No cards <span className="text-green">yet</span></Display>
-            <p className="sub">Make a recap. Your first Persona card lands right here.</p>
-            <Button onClick={onMakeRecap}>Make my recap</Button>
-          </div>
-        )}
+      {(sync === 'failed' || sync === 'expired') && (
+        <div role="alert" className="profile-error profile-sync">
+          <p>
+            {sync === 'expired' ? 'Your session ended.' : "Can't reach your account right now."}
+            {history.length > 0 && ' These are the cards saved on this device.'}
+          </p>
+          <Button variant="glass" onClick={sync === 'expired' ? onLogin : onRetry}>{sync === 'expired' ? 'Log in again' : 'Try again'}</Button>
+        </div>
+      )}
+      {history.length > 0 && <Collection history={history} rarity={rarity} />}
+      {!history.length && sync === 'loading' && (
+        <div className="profile-empty" role="status">
+          <p className="sub">Getting your cards…</p>
+          <Progress value={null} />
+        </div>
+      )}
+      {!history.length && sync === 'ready' && (
+        <div className="profile-empty">
+          <Display as="h2">No cards <span className="text-green">yet</span></Display>
+          <p className="sub">Make a recap. Your first Persona card lands right here.</p>
+          <Button onClick={onMakeRecap}>Make my recap</Button>
+        </div>
+      )}
 
       <p className="profile-note">
-        Your history and profile photo are saved on this device only. Clear this browser's data and they're gone.
+        {account
+          ? 'Your cards are saved to your account. Your profile photo stays on this device only.'
+          : "Your history and profile photo are saved on this device only. Clear this browser's data and they're gone."}
       </p>
     </section>
   );

@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { DemoAccount, PersonaKey, PersonaStats } from '../types';
+import { clearSession, setSession } from '../session';
+import type { DemoAccount, PersonaKey, PersonaStats, RecapSnapshot } from '../types';
 import { SLIDES, withRarest } from '../story/slides';
-import { hasRecap, loadHistory, recordRecap } from './history';
+import { hasRecap, loadHistory, onHistoryChange, recordRecap, savedHistory, syncHistory } from './history';
 import { profileId } from './profileId';
 import { rarestCard, rarityLine } from './rarity';
 import { seasons, summarize } from './summary';
@@ -90,6 +91,95 @@ describe('history', () => {
     }
     recordRecap(profile, first);
     expect(loadHistory(profile)).toHaveLength(1);
+  });
+});
+
+describe('a change of the history', () => {
+  it('is announced at once, with the new card already there', () => {
+    const profile = someone();
+    const seen: string[][] = [];
+    const stop = onHistoryChange(() => seen.push(loadHistory(profile).map((r) => r.recapId)));
+    recordRecap(profile, first);
+    recordRecap(profile, second);
+    stop();
+    recordRecap(profile, nextYear);
+    expect(seen).toEqual([['aaaaaaaa'], ['aaaaaaaa', 'bbbbbbbb']]);
+  });
+
+  it('is the recap computed again: its card and sets change, without a second one', () => {
+    const profile = someone();
+    recordRecap(profile, first);
+    const before = savedHistory(profile);
+    recordRecap(profile, { ...second, id: first.id, createdAt: first.createdAt });
+    expect(savedHistory(profile)).not.toBe(before);
+    expect(loadHistory(profile).map((r) => [r.recapId, r.earnedAt, r.persona.key])).toEqual([['aaaaaaaa', first.createdAt, 'EXPLORER']]);
+    expect(summarize(loadHistory(profile))).toMatchObject({ sets: 2, minutes: 100 });
+  });
+});
+
+describe('syncHistory', () => {
+  const asSaved = (recap: typeof first): RecapSnapshot => { const [only] = saved(recap); return only; };
+  /** The backend's answer to GET /api/recaps/mine. during: what happens on the phone before it arrives. */
+  const backend = (answer: unknown, { status = 200, during = () => {} } = {}) => {
+    const fetched = vi.fn((_url: string, _init: RequestInit) => {
+      during();
+      return Promise.resolve(new Response(JSON.stringify(answer), { status }));
+    });
+    vi.stubGlobal('fetch', fetched);
+    return fetched;
+  };
+  const ids = (profile: string) => loadHistory(profile).map((r) => r.recapId);
+  const always = () => true;
+  beforeEach(() => setSession({ token: 'alex-token', role: 'FAN', account: alex }));
+  afterEach(() => clearSession('FAN'));
+
+  it('brings the recaps made on another device, with the token of the account, and sends nothing', async () => {
+    const profile = someone();
+    const fetched = backend([asSaved(second), asSaved(first)]);
+    await syncHistory(profile, always);
+    expect(loadHistory(profile)).toEqual([asSaved(first), asSaved(second)]);
+    const [url, init] = fetched.mock.calls[0];
+    expect(new URL(url).pathname).toBe('/api/recaps/mine');
+    expect(init).toMatchObject({ method: 'GET', headers: { Authorization: 'Bearer alex-token' }, body: undefined });
+  });
+
+  it('takes the version of the backend, once, and keeps what only this device has', async () => {
+    const profile = someone();
+    recordRecap(profile, first);
+    recordRecap(profile, nextYear);
+    backend([{ ...asSaved(first), persona: second.persona }, asSaved(second)]);
+    await syncHistory(profile, always);
+    await syncHistory(profile, always);
+    expect(ids(profile)).toEqual(['aaaaaaaa', 'bbbbbbbb', 'cccccccc']);
+    expect(loadHistory(profile)[0].persona.key).toBe('EXPLORER');
+  });
+
+  it('never undoes a save that ended while the list was on its way', async () => {
+    const profile = someone();
+    recordRecap(profile, first);
+    backend([asSaved(first)], { during: () => {
+      recordRecap(profile, { ...first, persona: second.persona });
+      recordRecap(profile, second);
+    } });
+    await syncHistory(profile, always);
+    expect(loadHistory(profile).map((r) => [r.recapId, r.persona.key])).toEqual([['aaaaaaaa', 'EXPLORER'], ['bbbbbbbb', 'EXPLORER']]);
+  });
+
+  it('keeps nothing once the fan has left', async () => {
+    const profile = someone();
+    backend([asSaved(first)]);
+    await syncHistory(profile, () => false);
+    expect(loadHistory(profile)).toEqual([]);
+  });
+
+  it('says when it failed, and the saved cards stay', async () => {
+    const profile = someone();
+    recordRecap(profile, first);
+    backend({ error: 'Log in first' }, { status: 401 });
+    await expect(syncHistory(profile, always)).rejects.toMatchObject({ status: 401 });
+    vi.stubGlobal('fetch', () => Promise.reject(new TypeError('offline')));
+    await expect(syncHistory(profile, always)).rejects.toMatchObject({ code: 'NETWORK' });
+    expect(ids(profile)).toEqual(['aaaaaaaa']);
   });
 });
 

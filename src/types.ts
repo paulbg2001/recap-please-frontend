@@ -44,6 +44,11 @@ export type Recap = {
   points?: { earned: number; total: number; items: { zone: string; points: number; at: string }[] } | null;   // N8
 };
 
+// My Profile: ce se păstrează dintr-un recap, pe cont (GET /api/recaps/mine) și pe telefon. Nimic citit din poze, nici ora lor.
+// startsAt: ora setului, din program. earnedAt: createdAt-ul recapului.
+export type ConcertSnapshot = { artist: string; stage: string; startsAt: string; minutes: number };
+export type RecapSnapshot = { recapId: string; earnedAt: string; year: number; festival: string; persona: Persona; concerts: ConcertSnapshot[] };
+
 export type CreateRecapRequest = {
   photos: PhotoPoint[];
   choices: Record<string, number>;   // photoId → slotId, pentru pozele AMBIGUOUS alese de fan

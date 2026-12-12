@@ -20,6 +20,8 @@
 .profile-photo { display: flex; gap: 3cqw; }
 .profile-photo .btn { flex: 1; white-space: nowrap; font-size: 3.2cqw; padding: 0; }
 .profile-error { padding: 3cqw 4cqw; border-radius: 4cqw; background: #2a1414; color: #ff8a8a; }
+.profile-sync { display: flex; flex-direction: column; gap: 3cqw; }
+.profile-sync p { color: inherit; }
 .profile-panel { padding: 4cqw 5cqw; border-radius: 4cqw; background: var(--color-surface); box-shadow: inset 0 0 0 1px var(--color-edge); }
 .profile .kicker + * { margin-top: 3cqw; }
 

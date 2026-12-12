@@ -226,8 +226,8 @@ function FanApp() {
   const buildRecap = async (photos: PhotoPoint[], choices: Record<string, number>, current: number): Promise<boolean> => {
     try {
       const saved = await createRecap({ photos, choices, shareStats });
+      recordRecap(profile, saved);   // even if the fan didn't wait for it: the backend has it
       if (run.current !== current) return false;
-      recordRecap(profile, saved);
       ownRecap.current = true;
       setRecap(saved);
       setSets(saved.concerts.length);
@@ -467,7 +467,15 @@ function FanApp() {
         />
       )}
       {screen.name === 'profile' && (
-        <Profile profile={profile} account={account} avatar={avatar} onBack={() => setScreen(screen.from)} onMakeRecap={backToIntro} />
+        <Profile
+          key={profile}
+          profile={profile}
+          account={account}
+          avatar={avatar}
+          onBack={() => setScreen(screen.from)}
+          onMakeRecap={backToIntro}
+          onLogin={leave}
+        />
       )}
       {screen.name === 'check' && <ShotsCheck points={points} shots={shots} timing={getLastReport()} onRestart={backToIntro} />}
       {screen.name === 'error' && <FlowError kind={screen.kind} onAction={onErrorAction} />}

@@ -4,7 +4,7 @@
 import { clearSession, getSession, setSession } from './session';
 import type {
   ActivationStat, ActivationTotals, AdminPrize, ArtistVotes, CheckinRequest, CheckinResult, ConcertStat, CreateRecapRequest, FestivalMap,
-  Heatmap, MatchResult, PersonaStats, PhotoPoint, PriorityAccess, PrizeInput, Raffle, RaffleDraw, Reach, Recap, RecapEventType, RecapSettings, Session, Setlist, Slot,
+  Heatmap, MatchResult, PersonaStats, PhotoPoint, PriorityAccess, PrizeInput, Raffle, RaffleDraw, Reach, Recap, RecapEventType, RecapSettings, RecapSnapshot, Session, Setlist, Slot,
   Stage, TwinSearch, VoteCandidate, VoteCandidates, VoteSuggestion, Wallet,
 } from './types';
 
@@ -150,6 +150,11 @@ export function getTwin(recapId: string): Promise<TwinSearch> {
 
 export function getRecap(id: string): Promise<Recap> {
   return getJson(`/api/recaps/${encodeURIComponent(id)}`);
+}
+
+/** Every recap of whoever is logged in, oldest first, as My Profile keeps them. */
+export function getMyRecaps(): Promise<RecapSnapshot[]> {
+  return getJson('/api/recaps/mine');
 }
 
 /** A shared recap opens for anyone; only its owner's profile may keep it. */
