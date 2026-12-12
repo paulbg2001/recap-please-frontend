@@ -32,6 +32,7 @@ type Props = {
   place?: StoryPlace;
   avatarUrl: string | null;
   onProfile: (place: StoryPlace) => void;
+  onHome: (place: StoryPlace) => void;
   onAgain: () => void;
 };
 
@@ -75,7 +76,7 @@ async function loadProgram(recap: Recap): Promise<Program | null> {
   }
 }
 
-export function RecapScreen({ recap, demo, own, points, shots: readShots, files: picked, choices, question, scannedNights, shareStats, onAnswer, place, avatarUrl, onProfile, onAgain }: Props) {
+export function RecapScreen({ recap, demo, own, points, shots: readShots, files: picked, choices, question, scannedNights, shareStats, onAnswer, place, avatarUrl, onProfile, onHome, onAgain }: Props) {
   const [program, setProgram] = useState<Program | null | 'loading'>(demo ? null : 'loading');
   const [twin, setTwin] = useState<TwinSearch | null>(null);
   const { squad, add: addFriend } = useSquad(recap);
@@ -180,6 +181,7 @@ export function RecapScreen({ recap, demo, own, points, shots: readShots, files:
       savedVote={program?.vote ?? null}
       onShared={() => { if (own && !demo) void sendEvent(recap.id, 'SHARE'); }}
       onProfile={(left) => onProfile({ ...left, answers })}
+      onHome={(left) => onHome({ ...left, answers })}
       onAgain={own && !demo ? undefined : onAgain}
       onPickClips={onAgain}
       squad={demo ? [] : squad}

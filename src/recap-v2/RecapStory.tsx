@@ -6,6 +6,7 @@ import { reducedMotion } from '../ui/reducedMotion';
 import { read, write } from '../profile/localStore';
 import type { FestivalMap } from '../types';
 import { footageFor } from './data/footage';
+import { HomeButton } from './components/HomeButton';
 import { LookAround } from './engine/LookAround';
 import { StoryEngine } from './engine/StoryEngine';
 import { Outro } from './Outro';
@@ -42,6 +43,7 @@ type Props = {
   savedVote: string | null;
   onShared: () => void;
   onProfile: (place: StoryPlace) => void;
+  onHome: (place: StoryPlace) => void;
   onAgain?: () => void;
   onPickClips: () => void;
   squad: SquadMate[];
@@ -66,7 +68,7 @@ function useNickname(recapId: string, count: number): [number, () => void] {
   }];
 }
 
-export function RecapStory({ recapId, data, festivalMap, thumbs, files, artists, demo = false, shared = false, place, avatarUrl, onAnswer, onVote, savedVote, onShared, onProfile, onAgain, onPickClips, squad, onAddFriend, onWave, waves }: Props) {
+export function RecapStory({ recapId, data, festivalMap, thumbs, files, artists, demo = false, shared = false, place, avatarUrl, onAnswer, onVote, savedVote, onShared, onProfile, onHome, onAgain, onPickClips, squad, onAddFriend, onWave, waves }: Props) {
   // An answer can change the numbers, but not the tracklist under the fan's feet
   const [tracks] = useState(() => buildTracks(data));
   const [question] = useState(data.unplacedClip);
@@ -116,6 +118,8 @@ export function RecapStory({ recapId, data, festivalMap, thumbs, files, artists,
     sendVote: async (artist) => { await onVote(artist); setMyVote(artist); },
   };
 
+  const placeNow = (): StoryPlace => ({ scroll: window.scrollY, keepers, song, remembered, vote: myVote });
+
   function start(withSound: boolean) {
     setIntro(false);
     if (withSound) void engine.current?.play();
@@ -138,12 +142,13 @@ export function RecapStory({ recapId, data, festivalMap, thumbs, files, artists,
 
         <header>
           <div className="v-brand">
-            <BpLogo className="v-bp" />
+            <BpLogo className="v-bp" label="BP. Back to the start" onClick={() => engine.current?.scrollTo(0)} />
             <button type="button" className="v-mark" aria-label="Recap, Please! Back to the start" onClick={() => engine.current?.scrollTo(0)}>
               RECAP, <span className="v-g">PLEASE!</span>
             </button>
           </div>
           <div className="v-ctl">
+            <HomeButton onClick={() => onHome(placeNow())} />
             <button type="button" className="v-pill" aria-pressed={auto} aria-label="Autoplay" data-auto onClick={() => engine.current?.toggleAuto()}>
               <svg width="10" height="12" viewBox="0 0 10 12" aria-hidden="true"><path d={auto ? 'M0 0h3v12H0zM7 0h3v12H7z' : 'M0 0l10 6-10 6z'} fill="currentColor" /></svg>
               <span className="v-lbl">{auto ? 'Pause' : 'Autoplay'}</span>
@@ -151,7 +156,7 @@ export function RecapStory({ recapId, data, festivalMap, thumbs, files, artists,
             <button type="button" className="v-pill" aria-pressed={sound} aria-label="Sound" onClick={() => engine.current?.toggleSound()}>
               <span className="v-eq" aria-hidden="true"><i /><i /><i /></span><span className="v-lbl">Sound</span>
             </button>
-            <button type="button" className="v-pill v-me" aria-label="My Profile" onClick={() => onProfile({ scroll: window.scrollY, keepers, song, remembered, vote: myVote })}>
+            <button type="button" className="v-pill v-me" aria-label="My Profile" onClick={() => onProfile(placeNow())}>
               {avatarUrl
                 ? <img src={avatarUrl} alt="" />
                 : <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="4.5" r="3.5" fill="currentColor" /><path d="M1 16a7 6 0 0 1 14 0z" fill="currentColor" /></svg>}

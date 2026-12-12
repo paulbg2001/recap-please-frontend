@@ -16,9 +16,11 @@ type HomeProps = {
   onProfile: () => void;
   /** Back to the login page; also signs out. */
   onLeave: () => void;
+  /** Set after leaving a story for this page: back to where it was. */
+  onResume?: () => void;
 };
 
-export function Home({ account, names, onRecap, onPoints, onProfile, onLeave }: HomeProps) {
+export function Home({ account, names, onRecap, onPoints, onProfile, onLeave, onResume }: HomeProps) {
   return (
     <Hero logo="inline" names={names} words={['Hey,', account?.name ?? 'raver']} tag={<Tag>{account ? `Demo · ${accountLabel(account)}` : 'Guest'}</Tag>}>
       <div className="home-sections">
@@ -38,7 +40,10 @@ export function Home({ account, names, onRecap, onPoints, onProfile, onLeave }: 
           <SectionArt name="cards" />
         </button>
       </div>
-      <button type="button" className="linkbtn mx-auto mt-[1.5cqh] block" onClick={onLeave}>{account ? 'Log out' : 'Log in instead'}</button>
+      <div className="mt-[1.5cqh] flex justify-center">
+        {onResume && <button type="button" className="linkbtn home-resume" onClick={onResume}>← Back to the recap</button>}
+        <button type="button" className="linkbtn" onClick={onLeave}>{account ? 'Log out' : 'Log in instead'}</button>
+      </div>
     </Hero>
   );
 }

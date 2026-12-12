@@ -121,6 +121,8 @@ function FanApp() {
   const [files, setFiles] = useState<File[]>([]);
   const [points, setPoints] = useState<PhotoPoint[]>([]);
   const [shots, setShots] = useState<Shot[]>([]);
+  // The story left through its Home button, until another recap starts
+  const [leftStory, setLeftStory] = useState<{ screen: Screen; path: string } | null>(null);
   const [recap, setRecap] = useState<Recap | null>(null);
   const [sets, setSets] = useState<number | null>(null);
   const [ready, setReady] = useState(false);
@@ -211,6 +213,7 @@ function FanApp() {
     ownRecap.current = false;
     if (picked.length) void loadPersonaStats();
     setFiles(picked);
+    setLeftStory(null);
     setPoints([]);
     setShots([]);
     setRecap(null);
@@ -365,6 +368,7 @@ function FanApp() {
     clearSession('FAN');
     // The next fan on this phone must not find this one's photos
     setFiles([]);
+    setLeftStory(null);
     setPoints([]);
     setShots([]);
     setRecap(null);
@@ -372,6 +376,17 @@ function FanApp() {
     setEntered(false);
     if (location.pathname !== '/') history.replaceState(null, '', '/');
     setScreen({ name: 'login' });
+  };
+  /** Home from a story keeps it in memory, photos too, so that the fan can go back to where they were. */
+  const leaveStory = (from: Screen) => {
+    setLeftStory({ screen: from, path: location.pathname });
+    if (location.pathname !== '/') history.replaceState(null, '', '/');
+    setScreen(entered ? { name: 'home' } : { name: 'login' });
+  };
+  const resumeStory = () => {
+    if (!leftStory) return;
+    history.replaceState(null, '', leftStory.path);
+    setScreen(leftStory.screen);
   };
   const openProfile = (from: Screen) => setScreen({ name: 'profile', from });
   const open = (next: Section) => (next === 'profile' ? openProfile(screen) : setScreen(SECTION_SCREENS[next]));
@@ -393,6 +408,7 @@ function FanApp() {
         place={screen.place}
         avatarUrl={avatar.url}
         onProfile={(place) => openProfile({ ...screen, place })}
+        onHome={(place) => leaveStory({ ...screen, place })}
         onAgain={backToIntro}
       />
     );
@@ -422,6 +438,7 @@ function FanApp() {
           onPoints={() => open('points')}
           onProfile={() => open('profile')}
           onLeave={leave}
+          onResume={leftStory ? resumeStory : undefined}
         />
       )}
       {screen.name === 'intro' && (
@@ -446,6 +463,7 @@ function FanApp() {
           shots={shots}
           initialSlide={screen.initialSlide}
           onProfile={(index) => openProfile({ ...screen, initialSlide: index })}
+          onHome={(index) => leaveStory({ ...screen, initialSlide: index })}
         />
       )}
       {screen.name === 'profile' && (
