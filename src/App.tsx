@@ -6,8 +6,10 @@
 //   intro ─demo─▶ loading (no photos) ─▶ story on mockRecap
 //   /recap/{id} (or /r/{id} in dev) ─▶ getRecap ─▶ story, opened on the last slide
 //   ?check: after loading, the C1 check screen (what was read + timings) instead of the story
+//   /admin (C4): the organizer dashboard
 import { useEffect, useRef, useState } from 'react';
 import { ApiError, createRecap, getLineup, getRecap, match } from './api';
+import { AdminPage } from './admin/AdminPage';
 import { mockRecap, mockShots } from './mockRecap';
 import { Prep } from './story/screens/Prep';
 import { Intro } from './story/screens/Intro';
@@ -46,7 +48,12 @@ function recapIdFromPath(): string | null {
 
 const CHECK_MODE = new URLSearchParams(location.search).has('check');
 
+/** /admin is the organizer dashboard (C4), full width; everything else is the fan app. */
 export function App() {
+  return /^\/admin\/?$/.test(location.pathname) ? <AdminPage /> : <FanApp />;
+}
+
+function FanApp() {
   const sharedId = recapIdFromPath();
   const [screen, setScreen] = useState<Screen>(sharedId ? { name: 'opening' } : { name: 'intro' });
   const [artists, setArtists] = useState(DEMO_ARTISTS);
