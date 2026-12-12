@@ -5,17 +5,23 @@
 //     └────────────┴──────────────┴──────▶ error ◀──────────┘
 //   intro ─demo─▶ loading (no photos) ─▶ story on mockRecap
 //   /recap/{id} or /r/{id} (share link; preview bots get the backend page) ─▶ getRecap ─▶ story, on the last slide
+//   login (demo accounts, N6) or guest ─▶ home ─▶ intro (the recap) or points (placeholder); the top menu links these three
 //   ?check: after loading, the C1 check screen (what was read + timings) instead of the story
-//   /admin (C4): the organizer dashboard
+//   /admin (C4): the organizer dashboard; an organizer who logs in on the first page lands there too
 import { useEffect, useRef, useState } from 'react';
 import { ApiError, createRecap, getLineup, getRecap, match, sendEvent } from './api';
+import { Login } from './account/Login';
 import { AdminPage } from './admin/AdminPage';
+import { Home } from './home/Home';
 import { mockRecap, mockShots } from './mockRecap';
+import { TopNav, type Section } from './nav/TopNav';
+import { PointsSoon } from './points/PointsSoon';
 import { Prep } from './story/screens/Prep';
 import { Intro } from './story/screens/Intro';
+import { clearSession, getSession } from './session';
 import { SLIDES } from './story/slides';
 import { StoryPlayer } from './story/StoryPlayer';
-import type { PhotoMatch, PhotoPoint, Recap, Shot } from './types';
+import type { DemoAccount, PhotoMatch, PhotoPoint, Recap, Session, Shot } from './types';
 import { AppFrame } from './ui/AppFrame';
 import { toast } from './ui/toastStore';
 import { Ambiguous } from './upload/Ambiguous';
@@ -28,6 +34,9 @@ import { getLastReport } from './upload/timing';
 
 type Screen =
   | { name: 'intro' }
+  | { name: 'login' }
+  | { name: 'home' }
+  | { name: 'points' }
   | { name: 'prep' }
   | { name: 'loading' }
   | { name: 'ambiguous'; questions: PhotoMatch[] }
@@ -39,6 +48,7 @@ type Screen =
 
 /** More questions than this and the fan gives up: the remaining ambiguous photos are left out. */
 const MAX_QUESTIONS = 5;
+const SECTION_SCREENS: Record<Section, Screen> = { home: { name: 'home' }, recap: { name: 'intro' }, points: { name: 'points' } };
 const DEMO_ARTISTS = [...new Set(mockRecap.concerts.map((c) => c.slot.artist))];
 
 /** /recap/{id}, or the share link /r/{id}: Caddy gives people the app there, and only preview bots the backend page (A6). */
@@ -54,11 +64,16 @@ export function App() {
 }
 
 function FanApp() {
-  // Read once, on arrival: after a recap is built the address becomes /recap/{id} too, and that must not reopen it
+  // Only the address the app was opened with: a recap made here also ends up in the URL, and must not be loaded again
   const [sharedId] = useState(recapIdFromPath);
-  const [screen, setScreen] = useState<Screen>(sharedId ? { name: 'opening' } : { name: 'intro' });
+  const [saved] = useState(() => getSession('FAN'));
+  const [screen, setScreen] = useState<Screen>(() => ({ name: sharedId ? 'opening' : saved ? 'home' : 'login' }));
   const [artists, setArtists] = useState(DEMO_ARTISTS);
   const [shareStats, setShareStats] = useState(true);
+  // Past the login page. Someone who opened a shared recap isn't, until they make their own
+  const [entered, setEntered] = useState(saved !== null);
+  // null = guest
+  const [account, setAccount] = useState<DemoAccount | null>(saved?.account ?? null);
   const [prepLine, setPrepLine] = useState(0);
   const [files, setFiles] = useState<File[]>([]);
   const [points, setPoints] = useState<PhotoPoint[]>([]);
@@ -72,11 +87,12 @@ function FanApp() {
   const run = useRef(0);
 
   useEffect(() => {
+    if (!entered) return;   // not before the login: it would start a guest session
     getLineup().then(
       (slots) => { if (slots.length) setArtists([...new Set(slots.map((s) => s.artist))]); },
       () => { /* the intro keeps the demo names */ },
     );
-  }, []);
+  }, [entered]);
 
   useEffect(() => {
     if (!sharedId) return;
@@ -88,7 +104,10 @@ function FanApp() {
         setShots([]);
         setScreen({ name: 'story', initialSlide: SLIDES.length - 1 });
       },
-      (e: unknown) => setScreen({ name: 'error', kind: e instanceof ApiError && e.status === 404 ? 'MISSING' : 'NETWORK' }),
+      (e: unknown) => {
+        const status = e instanceof ApiError ? e.status : 0;
+        setScreen({ name: 'error', kind: status === 401 ? 'SESSION' : status === 404 ? 'MISSING' : 'NETWORK' });
+      },
     );
   }, [sharedId]);
 
@@ -107,7 +126,7 @@ function FanApp() {
     run.current++;
     picking.current?.cancel();
     if (location.pathname !== '/') history.replaceState(null, '', '/');
-    setScreen({ name: 'intro' });
+    setScreen(entered ? { name: 'intro' } : { name: 'login' });
   };
 
   const startLoading = (picked: File[]) => {
@@ -135,6 +154,7 @@ function FanApp() {
       if (run.current !== current) return false;
       if (e instanceof ApiError && e.code === 'NO_CONCERTS') fail('NO_CONCERTS');
       else if (e instanceof ApiError && e.code === 'NETWORK') fail('NETWORK');
+      else if (e instanceof ApiError && e.status === 401) fail('SESSION');
       else if (e instanceof ApiError && e.status === 404) {
         toast('Recaps API not ready yet: demo recap');
         setRecap(mockRecap);
@@ -165,6 +185,7 @@ function FanApp() {
     } catch (e) {
       if (run.current !== current) return;
       if (e instanceof ApiError && e.code === 'NETWORK') return fail('NETWORK');
+      if (e instanceof ApiError && e.status === 401) return fail('SESSION');
       // Any other match error: skip the questions, the recap does its own matching
     }
     if (await buildRecap(read, {}, current)) setReady(true);
@@ -211,6 +232,7 @@ function FanApp() {
   };
 
   const onErrorAction = () => {
+    if (screen.name === 'error' && screen.kind === 'SESSION') return leave();
     // A lost signal keeps the photos already read: try again with them
     if (screen.name === 'error' && screen.kind === 'NETWORK' && points.length) {
       const current = ++run.current;
@@ -219,11 +241,48 @@ function FanApp() {
     } else backToIntro();
   };
 
+  /** null: a guest, whose token comes with the first request. */
+  const enter = (session: Session | null) => {
+    if (session?.role === 'ORGANIZER') return location.assign('/admin');
+    if (!session) clearSession('FAN');
+    setAccount(session?.account ?? null);
+    setEntered(true);
+    setScreen({ name: 'home' });
+  };
+  const leave = () => {
+    run.current++;
+    clearSession('FAN');
+    // The next fan on this phone must not find this one's photos
+    setFiles([]);
+    setPoints([]);
+    setShots([]);
+    setRecap(null);
+    setAccount(null);
+    setEntered(false);
+    if (location.pathname !== '/') history.replaceState(null, '', '/');
+    setScreen({ name: 'login' });
+  };
+  const open = (next: Section) => setScreen(SECTION_SCREENS[next]);
+
   return (
     <AppFrame>
-      {screen.name === 'intro' && (
-        <Intro artists={artists} onPick={onPick} onDemo={onDemo} shareStats={shareStats} onShareStatsChange={setShareStats} />
+      {(screen.name === 'intro' || screen.name === 'points') && (
+        <TopNav active={screen.name === 'intro' ? 'recap' : 'points'} accountName={account?.name ?? null} onOpen={open} />
       )}
+      {screen.name === 'login' && <Login names={artists} onLogin={enter} onGuest={() => enter(null)} />}
+      {screen.name === 'home' && (
+        <Home account={account} names={artists} onRecap={() => open('recap')} onPoints={() => open('points')} onLeave={leave} />
+      )}
+      {screen.name === 'intro' && (
+        <Intro
+          artists={artists}
+          onPick={onPick}
+          onDemo={onDemo}
+          shareStats={shareStats}
+          onShareStatsChange={setShareStats}
+        />
+      )}
+      {screen.name === 'points' && <PointsSoon onBack={() => open('home')} />}
       {screen.name === 'prep' && <Prep message={PREP_LINES[prepLine]} progress={null} onCancel={backToIntro} />}
       {screen.name === 'loading' && <Loading files={files} ready={ready} sets={sets} onRead={onRead} onDone={onLoaded} />}
       {screen.name === 'ambiguous' && <Ambiguous questions={screen.questions} points={points} shots={shots} onDone={onAnswered} />}

@@ -43,9 +43,15 @@ export type CreateRecapRequest = {
   choices: Record<string, number>;   // photoId → slotId, pentru pozele AMBIGUOUS alese de fan
   shareStats: boolean;               // fanul acceptă statisticile anonime (implicit true)
   night?: number | null;             // N4
-  accountId?: string | null;         // N6
   walletId?: string | null;          // N8: portofelul de puncte, din localStorage
 };
+
+// Contul Beach, Please! simulat (N6). nights: nopțile cu scanare la intrare.
+export type DemoAccount = { id: string; name: string; ticket: 'GA' | 'VIP'; nights: number[] };
+
+// Autentificare (JWT). Contul vine din token, nu din request. account: null pentru guest și organizator.
+export type UserRole = 'FAN' | 'ORGANIZER';
+export type Session = { token: string; role: UserRole; account: DemoAccount | null };
 
 // Harta festivalului (N7): imaginea organizatorului + 3 puncte de calibrare pixel ↔ GPS.
 export type FestivalMap = { imageUrl: string | null; width: number; height: number; calibration: { x: number; y: number; lat: number; lng: number }[] };

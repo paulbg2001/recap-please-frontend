@@ -3,7 +3,7 @@ import { Button } from '../ui/Button';
 import { Display } from '../ui/Display';
 import { Kicker } from '../ui/Kicker';
 
-export type FlowErrorKind = 'NO_CONCERTS' | 'NO_DATE' | 'NETWORK' | 'MISSING' | 'UNKNOWN';
+export type FlowErrorKind = 'NO_CONCERTS' | 'NO_DATE' | 'NETWORK' | 'MISSING' | 'SESSION' | 'UNKNOWN';
 
 const COPY: Record<FlowErrorKind, { title: [string, string]; text: string; action: string }> = {
   NO_CONCERTS: {
@@ -25,6 +25,11 @@ const COPY: Record<FlowErrorKind, { title: [string, string]; text: string; actio
     title: ['This recap', 'is gone'],
     text: "We can't find this recap. Make your own: it takes 20 shots and a few seconds.",
     action: 'Make mine',
+  },
+  SESSION: {
+    title: ['Been a', 'long night'],
+    text: 'Your session ended. Log in again and pick your photos once more.',
+    action: 'Log in again',
   },
   UNKNOWN: {
     title: ['Something', 'broke'],

@@ -10,11 +10,14 @@ init() {
   # .env doar prima data: parolele generate raman la fel la deploy-urile urmatoare
   if [ ! -f .env ]; then
     cp .env.example .env
-    sed -i "s/^DB_PASSWORD=.*/DB_PASSWORD=$(openssl rand -hex 24)/" .env
-    sed -i "s/^ADMIN_TOKEN=.*/ADMIN_TOKEN=$(openssl rand -hex 24)/" .env
     chmod 600 .env
-    echo ".env creat (ADMIN_TOKEN: ./manage.sh token)"
+    echo ".env creat (parola de organizator: ./manage.sh organizer)"
   fi
+  # Si un .env mai vechi primeste variabilele aparute intre timp; cele completate nu se ating
+  for name in DB_PASSWORD JWT_SECRET ORGANIZER_PASSWORD; do
+    grep -q "^$name=" .env || printf '\n%s=\n' "$name" >> .env
+    sed -i "s/^$name=\$/$name=$(openssl rand -hex 24)/" .env
+  done
 }
 
 proxy_reload() {
@@ -44,10 +47,10 @@ case "${1:-}" in
     docker exec recap-db pg_dump -U recap -d recap | gzip > "$f"
     echo "$f"
     ;;
-  token) grep '^ADMIN_TOKEN=' .env | cut -d= -f2 ;;
+  organizer) grep '^ORGANIZER_PASSWORD=' .env | cut -d= -f2 ;;
   proxy-reload) proxy_reload ;;
   *)
-    echo "Folosire: $0 {init|up|down|restart|logs [db|api|web]|status|psql|backup|token|proxy-reload}"
+    echo "Folosire: $0 {init|up|down|restart|logs [db|api|web]|status|psql|backup|organizer|proxy-reload}"
     exit 1
     ;;
 esac

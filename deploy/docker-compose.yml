@@ -31,7 +31,8 @@ services:
       DB_USER: recap
       DB_PASSWORD: "${DB_PASSWORD}"
       SERVER_ADDRESS: 0.0.0.0
-      ADMIN_TOKEN: "${ADMIN_TOKEN:?ADMIN_TOKEN lipseste din .env}"
+      JWT_SECRET: "${JWT_SECRET:?JWT_SECRET lipseste din .env}"
+      ORGANIZER_PASSWORD: "${ORGANIZER_PASSWORD:?ORGANIZER_PASSWORD lipseste din .env}"
       WEB_ORIGIN: "https://${RECAP_HOST}"
       # A6: og:image and the redirect of the share page are built from these
       BACKEND_URL: "https://${RECAP_HOST}"

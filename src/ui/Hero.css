@@ -1,5 +1,5 @@
-/* from prototype: Intro */
-.intro { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; }
+/* from prototype: Intro. Shared by the login, home, recap and points screens. */
+.hero { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; }
 .marquees { position: absolute; inset: -12% -30% 38%; transform: rotate(-9deg); display: flex; flex-direction: column; justify-content: center; gap: 1.5cqh; opacity: .9; }
 .mq { white-space: nowrap; font-size: 14cqw; }
 .mq span { display: inline-block; animation: mq 22s linear infinite; padding-right: 4cqw; }
@@ -8,7 +8,7 @@
 .mq.fill span { color: #0f160f; }
 .mq.green span { color: transparent; -webkit-text-stroke: 1px #00ff0070; }
 @keyframes mq { to { transform: translateX(-50%); } }
-.intro-body { position: relative; z-index: 3; padding: 20cqh 7cqw calc(5cqh + env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--color-bg) 32%); }
+.hero-body { position: relative; z-index: 3; padding: 20cqh 7cqw calc(5cqh + env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--color-bg) 32%); }
 .title { font-size: 26cqw; margin: 4cqh 0 3cqh; }
 .title .word { display: block; }
 .title .ch { display: inline-block; opacity: 0; transform: translateY(60%) rotate(8deg); animation: drop .7s var(--ease-spring) forwards; }
@@ -20,13 +20,14 @@
   93% { transform: translate(-2px, 1px) skewX(-8deg); text-shadow: 3px 0 #ff00aa, -3px 0 #00ffff; }
   96% { transform: translate(2px, -1px); text-shadow: -3px 0 #ff00aa, 3px 0 #00ffff; }
 }
-.intro-body .sub { margin-bottom: 5cqh; }
-.intro-body .btn { width: 100%; }
-.intro-body small { display: block; text-align: center; margin-top: 2.4cqh; color: var(--color-mute); font-size: 3.2cqw; }
-.intro-body small .linkbtn { display: block; margin: 0 auto; }
+.hero-body .sub { margin-bottom: 3cqh; }
+.hero-body .btn { width: 100%; }
+.hero-body small { display: block; text-align: center; margin-top: 2.4cqh; color: var(--color-mute); font-size: 3.2cqw; }
+.hero-body small .linkbtn { display: block; margin: 0 auto; }
 .consent { display: flex; justify-content: center; align-items: center; gap: 2cqw; min-height: 11cqw; color: var(--color-mute); font-size: 3.2cqw; cursor: pointer; }
 .consent input { width: 4cqw; height: 4cqw; accent-color: var(--color-green); }
 /* reduced motion: letters are simply there */
 @media (prefers-reduced-motion: reduce) {
   .title .ch { opacity: 1; transform: none; }
 }
+.hero-top { position: absolute; z-index: 4; inset: calc(2.5cqh + env(safe-area-inset-top)) 7cqw auto; }
