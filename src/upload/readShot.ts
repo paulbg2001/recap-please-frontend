@@ -83,7 +83,7 @@ async function decodeScaled(file: File, maxSide: number): Promise<HTMLCanvasElem
 }
 
 // from prototype: decodeScaled
-async function decodePhoto(file: File, maxSide: number): Promise<HTMLCanvasElement | null> {
+export async function decodePhoto(file: File, maxSide: number): Promise<HTMLCanvasElement | null> {
   try {
     const bmp = await createImageBitmap(file);
     const s = Math.min(1, maxSide / Math.max(bmp.width, bmp.height));

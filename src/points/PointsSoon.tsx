@@ -1,5 +1,4 @@
-// Placeholder for N8: no points, wallet or raffle exist yet.
-import { Button } from '../ui/Button';
+// The start page of BP tokens and the raffle (M8): what it is, then into either.
 import { Display } from '../ui/Display';
 import { Hero } from '../ui/Hero';
 import { Tag } from '../ui/Tag';
@@ -7,15 +6,15 @@ import './PointsSoon.css';
 
 const STEPS = [
   { title: 'Snap', text: 'the wheel, the booths' },
-  { title: 'Earn', text: 'points for each stop' },
+  { title: 'Earn', text: 'tokens for each stop' },
   { title: 'Win', text: 'festival prizes' },
 ];
-const NAMES = ['Snap', 'Earn', 'Win', 'Coming soon'];
+const NAMES = ['Snap', 'Earn', 'Win', 'BP tokens'];
 
 export function PointsSoon({ onBack }: { onBack: () => void }) {
   return (
-    <Hero names={NAMES} words={['Points &', 'prizes']} tag={<Tag>Coming soon</Tag>}>
-      <p className="sub">Nothing to collect yet. Here's the plan.</p>
+    <Hero names={NAMES} words={['Points &', 'prizes']} tag={<Tag>BP tokens</Tag>}>
+      <p className="sub">Every token is a raffle ticket.</p>
       <ul className="soon-steps">
         {STEPS.map(({ title, text }, i) => (
           <li key={title} style={{ animationDelay: `${(.9 + i * .15).toFixed(2)}s` }}>
@@ -24,7 +23,11 @@ export function PointsSoon({ onBack }: { onBack: () => void }) {
           </li>
         ))}
       </ul>
-      <Button onClick={onBack}>Back home</Button>
+      <div className="soon-go">
+        <a className="btn" href="/tokens/raffle">Enter the raffle</a>
+        <a className="btn glass" href="/tokens">Earn tokens</a>
+      </div>
+      <button type="button" className="linkbtn mx-auto mt-[1cqh] block" onClick={onBack}>Back home</button>
     </Hero>
   );
 }

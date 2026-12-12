@@ -27,7 +27,7 @@ export function Home({ account, names, onRecap, onPoints, onProfile, onLeave }: 
         </button>
         <button type="button" className="home-card" onClick={onPoints}>
           <Display as="h2">Points &amp; prizes</Display>
-          <p>Coming soon.</p>
+          <p>Earn BP tokens, win festival prizes.</p>
         </button>
         <button type="button" className="home-card" onClick={onProfile}>
           <Display as="h2">My Profile</Display>
