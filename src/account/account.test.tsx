@@ -1,18 +1,16 @@
 import type { ReactElement, ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createRecap } from '../api';
+import { describe, expect, it, vi } from 'vitest';
+import { ApiError } from '../api';
 import { Home } from '../home/Home';
 import { TopNav } from '../nav/TopNav';
 import { PointsSoon } from '../points/PointsSoon';
 import { Intro } from '../story/screens/Intro';
-import type { DemoAccount, PhotoPoint } from '../types';
-import { accountLabel, findLogin, loadAccounts, recapRequest, type AccountsState } from './accounts';
+import type { DemoAccount } from '../types';
+import { accountLabel, loginError } from './accounts';
 import { LoginView } from './LoginView';
 
 const alex: DemoAccount = { id: 'demo-alex', name: 'Alex', ticket: 'GA', nights: [1, 2, 3] };
-const maria: DemoAccount = { id: 'demo-maria', name: 'Maria', ticket: 'VIP', nights: [1, 2, 3, 4, 5] };
-const photos: PhotoPoint[] = [{ id: 'p1', takenAt: '2026-07-08T21:00:00' }];
 
 type AnyElement = ReactElement<{ children?: ReactNode; onClick?: () => void }>;
 
@@ -35,74 +33,34 @@ function press(node: ReactNode, label: string) {
   found.props.onClick?.();
 }
 
-const json = (body: unknown, status = 200) => Promise.resolve(new Response(JSON.stringify(body), { status }));
-afterEach(() => vi.unstubAllGlobals());
-
-describe('loadAccounts', () => {
-  it('goes from loading to the profiles of the backend', async () => {
-    const fetched = vi.fn((_url: string) => json([alex, maria]));
-    vi.stubGlobal('fetch', fetched);
-    const states: AccountsState[] = [];
-    await loadAccounts((s) => states.push(s));
-    expect(fetched.mock.calls[0][0]).toMatch(/\/api\/demo\/accounts$/);
-    expect(states).toEqual([{ status: 'loading' }, { status: 'ready', accounts: [alex, maria] }]);
-  });
-
-  it('shows an error, then works on retry', async () => {
-    vi.stubGlobal('fetch', vi.fn()
-      .mockRejectedValueOnce(new TypeError('offline'))
-      .mockImplementationOnce(() => json({ error: 'Something went wrong' }, 500))
-      .mockImplementationOnce(() => json([]))
-      .mockImplementationOnce(() => json([alex])));
-    const last = async () => {
-      const states: AccountsState[] = [];
-      await loadAccounts((s) => states.push(s));
-      return states.at(-1);
-    };
-    expect(await last()).toEqual({ status: 'error', message: "Can't reach the demo profiles right now." });
-    expect((await last())?.status).toBe('error');
-    expect((await last())?.status).toBe('error');
-    expect(await last()).toEqual({ status: 'ready', accounts: [alex] });
-  });
-});
-
-describe('findLogin', () => {
-  it('accepts only the demo users, with the demo password', () => {
-    expect(findLogin([alex, maria], ' Maria ', 'demo')).toBe(maria);
-    expect(findLogin([alex, maria], 'alex', 'wrong')).toBeNull();
-    expect(findLogin([alex, maria], 'nobody', 'demo')).toBeNull();
-    expect(findLogin([], 'alex', 'demo')).toBeNull();
-  });
-});
 
 describe('LoginView', () => {
-  const view = (state: AccountsState, wrong = false) => {
-    const on = { onUsername: vi.fn(), onPassword: vi.fn(), onSubmit: vi.fn(), onRetry: vi.fn(), onGuest: vi.fn() };
-    return { element: <LoginView state={state} names={['Tyla']} username="" password="" wrong={wrong} {...on} />, ...on };
+  const view = (props: { busy?: boolean; error?: string } = {}) => {
+    const on = { onUsername: vi.fn(), onPassword: vi.fn(), onSubmit: vi.fn(), onGuest: vi.fn() };
+    const element = (
+      <LoginView names={['Tyla']} username="" password="" busy={props.busy ?? false} error={props.error ?? null} {...on} />
+    );
+    return { element, html: renderToStaticMarkup(element).replaceAll('&#x27;', "'"), ...on };
   };
 
-  it.each<AccountsState>([{ status: 'loading' }, { status: 'error', message: 'Nope.' }, { status: 'ready', accounts: [alex] }])(
-    'always says that the login is simulated, and lets guests in ($status)', (state) => {
-      const { element, onGuest } = view(state);
-      expect(renderToStaticMarkup(element).replaceAll('&#x27;', "'")).toContain(
-        "DEMO — simulated login. A real integration would use the festival's own sign-in.");
+  it('always says that the login is simulated, and lets guests in', () => {
+    for (const { element, html, onGuest } of [view(), view({ busy: true }), view({ error: 'Nope.' })]) {
+      expect(html).toContain("DEMO — simulated login. A real integration would use the festival's own sign-in.");
       press(element, 'Continue as guest');
       expect(onGuest).toHaveBeenCalledOnce();
-    });
-
-  it('can log in only once the demo users are loaded; an error offers a retry', () => {
-    const disabled = (state: AccountsState) => /<button[^>]*disabled=""[^>]*>Log in</.test(renderToStaticMarkup(view(state).element));
-    expect(disabled({ status: 'loading' })).toBe(true);
-    expect(disabled({ status: 'error', message: 'Nope.' })).toBe(true);
-    expect(disabled({ status: 'ready', accounts: [alex] })).toBe(false);
-    const { element, onRetry } = view({ status: 'error', message: 'Nope.' });
-    press(element, 'Try again');
-    expect(onRetry).toHaveBeenCalledOnce();
+    }
   });
 
-  it('names the demo users, or says that the last try was wrong', () => {
-    expect(renderToStaticMarkup(view({ status: 'ready', accounts: [alex, maria] }).element)).toContain('alex, maria');
-    expect(renderToStaticMarkup(view({ status: 'ready', accounts: [alex] }, true).element)).toContain('Not a demo user.');
+  it('cannot be sent twice, and shows what went wrong', () => {
+    expect(view().html).toMatch(/<button type="submit"(?![^>]*disabled="")[^>]*>Log in</);
+    expect(view({ busy: true }).html).toMatch(/disabled=""[^>]*>Logging in…</);
+    expect(view({ error: 'Wrong username or password.' }).html).toContain('role="alert" class="wrong">Wrong username');
+  });
+
+  it('explains failures in human words', () => {
+    expect(loginError(new ApiError(401, 'Wrong username or password'))).toBe('Wrong username or password.');
+    expect(loginError(new ApiError(0, 'NETWORK'))).toContain("Can't reach");
+    expect(loginError(new ApiError(500, 'Something went wrong'))).toContain("Couldn't log in");
   });
 });
 
@@ -163,20 +121,8 @@ describe('PointsSoon', () => {
   });
 });
 
-describe('recap request', () => {
-  it('carries accountId only when a profile was picked', async () => {
-    const fetched = vi.fn((_url: string, _init: RequestInit) => json({ id: 'abc' }));
-    vi.stubGlobal('fetch', fetched);
-    await createRecap(recapRequest(photos, { p1: 3 }, false, alex));
-    await createRecap(recapRequest(photos, {}, true, null));
-    const bodies = fetched.mock.calls.map(([, init]) => JSON.parse(init.body as string));
-    expect(bodies).toEqual([
-      { photos, choices: { p1: 3 }, shareStats: false, accountId: 'demo-alex' },
-      { photos, choices: {}, shareStats: true },
-    ]);
-  });
-
-  it('labels one night in the singular', () => {
+describe('accountLabel', () => {
+  it('counts the nights', () => {
     expect(accountLabel(alex)).toBe('Alex — GA, 3 nights');
     expect(accountLabel({ ...alex, nights: [2] })).toBe('Alex — GA, 1 night');
   });

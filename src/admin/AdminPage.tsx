@@ -1,14 +1,16 @@
-// /admin (C4): what the festival sees. Token first; nothing from the data shows without it.
-// /admin?sample: the same dashboard on sample numbers (no token, clearly labelled), for the pitch until A4 lands.
+// /admin (C4): what the festival sees. Organizer login first; nothing from the data shows without it.
+// /admin?sample: the same dashboard on sample numbers (no login, clearly labelled), for the pitch until A4 lands.
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
-import { ApiError, getConcertStats, getHeatmap, getReach } from '../api';
+import { loginError } from '../account/accounts';
+import { ApiError, getConcertStats, getHeatmap, getReach, login } from '../api';
+import { clearSession, getSession } from '../session';
 import type { ConcertStat, Heatmap, Reach } from '../types';
-import { getToken, isSimulated, setSimulated, setToken } from './adminToken';
 import { DemoTools } from './DemoTools';
 import { HeatmapGrid } from './HeatmapGrid';
 import { ProgramUpload } from './ProgramUpload';
 import { ReachRow } from './ReachRow';
 import { SAMPLE_CONCERTS, SAMPLE_HEATMAP, SAMPLE_REACH } from './sampleStats';
+import { isSimulated, setSimulated } from './simulated';
 import { TopConcerts } from './TopConcerts';
 import './admin.css';
 
@@ -28,11 +30,13 @@ function section<T>(result: PromiseSettledResult<T>): Section<T> {
   return result.reason instanceof ApiError && result.reason.status === 404 ? { status: 'missing' } : { status: 'error' };
 }
 
+const SESSION_ENDED = 'Your session ended. Log in again.';
+
 const unauthorized = (result: PromiseSettledResult<unknown>) =>
   result.status === 'rejected' && result.reason instanceof ApiError && result.reason.status === 401;
 
 export function AdminPage() {
-  const [token, setTokenState] = useState(() => (SAMPLE ? 'sample' : getToken()));
+  const [loggedIn, setLoggedIn] = useState(() => SAMPLE || getSession('ORGANIZER') !== null);
   const [gateMessage, setGateMessage] = useState<string | null>(null);
   const [stats, setStats] = useState<Stats>(SAMPLE ? SAMPLE_STATS : LOADING);
   const [simulated, setSimulatedState] = useState(isSimulated);
@@ -40,27 +44,27 @@ export function AdminPage() {
   const [version, setVersion] = useState(0);
 
   const logout = useCallback((message: string | null) => {
-    setToken(null);
-    setTokenState(null);
+    clearSession('ORGANIZER');
+    setLoggedIn(false);
     setGateMessage(message);
   }, []);
 
   useEffect(() => {
-    if (!token || SAMPLE) return;
+    if (!loggedIn || SAMPLE) return;
     let cancelled = false;
-    Promise.allSettled([getReach(token), getConcertStats(token), getHeatmap(token)]).then((results) => {
+    Promise.allSettled([getReach(), getConcertStats(), getHeatmap()]).then((results) => {
       if (cancelled) return;
-      if (results.some(unauthorized)) return logout("That token doesn't open anything. Check it and try again.");
+      if (results.some(unauthorized)) return logout(SESSION_ENDED);
       const [reach, concerts, heatmap] = results;
       setStats({ reach: section(reach), concerts: section(concerts), heatmap: section(heatmap) });
     });
     return () => { cancelled = true; };
-  }, [token, version, logout]);
+  }, [loggedIn, version, logout]);
 
-  if (!token) {
+  if (!loggedIn) {
     return (
       <main className="admin grid place-items-center">
-        <TokenGate message={gateMessage} onSubmit={(t) => { setToken(t); setGateMessage(null); setTokenState(t); }} />
+        <OrganizerLogin notice={gateMessage} onLogin={() => { setGateMessage(null); setStats(LOADING); setLoggedIn(true); }} />
       </main>
     );
   }
@@ -95,8 +99,8 @@ export function AdminPage() {
         <Load section={stats.concerts} what="Concert audiences">{(concerts) => <TopConcerts stats={concerts} />}</Load>
         <div className="flex flex-col gap-[clamp(14px,1.4vw,24px)]">
           <Load section={stats.heatmap} what="Heatmap">{(heatmap) => <HeatmapGrid heatmap={heatmap} />}</Load>
-          {!SAMPLE && <ProgramUpload token={token} onUnauthorized={() => logout('Your session ended. Enter the token again.')} />}
-          {!SAMPLE && <DemoTools token={token} onChanged={markSimulated} onUnauthorized={() => logout('Your session ended. Enter the token again.')} />}
+          {!SAMPLE && <ProgramUpload onUnauthorized={() => logout(SESSION_ENDED)} />}
+          {!SAMPLE && <DemoTools onChanged={markSimulated} onUnauthorized={() => logout(SESSION_ENDED)} />}
         </div>
       </div>
     </main>
@@ -111,22 +115,43 @@ function Load<T>({ section, what, children }: { section: Section<T>; what: strin
   return <div className="admin-card text-mute" role="status">{text}</div>;
 }
 
-function TokenGate({ message, onSubmit }: { message: string | null; onSubmit: (token: string) => void }) {
-  const [value, setValue] = useState('');
-  const submit = (e: FormEvent) => {
+function OrganizerLogin({ notice, onLogin }: { notice: string | null; onLogin: () => void }) {
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState(notice);
+
+  const submit = async (e: FormEvent) => {
     e.preventDefault();
-    if (value.trim()) onSubmit(value.trim());
+    setBusy(true);
+    setMessage(null);
+    try {
+      const session = await login(username, password);
+      if (session.role === 'ORGANIZER') return onLogin();
+      clearSession('FAN');
+      setMessage('This account is for fans. The dashboard needs an organizer.');
+    } catch (err) {
+      setMessage(loginError(err));
+    }
+    setBusy(false);
   };
+
   return (
-    <form className="admin-card flex w-full max-w-md flex-col gap-4" onSubmit={submit}>
+    <form className="admin-card flex w-full max-w-md flex-col gap-4" onSubmit={(e) => void submit(e)}>
       <p className="admin-kicker">Organizer</p>
       <h1 className="admin-big">Recap, <span className="admin-glow">Please!</span></h1>
       <label className="flex flex-col gap-2">
-        <span className="text-[.9em] text-mute">Admin token</span>
-        <input className="admin-input" type="password" autoComplete="off" value={value} onChange={(e) => setValue(e.target.value)} autoFocus />
+        <span className="text-[.9em] text-mute">Username</span>
+        <input className="admin-input" autoComplete="username" autoCapitalize="none" required maxLength={100}
+          value={username} onChange={(e) => setUsername(e.target.value)} autoFocus />
+      </label>
+      <label className="flex flex-col gap-2">
+        <span className="text-[.9em] text-mute">Password</span>
+        <input className="admin-input" type="password" autoComplete="current-password" required maxLength={72}
+          value={password} onChange={(e) => setPassword(e.target.value)} />
       </label>
       {message && <p className="text-[.9em] font-semibold text-[#ff8a8a]" role="alert">{message}</p>}
-      <button type="submit" className="admin-btn self-start" disabled={!value.trim()}>Open dashboard</button>
+      <button type="submit" className="admin-btn self-start" disabled={busy}>{busy ? 'Logging in…' : 'Open dashboard'}</button>
     </form>
   );
 }

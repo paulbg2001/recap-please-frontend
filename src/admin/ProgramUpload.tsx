@@ -3,7 +3,7 @@ import { ApiError, uploadProgram } from '../api';
 
 type Result = { ok: true; text: string } | { ok: false; text: string };
 
-export function ProgramUpload({ token, onUnauthorized }: { token: string; onUnauthorized: () => void }) {
+export function ProgramUpload({ onUnauthorized }: { onUnauthorized: () => void }) {
   const [stages, setStages] = useState<File | null>(null);
   const [slots, setSlots] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
@@ -15,7 +15,7 @@ export function ProgramUpload({ token, onUnauthorized }: { token: string; onUnau
     setBusy(true);
     setResult(null);
     try {
-      const done = await uploadProgram(token, stages, slots);
+      const done = await uploadProgram(stages, slots);
       setResult({ ok: true, text: `Program loaded: ${done.stages} stages, ${done.slots} sets.` });
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) return onUnauthorized();

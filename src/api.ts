@@ -1,7 +1,9 @@
 // The only place that calls fetch. Owned by C (task C3).
+// Every request carries the JWT of whoever is logged in; only /api/auth/* goes without one.
 // Routes and bodies: the API table in tasks/00-reguli-comune.md.
+import { clearSession, getSession, setSession } from './session';
 import type {
-  ConcertStat, CreateRecapRequest, DemoAccount, Heatmap, MatchResult, PhotoPoint, Reach, Recap, RecapEventType, Slot, Stage,
+  ConcertStat, CreateRecapRequest, Heatmap, MatchResult, PhotoPoint, Reach, Recap, RecapEventType, Session, Slot, Stage,
 } from './types';
 
 export const API_URL = import.meta.env.VITE_API_URL ?? 'http://127.0.0.1:8080';
@@ -21,12 +23,12 @@ export class ApiError extends Error {
   }
 }
 
-type RequestOptions = { method?: string; json?: unknown; body?: BodyInit; token?: string };
+type RequestOptions = { method?: string; json?: unknown; body?: BodyInit };
 
-async function request(path: string, { method = 'GET', json, body, token }: RequestOptions = {}): Promise<Response> {
+async function send(path: string, { method = 'GET', json, body }: RequestOptions, token: string | null): Promise<Response> {
   const headers: Record<string, string> = {};
   if (json !== undefined) headers['Content-Type'] = 'application/json';
-  if (token) headers['X-Admin-Token'] = token;
+  if (token) headers.Authorization = `Bearer ${token}`;
 
   let response: Response;
   try {
@@ -46,12 +48,45 @@ async function request(path: string, { method = 'GET', json, body, token }: Requ
   return response;
 }
 
+let startingGuest: Promise<Session> | null = null;
+
+/** Whoever isn't logged in is a guest, with a token too: the backend answers nobody without one. */
+function guestSession(): Promise<Session> {
+  startingGuest ??= send('/api/auth/guest', { method: 'POST' }, null)
+    .then((response) => response.json() as Promise<Session>)
+    .then((session) => { setSession(session); return session; })
+    .finally(() => { startingGuest = null; });
+  return startingGuest;
+}
+
+async function request(path: string, options: RequestOptions = {}): Promise<Response> {
+  if (path.startsWith('/api/admin/')) return send(path, options, getSession('ORGANIZER')?.token ?? null);
+
+  const session = getSession('FAN') ?? await guestSession();
+  try {
+    return await send(path, options, session.token);
+  } catch (e) {
+    // A guest's old token is simply replaced. An account has to log in again: the caller sees the 401
+    if (!(e instanceof ApiError && e.status === 401) || session.account) throw e;
+    if (getSession('FAN')?.token === session.token) clearSession('FAN');
+    return send(path, options, (getSession('FAN') ?? await guestSession()).token);
+  }
+}
+
 async function getJson<T>(path: string, options?: RequestOptions): Promise<T> {
   const response = await request(path, options);
   return response.json() as Promise<T>;
 }
 
-// Public
+/** Fans and organizers alike: the role in the answer says which. */
+export async function login(username: string, password: string): Promise<Session> {
+  const response = await send('/api/auth/login', { method: 'POST', json: { username, password } }, null);
+  const session = await response.json() as Session;
+  setSession(session);
+  return session;
+}
+
+// Fans and guests
 
 export function getStages(): Promise<Stage[]> {
   return getJson('/api/stages');
@@ -59,11 +94,6 @@ export function getStages(): Promise<Stage[]> {
 
 export function getLineup(): Promise<Slot[]> {
   return getJson('/api/lineup');
-}
-
-/** The simulated Beach, Please! accounts (N6). */
-export function getDemoAccounts(): Promise<DemoAccount[]> {
-  return getJson('/api/demo/accounts');
 }
 
 export function match(photos: PhotoPoint[]): Promise<MatchResult> {
@@ -106,31 +136,31 @@ export async function sendDiagnostics(report: { userAgent: string; photos: Recor
   }
 }
 
-// Admin (X-Admin-Token)
+// Organizers only
 
-export function uploadProgram(token: string, stages: File, slots: File): Promise<{ stages: number; slots: number }> {
+export function uploadProgram(stages: File, slots: File): Promise<{ stages: number; slots: number }> {
   const form = new FormData();
   form.append('stages', stages);
   form.append('slots', slots);
-  return getJson('/api/admin/program', { method: 'POST', body: form, token });
+  return getJson('/api/admin/program', { method: 'POST', body: form });
 }
 
-export function getConcertStats(token: string): Promise<ConcertStat[]> {
-  return getJson('/api/admin/stats/concerts', { token });
+export function getConcertStats(): Promise<ConcertStat[]> {
+  return getJson('/api/admin/stats/concerts');
 }
 
-export function getHeatmap(token: string): Promise<Heatmap> {
-  return getJson('/api/admin/stats/heatmap', { token });
+export function getHeatmap(): Promise<Heatmap> {
+  return getJson('/api/admin/stats/heatmap');
 }
 
-export function getReach(token: string): Promise<Reach> {
-  return getJson('/api/admin/stats/reach', { token });
+export function getReach(): Promise<Reach> {
+  return getJson('/api/admin/stats/reach');
 }
 
-export function simulate(token: string, fans: number): Promise<{ created: number }> {
-  return getJson(`/api/admin/simulate?fans=${fans}`, { method: 'POST', token });
+export function simulate(fans: number): Promise<{ created: number }> {
+  return getJson(`/api/admin/simulate?fans=${fans}`, { method: 'POST' });
 }
 
-export function clearSimulated(token: string): Promise<{ deleted: number }> {
-  return getJson('/api/admin/simulate', { method: 'DELETE', token });
+export function clearSimulated(): Promise<{ deleted: number }> {
+  return getJson('/api/admin/simulate', { method: 'DELETE' });
 }

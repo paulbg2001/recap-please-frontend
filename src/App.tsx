@@ -5,12 +5,11 @@
 //     └────────────┴──────────────┴──────▶ error ◀──────────┘
 //   intro ─demo─▶ loading (no photos) ─▶ story on mockRecap
 //   /recap/{id} (or /r/{id} in dev) ─▶ getRecap ─▶ story, opened on the last slide
-//   login (simulated, N6) or guest ─▶ home ─▶ intro (the recap) or points (placeholder); the top menu links these three
+//   login (demo accounts, N6) or guest ─▶ home ─▶ intro (the recap) or points (placeholder); the top menu links these three
 //   ?check: after loading, the C1 check screen (what was read + timings) instead of the story
-//   /admin (C4): the organizer dashboard
+//   /admin (C4): the organizer dashboard; an organizer who logs in on the first page lands there too
 import { useEffect, useRef, useState } from 'react';
 import { ApiError, createRecap, getLineup, getRecap, match } from './api';
-import { recapRequest } from './account/accounts';
 import { Login } from './account/Login';
 import { AdminPage } from './admin/AdminPage';
 import { Home } from './home/Home';
@@ -19,9 +18,10 @@ import { TopNav, type Section } from './nav/TopNav';
 import { PointsSoon } from './points/PointsSoon';
 import { Prep } from './story/screens/Prep';
 import { Intro } from './story/screens/Intro';
+import { clearSession, getSession } from './session';
 import { SLIDES } from './story/slides';
 import { StoryPlayer } from './story/StoryPlayer';
-import type { DemoAccount, PhotoMatch, PhotoPoint, Recap, Shot } from './types';
+import type { DemoAccount, PhotoMatch, PhotoPoint, Recap, Session, Shot } from './types';
 import { AppFrame } from './ui/AppFrame';
 import { toast } from './ui/toastStore';
 import { Ambiguous } from './upload/Ambiguous';
@@ -64,14 +64,16 @@ export function App() {
 }
 
 function FanApp() {
-  const sharedId = recapIdFromPath();
-  const [screen, setScreen] = useState<Screen>(sharedId ? { name: 'opening' } : { name: 'login' });
+  // Only the address the app was opened with: a recap made here also ends up in the URL, and must not be loaded again
+  const [sharedId] = useState(recapIdFromPath);
+  const [saved] = useState(() => getSession('FAN'));
+  const [screen, setScreen] = useState<Screen>(() => ({ name: sharedId ? 'opening' : saved ? 'home' : 'login' }));
   const [artists, setArtists] = useState(DEMO_ARTISTS);
   const [shareStats, setShareStats] = useState(true);
   // Past the login page. Someone who opened a shared recap isn't, until they make their own
-  const [entered, setEntered] = useState(false);
-  // null = guest. Kept in memory only: a refresh signs out
-  const [account, setAccount] = useState<DemoAccount | null>(null);
+  const [entered, setEntered] = useState(saved !== null);
+  // null = guest
+  const [account, setAccount] = useState<DemoAccount | null>(saved?.account ?? null);
   const [prepLine, setPrepLine] = useState(0);
   const [files, setFiles] = useState<File[]>([]);
   const [points, setPoints] = useState<PhotoPoint[]>([]);
@@ -85,11 +87,12 @@ function FanApp() {
   const run = useRef(0);
 
   useEffect(() => {
+    if (!entered) return;   // not before the login: it would start a guest session
     getLineup().then(
       (slots) => { if (slots.length) setArtists([...new Set(slots.map((s) => s.artist))]); },
       () => { /* the intro keeps the demo names */ },
     );
-  }, []);
+  }, [entered]);
 
   useEffect(() => {
     if (!sharedId) return;
@@ -99,7 +102,10 @@ function FanApp() {
         setShots([]);
         setScreen({ name: 'story', initialSlide: SLIDES.length - 1 });
       },
-      (e: unknown) => setScreen({ name: 'error', kind: e instanceof ApiError && e.status === 404 ? 'MISSING' : 'NETWORK' }),
+      (e: unknown) => {
+        const status = e instanceof ApiError ? e.status : 0;
+        setScreen({ name: 'error', kind: status === 401 ? 'SESSION' : status === 404 ? 'MISSING' : 'NETWORK' });
+      },
     );
   }, [sharedId]);
 
@@ -136,7 +142,7 @@ function FanApp() {
   /** POST /api/recaps. Until A3 lands, a 404 falls back to mockRecap so the story can still be checked. */
   const buildRecap = async (photos: PhotoPoint[], choices: Record<string, number>, current: number): Promise<boolean> => {
     try {
-      const saved = await createRecap(recapRequest(photos, choices, shareStats, account));
+      const saved = await createRecap({ photos, choices, shareStats });
       if (run.current !== current) return false;
       setRecap(saved);
       setSets(saved.concerts.length);
@@ -146,6 +152,7 @@ function FanApp() {
       if (run.current !== current) return false;
       if (e instanceof ApiError && e.code === 'NO_CONCERTS') fail('NO_CONCERTS');
       else if (e instanceof ApiError && e.code === 'NETWORK') fail('NETWORK');
+      else if (e instanceof ApiError && e.status === 401) fail('SESSION');
       else if (e instanceof ApiError && e.status === 404) {
         toast('Recaps API not ready yet: demo recap');
         setRecap(mockRecap);
@@ -176,6 +183,7 @@ function FanApp() {
     } catch (e) {
       if (run.current !== current) return;
       if (e instanceof ApiError && e.code === 'NETWORK') return fail('NETWORK');
+      if (e instanceof ApiError && e.status === 401) return fail('SESSION');
       // Any other match error: skip the questions, the recap does its own matching
     }
     if (await buildRecap(read, {}, current)) setReady(true);
@@ -222,6 +230,7 @@ function FanApp() {
   };
 
   const onErrorAction = () => {
+    if (screen.name === 'error' && screen.kind === 'SESSION') return leave();
     // A lost signal keeps the photos already read: try again with them
     if (screen.name === 'error' && screen.kind === 'NETWORK' && points.length) {
       const current = ++run.current;
@@ -230,14 +239,25 @@ function FanApp() {
     } else backToIntro();
   };
 
-  const enter = (picked: DemoAccount | null) => {
-    setAccount(picked);
+  /** null: a guest, whose token comes with the first request. */
+  const enter = (session: Session | null) => {
+    if (session?.role === 'ORGANIZER') return location.assign('/admin');
+    if (!session) clearSession('FAN');
+    setAccount(session?.account ?? null);
     setEntered(true);
     setScreen({ name: 'home' });
   };
   const leave = () => {
+    run.current++;
+    clearSession('FAN');
+    // The next fan on this phone must not find this one's photos
+    setFiles([]);
+    setPoints([]);
+    setShots([]);
+    setRecap(null);
     setAccount(null);
     setEntered(false);
+    if (location.pathname !== '/') history.replaceState(null, '', '/');
     setScreen({ name: 'login' });
   };
   const open = (next: Section) => setScreen(SECTION_SCREENS[next]);
