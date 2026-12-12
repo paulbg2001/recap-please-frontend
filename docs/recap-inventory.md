@@ -56,7 +56,7 @@ The track or number is hidden, never filled in.
 | Favourite artist in the app | Track 03 compares with the artist booked for the most sets, and says so |
 | Headliner flag in the program | Every Main Stage set counts as a headliner set |
 | `front` polygon per stage | No "Front row" stat |
-| Percentiles among all fans | No rank stamp (tier, top %); the ID shows the raw values |
+| Percentiles, with fewer than 10 other real fans | No rank stamp (tier, top %); the ID shows the raw values |
 | Friends list, route sharing | No Squad Sync, no festival twin |
 | 360° footage | Track 08 uses the animated stage, and says it is an animation |
 | Related artists | Track 14 has only the write-in field |
@@ -69,12 +69,14 @@ The track or number is hidden, never filled in.
 | M0, M1, M2 | Done. The metadata scan is the part of M2 a web page cannot do |
 | M3 | Done: share card PNG, 15-second MP4, playlist copy and Spotify links, vote, invites, haptics (Android only) |
 | M4 | Does not apply (path B). The old story is still there, behind the flag |
-| M5 | Not started, except the vote. Needs decisions: see below |
+| M5 | Only the vote and the percentiles with the rank. The rest needs data or decisions: see below |
 
-The vote is in the backend: `POST /api/votes`, `GET /api/votes/mine`, `GET /api/admin/stats/votes`.
+In the backend: the vote (`POST /api/votes`, `GET /api/votes/mine`, `GET /api/admin/stats/votes`), the answer of track 02
+(`PUT /api/recaps/{id}`) and the percentiles (`PUT /api/recaps/{id}/stats`, only with shareStats).
 
 Still needed for M5: 360° footage from the organizer, a friends list for Squad Sync, the fans' consent to send a route
-for the twin, stored stats for the percentiles (and at least 10 real fans), and a ticket system for priority access.
+for the twin, setlists for the songs, related artists for the vote options, and a ticket system for priority access.
+Of section 8, rules 8, 11, 12 and 16 are therefore not computed: the story only shows them if it is given them.
 
 ## Known differences from the brief
 
@@ -82,7 +84,8 @@ for the twin, stored stats for the percentiles (and at least 10 real fans), and 
 - The plan of Night rewind does not use an affine fit: the three stages lie almost on one line, so GPS error exploded.
 - The 360° world has no colour split during transitions: it is too heavy to draw three times.
 - The old Persona screen is not in this story (the brief replaces it). The card is still in My Profile.
-- The question in track 02 changes the story on the phone, not the recap already saved by the backend.
+- Cards can be hidden from the outro's deck, on that phone. Single tracks can't.
+- The sound is made in the browser, not played from a file. The playlist is copied or opened in Spotify, not saved there.
 
 - Hours follow rule 3 (gaps of at most 45 minutes). My Profile and shared links use the backend's number, so they can differ.
 - A set also owns the 15 minutes before and after it, as in the backend, so both place a clip on the same set.
