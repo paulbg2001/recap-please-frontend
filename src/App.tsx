@@ -6,9 +6,11 @@
 //   intro ─demo─▶ loading (no photos) ─▶ story on mockRecap
 //   /recap/{id} (or /r/{id} in dev) ─▶ getRecap ─▶ story, opened on the last slide
 //   ?check: after loading, the C1 check screen (what was read + timings) instead of the story
+//   /spotify/callback (C2) ─▶ playlist made ─▶ story, back on the playlist slide
 import { useEffect, useRef, useState } from 'react';
 import { ApiError, createRecap, getLineup, getRecap, match } from './api';
 import { mockRecap, mockShots } from './mockRecap';
+import { CALLBACK_PATH, finishSpotifyLogin, pendingRecapId, rememberFallback } from './spotify/spotify';
 import { Prep } from './story/screens/Prep';
 import { Intro } from './story/screens/Intro';
 import { SLIDES } from './story/slides';
@@ -31,6 +33,7 @@ type Screen =
   | { name: 'ambiguous'; questions: PhotoMatch[] }
   | { name: 'building' }
   | { name: 'opening' }
+  | { name: 'spotify' }
   | { name: 'story'; initialSlide: number }
   | { name: 'check' }
   | { name: 'error'; kind: FlowErrorKind };
@@ -45,10 +48,22 @@ function recapIdFromPath(): string | null {
 }
 
 const CHECK_MODE = new URLSearchParams(location.search).has('check');
+const SPOTIFY_CALLBACK = location.pathname === CALLBACK_PATH;
+
+/** Where the story reopens after Spotify: the playlist slide (B4), or the last one until it exists. */
+const PLAYLIST_SLIDE = (() => {
+  const i = SLIDES.findIndex((s) => s.key === 'play');
+  return i >= 0 ? i : SLIDES.length - 1;
+})();
+
+function firstScreen(sharedId: string | null): Screen {
+  if (SPOTIFY_CALLBACK) return { name: 'spotify' };
+  return sharedId ? { name: 'opening' } : { name: 'intro' };
+}
 
 export function App() {
   const sharedId = recapIdFromPath();
-  const [screen, setScreen] = useState<Screen>(sharedId ? { name: 'opening' } : { name: 'intro' });
+  const [screen, setScreen] = useState<Screen>(() => firstScreen(sharedId));
   const [artists, setArtists] = useState(DEMO_ARTISTS);
   const [shareStats, setShareStats] = useState(true);
   const [prepLine, setPrepLine] = useState(0);
@@ -81,6 +96,31 @@ export function App() {
       (e: unknown) => setScreen({ name: 'error', kind: e instanceof ApiError && e.status === 404 ? 'MISSING' : 'NETWORK' }),
     );
   }, [sharedId]);
+
+  // Back from Spotify's login: the page reloaded, so the recap comes back from the backend (the photos don't)
+  useEffect(() => {
+    if (!SPOTIFY_CALLBACK) return;
+    const id = pendingRecapId();
+    const load = !id ? Promise.reject(new Error('no recap')) : id === mockRecap.id ? Promise.resolve(mockRecap) : getRecap(id);
+    load.then(
+      async (saved) => {
+        const result = await finishSpotifyLogin(saved);
+        if (result.kind === 'saved') toast('Playlist saved');
+        else {
+          rememberFallback(saved.id);
+          toast("Spotify said no for now. Here's everyone you saw.");
+        }
+        history.replaceState(null, '', saved.id === mockRecap.id ? '/' : `/recap/${saved.id}`);
+        setRecap(saved);
+        setShots([]);
+        setScreen({ name: 'story', initialSlide: PLAYLIST_SLIDE });
+      },
+      () => {
+        history.replaceState(null, '', '/');
+        setScreen({ name: 'error', kind: 'MISSING' });
+      },
+    );
+  }, []);
 
   useEffect(() => {
     if (screen.name !== 'prep') return;
@@ -219,6 +259,7 @@ export function App() {
       {screen.name === 'ambiguous' && <Ambiguous questions={screen.questions} points={points} shots={shots} onDone={onAnswered} />}
       {screen.name === 'building' && <Prep message="Building your recap…" progress={null} onCancel={backToIntro} />}
       {screen.name === 'opening' && <Prep message="Opening this recap…" progress={null} onCancel={backToIntro} />}
+      {screen.name === 'spotify' && <Prep message="Making your playlist…" progress={null} onCancel={backToIntro} />}
       {screen.name === 'story' && recap && (
         <StoryPlayer slides={SLIDES} recap={recap} shots={shots} initialSlide={screen.initialSlide} />
       )}
