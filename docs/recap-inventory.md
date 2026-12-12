@@ -1,0 +1,69 @@
+# Recap inventory (M0)
+
+## Stack
+
+- Web app: Vite 8, React 19, TypeScript, Tailwind v4, Vitest. No React Native, no Expo, no native shell.
+- Backend: the separate repo `recap-please-backend` (Spring Boot, PostgreSQL). Every route needs a JWT; guests get one automatically.
+- No router: `src/App.tsx` is a state machine of screens (`intro → prep → loading → [ambiguous] → story`).
+
+## Decision: path B (web)
+
+There is no native app to port to, so the scroll story runs as a web screen in React, with the prototype's WebGL shader.
+There is no WebView bridge: the page already has the data, and the "web → native" events are plain browser calls.
+M4 (the Skia port) does not apply.
+
+## Where the media and its metadata come from
+
+| What | Where |
+| --- | --- |
+| Picker | `src/upload/pickPhotos.ts`: `<input type="file" multiple accept="image/*,video/*">` |
+| Photo time, GPS, orientation | `src/upload/readShot.ts` with `exifr` |
+| Video time, GPS, duration | `src/upload/videoMeta.ts` (reads the `moov` box only) |
+| Thumbnails | `Shot.url` (small), `Shot.bigUrl` (~720 px, made after loading) |
+| Sent to the backend | `PhotoPoint` only: time, GPS, duration. Never a file |
+
+A web page cannot scan the photo library, so the optional metadata scan (brief, section 2.2) does not exist here.
+Everything runs on the picked files, which is the brief's own "user declines the scan" case.
+
+## The existing recap (v1)
+
+`src/story/`: `StoryPlayer` plus the slides Hours, Quiz, Sets, Crowd, Stages, Late, Peak, Persona, (Rarest), Playlist, Final.
+It stays in place behind the flag.
+
+## Reused
+
+- The whole pick → read → match → create recap flow, `Ambiguous`, My Profile and share links.
+- `recapViews.ts` (nights, top artists), `map/mapTransform.ts` (affine fit, distances), `lib/format.ts`, `spotify/plan.ts`, `share/share.ts`.
+
+## The flag
+
+`recap.v2`, in `src/recap-v2/flags.ts`. The first one set wins:
+
+1. `?recap=v1` or `?recap=v2` in the address (remembered on that device)
+2. `localStorage['recap.v2']` = `true` or `false`
+3. `VITE_RECAP_V2` at build time
+4. on
+
+`recap.priorityAccess` works the same way (`VITE_RECAP_PRIORITY_ACCESS`) and is off.
+
+## Data we do not have
+
+The track or number is hidden, never filled in.
+
+| Missing | Effect on a real recap |
+| --- | --- |
+| Setlists | Track 04 shows the peak and the set, without a song; no "Song of your summer" card |
+| Favourite artist in the app | Track 03 compares with the artist booked for the most sets, and says so |
+| Headliner flag in the program | Every Main Stage set counts as a headliner set |
+| `front` polygon per stage | No "Front row" stat |
+| Percentiles among all fans | No rank stamp (tier, top %); the ID shows the raw values |
+| Friends list, route sharing | No Squad Sync, no festival twin |
+| 360° footage | Track 08 uses the animated stage, and says it is an animation |
+| Related artists | Track 14 has only the write-in field |
+| `crowd.percentile` | The backend assumes a crowd when it has under 20 recaps, so "fans you out-raved" is not shown |
+
+## Known differences from the brief
+
+- Hours follow rule 3 (gaps of at most 45 minutes). My Profile and shared links use the backend's number, so they can differ.
+- A set also owns the 15 minutes before and after it, as in the backend, so both place a clip on the same set.
+- Gaps between clips count only within the same festival night.
