@@ -4,11 +4,11 @@
 //     ▲            │cancel        │error                    │error
 //     └────────────┴──────────────┴──────▶ error ◀──────────┘
 //   intro ─demo─▶ loading (no photos) ─▶ story on mockRecap
-//   /recap/{id} (or /r/{id} in dev) ─▶ getRecap ─▶ story, opened on the last slide
+//   /recap/{id} or /r/{id} (share link; preview bots get the backend page) ─▶ getRecap ─▶ story, on the last slide
 //   ?check: after loading, the C1 check screen (what was read + timings) instead of the story
 //   /admin (C4): the organizer dashboard
 import { useEffect, useRef, useState } from 'react';
-import { ApiError, createRecap, getLineup, getRecap, match } from './api';
+import { ApiError, createRecap, getLineup, getRecap, match, sendEvent } from './api';
 import { AdminPage } from './admin/AdminPage';
 import { mockRecap, mockShots } from './mockRecap';
 import { Prep } from './story/screens/Prep';
@@ -41,7 +41,7 @@ type Screen =
 const MAX_QUESTIONS = 5;
 const DEMO_ARTISTS = [...new Set(mockRecap.concerts.map((c) => c.slot.artist))];
 
-/** /recap/{id}, or /r/{id} where the frontend serves it itself (dev). In production /r/* is the backend's share page (A6). */
+/** /recap/{id}, or the share link /r/{id}: Caddy gives people the app there, and only preview bots the backend page (A6). */
 function recapIdFromPath(): string | null {
   return /^\/(?:recap|r)\/([A-Za-z0-9_-]+)\/?$/.exec(location.pathname)?.[1] ?? null;
 }
@@ -54,7 +54,8 @@ export function App() {
 }
 
 function FanApp() {
-  const sharedId = recapIdFromPath();
+  // Read once, on arrival: after a recap is built the address becomes /recap/{id} too, and that must not reopen it
+  const [sharedId] = useState(recapIdFromPath);
   const [screen, setScreen] = useState<Screen>(sharedId ? { name: 'opening' } : { name: 'intro' });
   const [artists, setArtists] = useState(DEMO_ARTISTS);
   const [shareStats, setShareStats] = useState(true);
@@ -81,6 +82,8 @@ function FanApp() {
     if (!sharedId) return;
     getRecap(sharedId).then(
       (saved) => {
+        // A friend opening a share link: Caddy sends people here directly, so the visit is counted here (A6)
+        if (location.pathname.startsWith('/r/')) void sendEvent(saved.id, 'LINK_VISIT');
         setRecap(saved);
         setShots([]);
         setScreen({ name: 'story', initialSlide: SLIDES.length - 1 });

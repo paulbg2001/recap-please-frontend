@@ -1,5 +1,8 @@
 # Caddy-ul din containerul recap-web, doar HTTP intern: HTTPS-ul il face Caddy-ul jurnalului.
-# Frontend-ul ca fisiere statice, /api si /r (link-ul de share, A6) la backend: totul pe aceeasi adresa, fara CORS.
+# Frontend-ul ca fisiere statice, /api la backend: totul pe aceeasi adresa, fara CORS.
+# Link-ul de share /r/{id} (A6): pagina cu Open Graph a backend-ului doar pentru boti (preview in WhatsApp, iMessage,
+# Instagram DM); oamenii primesc direct aplicatia, care deschide recapul. Pagina backend-ului redirectioneaza spre
+# acelasi /r/{id}, deci un om trimis acolo ar intra in bucla.
 {
 	auto_https off
 	admin off
@@ -8,8 +11,18 @@
 :80 {
 	encode zstd gzip
 
-	@api path /api/* /r/*
-	handle @api {
+	@backend {
+		path /api/* /r/*/image.png
+	}
+	handle @backend {
+		reverse_proxy recap-api:8080
+	}
+
+	@previewBot {
+		path /r/*
+		header_regexp User-Agent (?i)(facebookexternalhit|facebot|meta-externalagent|whatsapp|twitterbot|telegrambot|slackbot|discordbot|linkedinbot|skypeuripreview|applebot|pinterest|redditbot|embedly|iframely|vkshare|snapchat|googlebot|bingbot)
+	}
+	handle @previewBot {
 		reverse_proxy recap-api:8080
 	}
 
