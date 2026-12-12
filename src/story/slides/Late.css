@@ -1,0 +1,13 @@
+/* contents: the sky and the drag zone are positioned against the whole screen */
+.s-late { display: contents; }
+.s-late .dawn { position: absolute; inset: 0; opacity: var(--dawn, 0); pointer-events: none;
+  background: linear-gradient(180deg, var(--color-bg) 0%, #1d0b2b 35%, #ff6a3d 78%, #ffd36e 100%); }
+.s-late .sun { position: absolute; left: 50%; bottom: calc(-30cqw + var(--dawn, 0) * 22cqw); width: 60cqw; height: 60cqw; transform: translateX(-50%);
+  border-radius: 50%; background: radial-gradient(circle, #fff6c9, #ffb347 55%, transparent 70%); opacity: var(--dawn, 0); pointer-events: none; }
+.s-late > p, .s-late > h2, .s-late > .clock { position: relative; }
+.s-late .clock { font-size: 40cqw; margin: 3cqh 0 4cqh; font-variant-numeric: tabular-nums; color: var(--color-ink); text-shadow: 0 0 40px #ffffff40; }
+.s-late h2 { font-size: 14cqw; color: var(--color-green); margin-bottom: 2.5cqh; }
+.s-late .scrub { position: absolute; left: 0; right: 0; top: 30%; bottom: 9cqh; z-index: 3; touch-action: none; cursor: ns-resize;
+  display: flex; align-items: flex-end; justify-content: center; }
+.s-late .scrub span { font: 800 3cqw/1 var(--font-sans); letter-spacing: .1em; text-transform: uppercase; color: var(--color-ink);
+  padding: 2.4cqw 4cqw; border-radius: 999px; background: #00000055; backdrop-filter: blur(10px); }

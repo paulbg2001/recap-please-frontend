@@ -5,6 +5,7 @@ import { buzz } from '../../ui/buzz';
 import { confetti } from '../../ui/confetti';
 import { Display } from '../../ui/Display';
 import { Kicker } from '../../ui/Kicker';
+import { tiltHandlers } from '../tilt';
 import './Persona.css';
 
 /** Scratch line width, in CSS px. */
@@ -105,28 +106,12 @@ export function Persona({ recap }: SlideProps) {
 
   const stop = () => void (scratch.current.last = null);
 
-  function tilt(e: PointerEvent<HTMLDivElement>) {
-    const r = e.currentTarget.getBoundingClientRect();
-    const x = (e.clientX - r.left) / r.width;
-    const y = (e.clientY - r.top) / r.height;
-    const { style } = e.currentTarget;
-    style.setProperty('--ry', `${(x - .5) * 24}deg`);
-    style.setProperty('--rx', `${(.5 - y) * 24}deg`);
-    style.setProperty('--mx', `${x * 100}%`);
-    style.setProperty('--my', `${y * 100}%`);
-  }
-
-  function level(e: PointerEvent<HTMLDivElement>) {
-    e.currentTarget.style.setProperty('--rx', '0deg');
-    e.currentTarget.style.setProperty('--ry', '0deg');
-  }
-
   return (
     <div className="s-persona">
       <Kicker className="rise">Your festival type</Kicker>
       <p className="sub rise [--d:.1s]">Scratch the card.</p>
       <div className="cardwrap">
-        <div className="holo" data-interactive onPointerMove={tilt} onPointerLeave={level}>
+        <div className="holo" data-interactive {...tiltHandlers}>
           <div className="inner">
             <div className="moon" />
             <div>

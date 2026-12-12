@@ -1,7 +1,7 @@
 // from prototype: go, tick, gestures
 import { useCallback, useEffect, useRef, useState, type FC, type PointerEvent } from 'react';
 import type { Recap, Shot, SlideProps } from '../types';
-import { STORY_TAP, tapDirection, type TapStart } from './tapToNavigate';
+import { STORY_RESTART, STORY_TAP, tapDirection, type TapStart } from './tapToNavigate';
 import './StoryPlayer.css';
 
 /** duration in ms; 0 = manual, the fan taps to continue. */
@@ -68,10 +68,13 @@ export function StoryPlayer({ slides, recap, shots, initialSlide = 0 }: Props) {
       if (e.key === 'ArrowRight') move(1);
       if (e.key === 'ArrowLeft') move(-1);
     };
+    const restart = () => setPosition((p) => ({ index: 0, visit: p.visit + 1 }));
     el.addEventListener(STORY_TAP, tap);
+    el.addEventListener(STORY_RESTART, restart);
     window.addEventListener('keydown', key);
     return () => {
       el.removeEventListener(STORY_TAP, tap);
+      el.removeEventListener(STORY_RESTART, restart);
       window.removeEventListener('keydown', key);
       clearTimeout(holdTimer.current);
     };

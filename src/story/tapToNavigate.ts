@@ -1,4 +1,6 @@
 export const STORY_TAP = 'storytap';
+/** Dispatch from inside a slide to start the story over. */
+export const STORY_RESTART = 'storyrestart';
 
 export type TapStart = { x: number; y: number; t: number };
 
