@@ -8,7 +8,8 @@ import { MapPage } from './pages/MapPage';
 import { OverviewPage } from './pages/OverviewPage';
 import { ProgramPage } from './pages/ProgramPage';
 import { SettingsPage } from './pages/SettingsPage';
-import { ActivationsPage, RafflePage } from './pages/SoonPages';
+import { ActivationsPage } from './activations/ActivationsPage';
+import { RafflePage } from './pages/SoonPages';
 import { ADMIN_PAGES, pageFromPath, pageInfo, type AdminPageKey } from './routes';
 import { isSimulated, setSimulated as saveSimulated } from './simulated';
 import { AdminButton, AdminToast, PageHeader } from './ui/components';
@@ -35,9 +36,9 @@ export function AdminApp() {
     setLoggedIn(false);
   }, []);
 
-  const go = useCallback((key: AdminPageKey) => {
-    const path = pageInfo(key).path;
-    if (location.pathname !== path) history.pushState(null, '', path);
+  const go = useCallback((key: AdminPageKey, search?: string) => {
+    const path = pageInfo(key).path + (search ? `?${search}` : '');
+    if (location.pathname + location.search !== path) history.pushState(null, '', path);
     setPage(key);
     setDrawer(false);
     setLeaving(null);
@@ -45,9 +46,9 @@ export function AdminApp() {
     window.scrollTo(0, 0);
   }, []);
 
-  const navigate = useCallback((key: AdminPageKey) => {
+  const navigate = useCallback((key: AdminPageKey, search?: string) => {
     if (dirty.current) setLeaving(key);
-    else go(key);
+    else go(key, search);
   }, [go]);
 
   const shell: AdminShell = useMemo(() => ({

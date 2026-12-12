@@ -3,7 +3,7 @@
 // Routes and bodies: the API table in tasks/00-reguli-comune.md.
 import { clearSession, getSession, setSession } from './session';
 import type {
-  ConcertStat, CreateRecapRequest, FestivalMap, Heatmap, MatchResult, PersonaStats, PhotoPoint, Reach, Recap, RecapEventType, Session, Slot, Stage,
+  ActivationStat, ActivationTotals, ConcertStat, CreateRecapRequest, FestivalMap, Heatmap, MatchResult, PersonaStats, PhotoPoint, Reach, Recap, RecapEventType, Session, Slot, Stage,
 } from './types';
 
 export const API_URL = import.meta.env.VITE_API_URL ?? 'http://127.0.0.1:8080';
@@ -171,6 +171,14 @@ export function getHeatmap(): Promise<Heatmap> {
 
 export function getReach(): Promise<Reach> {
   return getJson('/api/admin/stats/reach');
+}
+
+export function getActivationStats(): Promise<ActivationStat[]> {
+  return getJson('/api/admin/stats/activations');
+}
+
+export function getActivationTotals(): Promise<ActivationTotals> {
+  return getJson('/api/admin/stats/activations/totals');
 }
 
 export function simulate(fans: number): Promise<{ created: number }> {

@@ -5,7 +5,8 @@ import type { AdminPageKey } from './routes';
 export type AdminShell = {
   /** Back to the login, with a reason. The page you were on opens again after it. */
   logout: (message: string | null) => void;
-  navigate: (page: AdminPageKey) => void;
+  /** search: what follows "?" in the address, e.g. "place=12" to open the map on that place. */
+  navigate: (page: AdminPageKey, search?: string) => void;
   /** True while a form has changes not saved yet: leaving asks first. */
   setDirty: (dirty: boolean) => void;
   simulated: boolean;

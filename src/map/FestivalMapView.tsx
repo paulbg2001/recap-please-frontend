@@ -58,7 +58,14 @@ export function FestivalMapView({ src, width, height, children, onMapClick, focu
     fit();
     const el = box.current;
     if (!el) return;
-    const observer = new ResizeObserver(() => fit());
+    // The observer also fires once right after it starts: only a real change of size fits again, or it would undo a focus
+    let size = `${el.clientWidth}x${el.clientHeight}`;
+    const observer = new ResizeObserver(() => {
+      const now = `${el.clientWidth}x${el.clientHeight}`;
+      if (now === size) return;
+      size = now;
+      fit();
+    });
     observer.observe(el);
     return () => observer.disconnect();
   }, [fit]);

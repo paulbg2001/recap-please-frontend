@@ -8,6 +8,7 @@ import { CalibrationError, fromCalibration, parseLatLng, residualsMeters, type M
 import type { FestivalMap, Stage, StageType } from '../../types';
 import { useUnsavedChanges } from '../AdminContext';
 import { AdminButton, Card, ConfirmInline, Status, TextInput } from '../ui/components';
+import { saveFile } from '../ui/download';
 import { adminToast } from '../ui/toast';
 import { errorMessage, useAdminApi } from '../ui/useAdminApi';
 import { CalibrationLayer, CalibrationPanel } from './Calibration';
@@ -52,6 +53,16 @@ export function MapEditor() {
       if (cancelled || !both) return;
       setMap(both[0]);
       setPlaces(both[1]);
+      // /admin/map?place=12 (from the activations table): that place, selected and centered
+      const asked = both[1].find((p) => String(p.id) === new URLSearchParams(location.search).get('place'));
+      const t = fit(both[0].calibration, both[0]).transform;
+      if (!asked) return;
+      setSelected(String(asked.id));
+      setDraft(toInput(asked));
+      if (t) {
+        const p = t.toPixel(asked.lat, asked.lng);
+        setFocus({ x: p.x, y: p.y, key: Date.now() });
+      }
     });
     return () => { cancelled = true; };
     // Once, on opening the page
@@ -255,13 +266,7 @@ export function MapEditor() {
 
   const download = async () => {
     try {
-      const csv = await exportPlacesCsv();
-      const url = URL.createObjectURL(csv);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'stages.csv';
-      a.click();
-      URL.revokeObjectURL(url);
+      saveFile(await exportPlacesCsv(), 'stages.csv');
     } catch (e) {
       adminToast(errorMessage(e), 'error');
     }

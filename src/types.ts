@@ -88,3 +88,7 @@ export type PersonaStats = { personas: { key: PersonaKey; percent: number | null
 export type Heatmap = { stages: string[]; times: string[]; values: (number | null)[][] };   // values[stageIndex][timeIndex], intervale de 30 min
 export type Reach = { recaps: number; shares: number; linkVisits: number; ticketClicks: number; estimatedViews: number; presaleShown: number; presaleUsed: number; aftermovieOptIns: number };
 export type SponsorStat = { zone: string; sponsor: string; fans: number | null; avgMinutes: number | null; byHour: (number | null)[] };
+// Traficul la activări (M4, pagina din M7). null = sub pragul de anonimitate; byHour: 24 de valori, ora festivalului.
+export type ActivationStat = { placeId: number; name: string; sponsor: string | null; checkins: number | null; wallets: number | null; tokens: number | null; byHour: (number | null)[] };
+// Cele trei cifre de sus din /admin/activations: fiecare portofel numărat o singură dată; „azi” = ziua de festival (12:00–12:00).
+export type ActivationTotals = { checkinsToday: number | null; wallets: number | null; tokens: number | null };
