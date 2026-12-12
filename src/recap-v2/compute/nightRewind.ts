@@ -11,7 +11,7 @@ const MERGE = 5;
 const MIN_POINTS = 3;
 
 export function nightRewind(placed: Placed[], lineup: Slot[], stages: Stage[], plan: PlanStage[],
-  firstDay: number): RecapData['nightRewind'] {
+  firstDay: number, minPoints = MIN_POINTS): RecapData['nightRewind'] {
   const minute = (at: number, night: number) => (at - (firstDay + night - 1) * DAY - 18 * HOUR) / MINUTE;
 
   const located = new Map<number, number>();
@@ -38,7 +38,7 @@ export function nightRewind(placed: Placed[], lineup: Slot[], stages: Stage[], p
 
   const night = [...located].sort((a, b) => b[1] - a[1])[0]?.[0];
   const points = night === undefined ? [] : byNight.get(night) ?? [];
-  if (night === undefined || points.length < MIN_POINTS) return undefined;
+  if (night === undefined || points.length < minPoints) return undefined;
   return {
     night,
     points,

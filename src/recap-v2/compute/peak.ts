@@ -9,14 +9,14 @@ export const MIN_PEAK = 3;
 
 type Found = { peak: NonNullable<RecapData['peak']>; set: Slot | null; median: number };
 
-/** Ties go to the later window. */
-export function findPeak(placed: Placed[]): Found | null {
+/** Ties go to the later window. Null with fewer clips than minClips in it. */
+export function findPeak(placed: Placed[], minClips = MIN_PEAK): Found | null {
   let best: Placed[] = [];
   placed.forEach((first, i) => {
     const window = placed.slice(i).filter((p) => p.at < first.at + WINDOW);
     if (window.length >= best.length) best = window;
   });
-  if (best.length < MIN_PEAK) return null;
+  if (best.length < minClips) return null;
   const set = most(best.flatMap((p) => (p.set ? [p.set] : [])));
   const stage = set?.stage ?? most(best.flatMap((p) => (p.zone && p.zone !== WALK ? [p.zone] : [])));
   return {

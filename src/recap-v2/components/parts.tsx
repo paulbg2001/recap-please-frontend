@@ -41,6 +41,18 @@ export function Polaroid({ thumb, label, className = '', style }: { thumb?: Thum
   );
 }
 
+/** In place of a widget that needs the clips themselves: they are on the phone that picked them. */
+export function NeedsClips({ title }: { title: string }) {
+  const { shared, pickClips } = useStory();
+  return (
+    <div className="v-need v-glass">
+      <b>{title}</b>
+      <p>{shared ? 'These clips stayed on your friend\'s phone.' : 'Your clips are still in your camera roll. Pick them again to play this one.'}</p>
+      <button type="button" className="v-pill v-main" onClick={pickClips}>{shared ? 'Make your own recap' : 'Pick my clips'}</button>
+    </div>
+  );
+}
+
 type Option = { value: string; text: ReactNode };
 
 /** A question with buttons and a line that answers back. */

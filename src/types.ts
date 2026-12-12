@@ -73,6 +73,9 @@ export type CheckinStatus = 'OK' | 'INACTIVE' | 'NOT_FESTIVAL' | 'CLOSED' | 'INA
 // tokens: câștigați acum, 0 dacă nu e OK. distanceMeters: doar la TOO_FAR.
 export type CheckinResult = { status: CheckinStatus; tokens: number; distanceMeters: number | null; wallet: Wallet };
 
+// Geamănul de festival, anonim. compared: null dacă fanul nu împarte statistici. overlap: 0–1.
+export type TwinSearch = { compared: number | null; nearest: { anonId: string; overlap: number; sharedSets: number } | null };
+
 export type RecapEventType = 'SHARE' | 'LINK_VISIT' | 'TICKETS_CLICK' | 'PRESALE_SHOWN' | 'AFTERMOVIE_OPT_IN';
 
 // Doar în browser: miniaturile pozelor fanului, produse de C1, afișate de B (loading, teanc, afiș, imaginea de story).

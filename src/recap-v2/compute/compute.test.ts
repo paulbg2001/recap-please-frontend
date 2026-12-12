@@ -209,7 +209,11 @@ describe('computeRecap', () => {
   it('shows only what the saved recap holds when there are no clips', () => {
     const data = computeRecap(input([]));
     expect(data).toMatchObject({ hoursAtStages: 31, outroNumbers: { sets: 14, clips: mockRecap.photoCount }, swipeCandidates: [] });
-    expect([data.nightRewind, data.festivalId, data.rememberThis, data.songGuess, data.twin, data.squad]).toEqual(Array(6).fill(undefined));
+    expect([data.songGuess, data.twin, data.squad, data.rawStats]).toEqual(Array(4).fill(undefined));
+    // From the saved sets: the night with the most of them, the shortest visit, and no stat that needs the clips
+    expect(data.nightRewind).toMatchObject({ night: 3 });
+    expect(data.rememberThis).toMatchObject({ artist: 'Playboi Carti', minutes: 70, items: 2, clipId: undefined });
+    expect(data.festivalId?.stats.every((s) => ['headliners', 'loyalty', 'allDays'].includes(s.key))).toBe(true);
     // The backend may assume its crowd, so this number is never passed on
     expect(data.outroNumbers.outRaved).toBeUndefined();
   });

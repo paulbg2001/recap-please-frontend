@@ -48,7 +48,8 @@ It stays in place behind the flag.
 
 ## Data we do not have
 
-The track or number is hidden, never filled in.
+The story always has all 14 tracks. A track without its data says what is true instead, or what would fill it
+(`tracks/index.ts`, `compute/fallbacks.ts`). Numbers are never filled in.
 
 | Missing | Effect on a real recap |
 | --- | --- |
@@ -57,7 +58,9 @@ The track or number is hidden, never filled in.
 | Headliner flag in the program | Every Main Stage set counts as a headliner set |
 | `front` polygon per stage | No "Front row" stat |
 | Percentiles, with fewer than 10 other real fans | No rank stamp (tier, top %); the ID shows the raw values |
-| Friends list, route sharing | No Squad Sync, no festival twin |
+| Friends list | Squad Sync counts the sets in common with friends added by their recap link (`squad.ts`), kept on this phone |
+| Fans' routes | The twin is compared by sets, not by route: `GET /api/recaps/{id}/twin`, only among real fans with shareStats |
+| The clips, when a recap is reopened or opened from a link | Tracks 05 and 11 ask for them; the others use the saved sets |
 | 360° footage | Track 08 uses the animated stage, and says it is an animation |
 | Related artists | Track 14 has only the write-in field |
 | `crowd.percentile` | The backend assumes a crowd when it has under 20 recaps, so "fans you out-raved" is not shown |
@@ -74,9 +77,8 @@ The track or number is hidden, never filled in.
 In the backend: the vote (`POST /api/votes`, `GET /api/votes/mine`, `GET /api/admin/stats/votes`), the answer of track 02
 (`PUT /api/recaps/{id}`) and the percentiles (`PUT /api/recaps/{id}/stats`, only with shareStats).
 
-Still needed for M5: 360° footage from the organizer, a friends list for Squad Sync, the fans' consent to send a route
-for the twin, setlists for the songs, related artists for the vote options, and a ticket system for priority access.
-Of section 8, rules 8, 11, 12 and 16 are therefore not computed: the story only shows them if it is given them.
+Still needed for M5: 360° footage from the organizer, a friends list for distances in Squad Sync, waves between twins, setlists for the songs, related artists for the vote options, and a ticket system for priority access.
+Of section 8, rules 8 and 11 are simplified as above, and rules 12 and 16 are not computed: the story only shows them if it is given them.
 
 ## Known differences from the brief
 

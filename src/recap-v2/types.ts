@@ -9,8 +9,11 @@ export type StatKey = 'lateNight' | 'headliners' | 'frontRow' | 'distance';
 export type Animal = 'Wolf' | 'Lion' | 'Tiger' | 'Cheetah';
 export type Tier = 'Bronze' | 'Silver' | 'Gold' | 'Platinum' | 'Diamond' | 'Legendary' | 'Mythic';
 
+/** The last two need no comparison with other fans: they stand in when the clips can't give two of the others. */
+export type AnyStatKey = StatKey | 'loyalty' | 'allDays';
+
 /** value: how strong the stat is, 0–100, for the ranking and the bar. text: what the fan reads. */
-export type Stat = { key: StatKey; label: string; value: number; text: string };
+export type Stat = { key: AnyStatKey; label: string; value: number; text: string };
 export type Nickname = { name: string; animal: Animal; from: [Stat, Stat] };
 export type Rank = { tier: Tier; topPercent: number };
 
@@ -34,6 +37,10 @@ export type RecapData = {
   /** favouriteFrom: the app knows it, or it is the artist booked for the most sets. */
   mainCharacter?: { mostFilmed: ArtistCount; favourite?: ArtistCount; favouriteFrom?: 'app' | 'schedule'; runnerUp?: ArtistCount };
   peak?: { t: string; night: number; count: number; stage: string | null; artist: string | null };
+  /** The five minutes with the most clips, when they are too few for a peak. */
+  calmPeak?: RecapData['peak'];
+  /** Most filmed first. */
+  artistCounts: ArtistCount[];
   songGuess?: { title: string; artist: string; alternatives: string[] };
   swipeCandidates: string[];
   /** Clip id → where and what it is: "Main · Yeat". Picked clips only. */
@@ -45,6 +52,9 @@ export type RecapData = {
   nightRewind?: { night: number; points: RewindPoint[]; schedule: { stage: PlanStage; sets: SetSpan[] }[] };
   rememberThis?: { clipId?: string; t: string; night: number; stage: string; artist: string; minutes: number; items: number; score: number };
   twin?: Twin;
+  /** Without a twin: the fan who came closest, and how many there were to compare with (unknown when not asked or not shared). */
+  closestFan?: Twin;
+  fansCompared?: number;
   festivalId?: { stats: Stat[]; nicknames: Nickname[]; rank?: Rank };
   /** What festivalId is made of: shares as 0–1, distance in km. Goes to the backend for the percentiles. */
   rawStats?: Partial<Record<StatKey, number>>;
@@ -57,7 +67,9 @@ export type RecapData = {
 export type Aggregates = {
   percentiles?: Partial<Record<StatKey, number>>;
   outRaved?: number;
+  /** The nearest fan, twin or not. */
   twin?: Twin;
+  fansCompared?: number;
   squad?: SquadMate[];
   voteOptions?: VoteOption[];
 };
@@ -78,4 +90,6 @@ export type RecapInput = {
   /** The nights an account was scanned in: without GPS, the backend counts only clips from those. Null for guests. */
   scannedNights?: number[] | null;
   aggregates?: Aggregates;
+  /** The stats this phone measured when it still had the clips. */
+  savedStats?: Partial<Record<StatKey, number>>;
 };

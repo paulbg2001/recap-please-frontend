@@ -4,7 +4,10 @@ import { DEMO_INPUT } from '../data/demo';
 import { clipAt, SLICE_SECONDS } from '../export/supercut';
 import { festivalTime, toItems, toThumbs } from '../prepare';
 import { buildTracks } from '../tracks';
+import { mockRecap } from '../../mockRecap';
+import { recapIdIn, setsTogether } from '../squad';
 import type { Shot } from '../../types';
+import type { Aggregates } from '../types';
 import { animalSvg } from './animalArt';
 import { cardText, playlist, shortHours, storyText } from './text';
 
@@ -16,14 +19,51 @@ describe('the tracklist', () => {
     expect(buildTracks(data).map((t) => t.world)).toEqual([1, 2, 9, 10, 3, 4, 11, 13, 14, 6, 7, 12, 0, 2]);
   });
 
-  it('leaves out what a saved recap cannot tell', () => {
-    expect(buildTracks(shared).map((t) => t.id)).toEqual(['hours', 'main', 'peak', 'home', 'pano', 'vote']);
+  const ids = buildTracks(data).map((t) => t.id);
+  const one = { ...mockRecap, concerts: mockRecap.concerts.slice(0, 1), minutesByStage: { 'Beach Stage': 10 }, totalMinutes: 10 };
+  const first = { id: 'a', kind: 'photo' as const, t: '2026-07-08T21:00:00', picked: true };
+  it.each([
+    ['opened from a link', shared],
+    ['opened from a link, without the program', computeRecap({ recap: mockRecap, items: [], stages: [], lineup: [] })],
+    ['a single photo', computeRecap({ ...DEMO_INPUT, recap: one, items: [first], choices: {}, aggregates: undefined, favourites: undefined, setlists: undefined })],
+    ['a single set, no clips', computeRecap({ recap: one, items: [], stages: [], lineup: [] })],
+  ])('plays the same 14 tracks with less to tell: %s', (_, less) => {
+    const tracks = buildTracks(less);
+    expect(tracks.map((t) => t.id)).toEqual(ids);
+    for (const t of tracks) expect(`${t.label} ${t.title} ${t.body}`).not.toMatch(/undefined|null|NaN|Infinity/);
+    expect(less.nightRewind?.points.length).toBeGreaterThan(0);
+    expect(less.rememberThis).toBeDefined();
+    expect(less.festivalId?.nicknames.length).toBeGreaterThan(0);
+    expect(less.zoneHours.length).toBeGreaterThan(0);
+  });
+
+  it('says what the search for a twin really found', () => {
+    const twin = (aggregates: Aggregates) => buildTracks(computeRecap({ ...DEMO_INPUT, aggregates })).find((t) => t.id === 'twin')?.title;
+    const fan = (overlap: number, sharedSets: number) => ({ anonId: '#1', overlap, sharedSets });
+    expect(twin({ twin: fan(.8, 9), fansCompared: 3 })).toMatch(/^Someone did/);
+    expect(twin({ twin: fan(1, 1), fansCompared: 3 })).toMatch(/^Nobody did/);
+    expect(twin({ fansCompared: 3 })).toMatch(/all yours/);
+    expect(twin({ fansCompared: 0 })).toMatch(/Still looking/);
+    expect(twin({})).toMatch(/Still looking/);
   });
 
   it('only says "you said" when the app knows the favourite', () => {
     const title = (d: typeof data) => buildTracks(d).find((t) => t.id === 'main')?.title;
     expect(title(data)).toMatch(/^You said Playboi Carti/);
     expect(title({ ...data, mainCharacter: { ...data.mainCharacter!, favouriteFrom: 'schedule' } })).toMatch(/^The lineup said/);
+  });
+});
+
+describe('squad', () => {
+  it('finds the recap in a link, a message or a bare code', () => {
+    expect(recapIdIn('Add me! https://recap.test/r/ab12cd34 #RecapPlease')).toBe('ab12cd34');
+    expect(recapIdIn('http://localhost:5173/recap/ab12cd34')).toBe('ab12cd34');
+    expect(recapIdIn(' ab12cd34 ')).toBe('ab12cd34');
+    expect(recapIdIn('hello')).toBeNull();
+  });
+
+  it('counts the sets both caught', () => {
+    expect(setsTogether(mockRecap, [1, 5, 99])).toBe(2);
   });
 });
 

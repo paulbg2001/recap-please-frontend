@@ -1,13 +1,15 @@
 // What App shows for the scroll story: gets the festival program, computes the recap and keeps the fan's answers.
 import { useEffect, useMemo, useState } from 'react';
-import { getFestivalMap, getLineup, getMyVote, getStages, rankStats, sendEvent, sendVote } from '../api';
+import { getFestivalMap, getLineup, getMyVote, getStages, getTwin, rankStats, sendEvent, sendVote } from '../api';
 import { Prep } from '../story/screens/Prep';
-import type { FestivalMap, PhotoPoint, Recap, Shot, Slot, Stage } from '../types';
+import { read, write } from '../profile/localStore';
+import type { FestivalMap, PhotoPoint, Recap, Shot, Slot, Stage, TwinSearch } from '../types';
 import { AppFrame } from '../ui/AppFrame';
 import { computeRecap } from './compute';
 import { DEMO_INPUT, DEMO_SHOTS } from './data/demo';
 import { toItems, toThumbs, turnUpright } from './prepare';
 import { RecapStory, type StoryPlace } from './RecapStory';
+import { useSquad } from './squad';
 import type { Aggregates, StatKey } from './types';
 
 type Props = {
@@ -33,6 +35,27 @@ type Props = {
 };
 
 type Program = { stages: Stage[]; lineup: Slot[]; vote: string | null };
+type RawStats = Partial<Record<StatKey, number>>;
+
+/** How long the story waits for the twin. */
+const TWIN_MS = 2500;
+const statsKey = (recapId: string) => `recap:stats:${recapId}`;
+
+/** Null when it can't be known, or not in time: the track then says how twins are found. */
+function loadTwin(recapId: string): Promise<TwinSearch | null> {
+  return Promise.race([
+    getTwin(recapId).catch(() => null),
+    new Promise<null>((resolve) => { setTimeout(() => resolve(null), TWIN_MS); }),
+  ]);
+}
+
+function savedStats(recapId: string): RawStats | undefined {
+  try {
+    return JSON.parse(read(statsKey(recapId)) ?? 'null') as RawStats | null ?? undefined;
+  } catch {
+    return undefined;
+  }
+}
 
 /** Without the program, the story still tells what the saved recap holds. */
 async function loadProgram(): Promise<Program | null> {
@@ -47,6 +70,8 @@ async function loadProgram(): Promise<Program | null> {
 
 export function RecapScreen({ recap, demo, own, points, shots: readShots, files: picked, choices, question, scannedNights, shareStats, onAnswer, place, avatarUrl, onProfile, onAgain }: Props) {
   const [program, setProgram] = useState<Program | null | 'loading'>(demo ? null : 'loading');
+  const [twin, setTwin] = useState<TwinSearch | null>(null);
+  const { squad, add: addFriend } = useSquad(recap);
   const [answers, setAnswers] = useState<Record<string, number>>(place?.answers ?? {});
   const [upright, setUpright] = useState<ReadonlyMap<string, string>>(new Map());
   const [percentiles, setPercentiles] = useState<Aggregates['percentiles']>(undefined);
@@ -63,9 +88,13 @@ export function RecapScreen({ recap, demo, own, points, shots: readShots, files:
   useEffect(() => {
     if (demo) return;
     let cancelled = false;
-    void loadProgram().then((loaded) => { if (!cancelled) setProgram(loaded); });
+    void Promise.all([loadProgram(), own ? loadTwin(recap.id) : null]).then(([loaded, found]) => {
+      if (cancelled) return;
+      setTwin(found);
+      setProgram(loaded);
+    });
     return () => { cancelled = true; };
-  }, [demo]);
+  }, [demo, own, recap.id]);
 
   useEffect(() => {
     let cancelled = false;
@@ -87,13 +116,18 @@ export function RecapScreen({ recap, demo, own, points, shots: readShots, files:
       lineup: program?.lineup ?? recap.concerts.map((c) => c.slot),
       choices: { ...choices, ...answers },
       scannedNights,
-      aggregates: { percentiles },
+      aggregates: { percentiles, twin: twin?.nearest ?? undefined, fansCompared: twin?.compared ?? undefined },
+      savedStats: own ? savedStats(recap.id) : undefined,
     });
     // Clips the fan has already skipped are not asked about again
     return computed.unplacedClip?.id === question ? computed : { ...computed, unplacedClip: undefined };
     // The larger copies change readShots, never what is computed from it
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [program, demo, recap, points, choices, answers, question, scannedNights, percentiles]);
+  }, [program, demo, recap, points, choices, answers, question, scannedNights, percentiles, twin, own]);
+
+  // Measured from the clips: kept on this phone, so that the festival ID is the same when the recap opens without them
+  const measured = own && !demo && points.length && data?.rawStats ? JSON.stringify(data.rawStats) : null;
+  useEffect(() => { if (measured) write(statsKey(recap.id), measured); }, [measured, recap.id]);
 
   // The rank comes while the story plays: without it, the ID shows the plain numbers
   const ranked = own && !demo && shareStats && data?.festivalId ? JSON.stringify(data.rawStats) : null;
@@ -136,6 +170,9 @@ export function RecapScreen({ recap, demo, own, points, shots: readShots, files:
       onShared={() => { if (own && !demo) void sendEvent(recap.id, 'SHARE'); }}
       onProfile={(left) => onProfile({ ...left, answers })}
       onAgain={own && !demo ? undefined : onAgain}
+      onPickClips={onAgain}
+      squad={demo ? [] : squad}
+      onAddFriend={own && !demo ? addFriend : undefined}
     />
   );
 }

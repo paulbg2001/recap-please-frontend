@@ -2,7 +2,7 @@
 import { createContext, useContext } from 'react';
 import type { FestivalMap } from '../types';
 import type { LookAround } from './engine/LookAround';
-import type { RecapData } from './types';
+import type { RecapData, SquadMate } from './types';
 
 /** A picked photo or video. src: an upright picture of it, or null when this browser can't decode it. */
 export type Thumb = { id: string; src: string | null; label: string; video: boolean; seconds: number | null };
@@ -15,6 +15,13 @@ export type Story = {
   demo: boolean;
   /** Someone else's recap, opened from a link. */
   shared: boolean;
+  /** The friends added on this phone. add: what went wrong, or null; missing when this isn't the fan's own recap. */
+  squad: SquadMate[];
+  addFriend?: (name: string, link: string) => Promise<string | null>;
+  /** The recap can be opened from its link from now on. */
+  openToFriends: () => void;
+  /** Back to the start, to pick clips. */
+  pickClips: () => void;
   thumb: (id: string | undefined) => Thumb | undefined;
   files: Map<string, File>;
   look: LookAround;

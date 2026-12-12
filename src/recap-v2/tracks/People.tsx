@@ -3,6 +3,7 @@ import { useState, type CSSProperties, type FormEvent } from 'react';
 import { formatClock, plural } from '../../lib/format';
 import { copyText } from '../components/copy';
 import { IdCard, Pick, Polaroid } from '../components/parts';
+import { MAX_FRIEND_NAME } from '../squad';
 import { useStory, type WidgetProps } from '../story';
 
 const SQUAD_PATHS = [
@@ -12,7 +13,8 @@ const SQUAD_COLORS = ['#62ff3b', '#ff4fd8', '#f4f4ef'];
 const MAX_NAME = 40;
 
 export function SquadWidget() {
-  const { squad } = useStory().data;
+  const { data, demo, recapId, squad: added, addFriend, openToFriends, shared, pickClips } = useStory();
+  const squad = [...data.squad ?? [], ...added];
   const [invite, setInvite] = useState('Invite your squad');
   return (
     <div className="v-sq v-glass">
@@ -22,7 +24,7 @@ export function SquadWidget() {
         <circle cx="200" cy="70" r="16" fill="none" stroke="#62ff3b" opacity=".5" />
       </svg>
       <ul>
-        {squad?.map((mate, i) => (
+        {squad.map((mate, i) => (
           <li key={mate.name}>
             <i style={{ background: SQUAD_COLORS[(i + 1) % SQUAD_COLORS.length] }} />
             <b>{mate.name}</b>
@@ -33,16 +35,49 @@ export function SquadWidget() {
           </li>
         ))}
       </ul>
-      <button
-        type="button" className="v-pill v-main"
-        onClick={async () => {
-          const copied = await copyText("Sync your Beach, Please! recap with me, let's see where we crossed paths. #RecapPlease");
-          setInvite(copied ? 'Invite copied ✓' : 'Copy blocked here');
-        }}
-      >
-        {invite}
-      </button>
+      {addFriend && <AddFriend onAdd={addFriend} />}
+      {shared ? <button type="button" className="v-pill v-main" onClick={pickClips}>Make yours, then trade links</button> : (
+        <button
+          type="button" className="v-pill v-main"
+          onClick={async () => {
+            const link = demo ? '' : ` ${location.origin}/r/${recapId}`;
+            const copied = await copyText(`Add me to your Beach, Please! squad and let's see where we crossed paths.${link} #RecapPlease`);
+            // The friend can only open a recap its owner has shared
+            if (copied) openToFriends();
+            setInvite(copied ? 'Invite copied ✓' : 'Copy blocked here');
+          }}
+        >
+          {invite}
+        </button>
+      )}
+      {addFriend && <small>Your invite has a link to this recap: whoever gets it can open it.</small>}
     </div>
+  );
+}
+
+function AddFriend({ onAdd }: { onAdd: (name: string, link: string) => Promise<string | null> }) {
+  const [name, setName] = useState('');
+  const [link, setLink] = useState('');
+  const [state, setState] = useState<{ busy: boolean; text: string }>({ busy: false, text: '' });
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    if (state.busy) return;
+    setState({ busy: true, text: '' });
+    const problem = await onAdd(name, link);
+    setState({ busy: false, text: problem ?? `${name.trim()} is in.` });
+    if (problem) return;
+    setName('');
+    setLink('');
+  }
+
+  return (
+    <form className="v-own v-add" onSubmit={submit}>
+      <input type="text" maxLength={MAX_FRIEND_NAME} value={name} onChange={(e) => setName(e.target.value)} placeholder="Friend" aria-label="Friend's name" autoComplete="off" />
+      <input type="text" value={link} onChange={(e) => setLink(e.target.value)} placeholder="Their recap link" aria-label="Their recap link" autoComplete="off" inputMode="url" />
+      <button type="submit" disabled={state.busy || !name.trim() || !link.trim()}>Add</button>
+      <div aria-live="polite">{state.text}</div>
+    </form>
   );
 }
 
@@ -66,24 +101,25 @@ export function RememberWidget() {
 }
 
 export function TwinWidget() {
-  const { twin } = useStory().data;
+  const { data: { twin, closestFan }, demo } = useStory();
   const [answer, setAnswer] = useState<string | null>(null);
-  if (!twin) return null;
+  const fan = twin ?? closestFan;
   return (
     <div className="v-tw">
       <div className="v-twc v-glass">
         <div className="v-av">YOU</div>
-        <div className="v-m"><strong>{Math.round(twin.overlap * 100)}%</strong><span>same route</span></div>
-        <div className="v-av v-alt">{twin.anonId}</div>
+        <div className="v-m"><strong>{fan ? `${Math.round(fan.overlap * 100)}%` : '?'}</strong><span>{fan ? 'same sets' : 'no match yet'}</span></div>
+        <div className="v-av v-alt">{fan?.anonId ?? '#?'}</div>
       </div>
-      <Pick
+      {/* Waves reach nobody yet, so only the demo has them */}
+      {demo && <Pick
         two
         label="Your festival twin"
         options={[{ value: 'hi', text: 'Wave hi' }, { value: 'nah', text: 'Keep it a mystery' }]}
         value={answer}
         reply={answer === 'hi' ? 'Wave sent. If they wave back, you can chat.' : answer === 'nah' ? 'Mystery kept.' : ''}
         onPick={setAnswer}
-      />
+      />}
     </div>
   );
 }

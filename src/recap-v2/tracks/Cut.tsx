@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { shareStory } from '../../share/share';
 import { download } from '../components/copy';
-import { Picture } from '../components/parts';
+import { NeedsClips, Picture } from '../components/parts';
 import { canExportCut, CUT_SECONDS, exportCut, SLICE_SECONDS } from '../export/supercut';
 import { useStory, type WidgetProps } from '../story';
 
@@ -22,6 +22,7 @@ function shuffled<T>(items: T[]): T[] {
 /** New keepers start a new cut. */
 export function CutWidget({ active }: WidgetProps) {
   const { keepers } = useStory();
+  if (!keepers.length) return <NeedsClips title="Nothing to cut here" />;
   return <Cut key={keepers.join()} active={active} />;
 }
 

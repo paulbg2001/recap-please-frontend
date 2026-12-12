@@ -3,7 +3,7 @@
 // Routes and bodies: the API table in tasks/00-reguli-comune.md.
 import { clearSession, getSession, setSession } from './session';
 import type {
-  ActivationStat, ActivationTotals, CheckinRequest, CheckinResult, ConcertStat, CreateRecapRequest, FestivalMap, Heatmap, MatchResult, PersonaStats, PhotoPoint, Raffle, Reach, Recap, RecapEventType, Session, Slot, Stage, Wallet,
+  ActivationStat, ActivationTotals, CheckinRequest, CheckinResult, ConcertStat, CreateRecapRequest, FestivalMap, Heatmap, MatchResult, PersonaStats, PhotoPoint, Raffle, Reach, Recap, RecapEventType, Session, Slot, Stage, TwinSearch, Wallet,
 } from './types';
 
 export const API_URL = import.meta.env.VITE_API_URL ?? 'http://127.0.0.1:8080';
@@ -119,6 +119,11 @@ export function updateRecap(id: string, recap: CreateRecapRequest): Promise<Reca
 /** The fan's festival ID stats → where each stands among all fans, 0–100; null under 10 fans or without shareStats. */
 export function rankStats<K extends string>(recapId: string, stats: Partial<Record<K, number>>): Promise<Partial<Record<K, number | null>>> {
   return getJson(`/api/recaps/${encodeURIComponent(recapId)}/stats`, { method: 'PUT', json: stats });
+}
+
+/** The other fan with the most sets in common. Only for the fan's own recap. */
+export function getTwin(recapId: string): Promise<TwinSearch> {
+  return getJson(`/api/recaps/${encodeURIComponent(recapId)}/twin`);
 }
 
 export function getRecap(id: string): Promise<Recap> {

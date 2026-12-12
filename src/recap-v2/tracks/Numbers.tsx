@@ -33,11 +33,14 @@ export function ReconstructWidget({ active }: WidgetProps) {
 export function HoursWidget({ active }: WidgetProps) {
   const { data, question, answer } = useStory();
   const [picked, setPicked] = useState<string | null>(null);
-  const hours = Math.round(data.hoursAtStages);
+  // Under an hour we count minutes, never "0 hours"
+  const isHours = data.hoursAtStages >= 1;
+  const time = Math.round(data.hoursAtStages * (isHours ? 1 : 60));
+  const unit = isHours ? 'Hour' : 'Minute';
   return (
     <div className="v-duo">
-      <div className="v-big"><CountUp to={hours} active={active} /></div>
-      <div>{hours === 1 ? 'Hour' : 'Hours'}</div>
+      <div className="v-big"><CountUp to={time} active={active} /></div>
+      <div>{time === 1 ? unit : `${unit}s`}</div>
       {question && (
         <Pick
           label="Who were you watching?"
@@ -55,8 +58,8 @@ export function HoursWidget({ active }: WidgetProps) {
 }
 
 export function MainCharacterWidget({ active }: WidgetProps) {
-  const { mainCharacter } = useStory().data;
-  if (!mainCharacter) return null;
+  const { mainCharacter, artistCounts } = useStory().data;
+  if (!mainCharacter) return <Cast artists={artistCounts.slice(0, MAX_CAST)} active={active} />;
   const { mostFilmed, favourite, favouriteFrom, runnerUp } = mainCharacter;
   const other = favourite ?? runnerUp;
   const isTwist = favourite && favourite.name !== mostFilmed.name;
@@ -82,9 +85,28 @@ export function MainCharacterWidget({ active }: WidgetProps) {
   );
 }
 
+const MAX_CAST = 3;
+
+/** Nobody stands out: the top artists side by side. */
+function Cast({ artists, active }: { artists: { name: string; count: number }[]; active: boolean }) {
+  return (
+    <div className="v-mc v-glass">
+      {artists.map((a) => (
+        <div key={a.name} className="v-row v-hot">
+          <small>{artists.length > 1 ? 'CO-STAR' : 'THE WHOLE SHOW'}</small>
+          <b>{a.name}</b>
+          <div className="v-bar"><i style={{ width: `${active ? (a.count / artists[0].count) * 100 : 4}%` }} /></div>
+          <span>{plural(a.count, 'clip')}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export function SongWidget() {
-  const { data: { peak, songGuess }, song, setSong } = useStory();
+  const { data: { peak: best, calmPeak, songGuess }, song, setSong } = useStory();
   const [choice, setChoice] = useState<'yes' | 'no' | null>(song ? 'yes' : null);
+  const peak = best ?? calmPeak;
   if (!peak) return null;
   const where = [peak.artist, peak.stage].filter(Boolean).join(' · ');
   return (

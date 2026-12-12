@@ -9,7 +9,7 @@ import { StoryEngine } from './engine/StoryEngine';
 import { Outro } from './Outro';
 import { StoryContext, type Story, type Thumb } from './story';
 import { buildTracks, HERO_WORLD, OUTRO_WORLD, type Track } from './tracks';
-import type { RecapData } from './types';
+import type { RecapData, SquadMate } from './types';
 import './recap.css';
 
 const DEFAULT_KEEPERS = 5;
@@ -40,6 +40,9 @@ type Props = {
   onShared: () => void;
   onProfile: (place: StoryPlace) => void;
   onAgain?: () => void;
+  onPickClips: () => void;
+  squad: SquadMate[];
+  onAddFriend?: (name: string, link: string) => Promise<string | null>;
 };
 
 /** "You said X. *Camera said Y.*" → words, the starred ones green. */
@@ -58,7 +61,7 @@ function useNickname(recapId: string, count: number): [number, () => void] {
   }];
 }
 
-export function RecapStory({ recapId, data, festivalMap, thumbs, files, artists, demo = false, shared = false, place, avatarUrl, onAnswer, onVote, savedVote, onShared, onProfile, onAgain }: Props) {
+export function RecapStory({ recapId, data, festivalMap, thumbs, files, artists, demo = false, shared = false, place, avatarUrl, onAnswer, onVote, savedVote, onShared, onProfile, onAgain, onPickClips, squad, onAddFriend }: Props) {
   // An answer can change the numbers, but not the tracklist under the fan's feet
   const [tracks] = useState(() => buildTracks(data));
   const [question] = useState(data.unplacedClip);
@@ -98,6 +101,7 @@ export function RecapStory({ recapId, data, festivalMap, thumbs, files, artists,
   const byId = useMemo(() => new Map(thumbs.map((t) => [t.id, t])), [thumbs]);
   const story: Story = {
     recapId, data, festivalMap, demo, shared, files, look, reduced, keepers, setKeepers, question, song, setSong, remembered, setRemembered, nickname, reroll,
+    squad, addFriend: onAddFriend, openToFriends: onShared, pickClips: onPickClips,
     thumb: (id) => (id === undefined ? undefined : byId.get(id)),
     answer: onAnswer,
     vote: myVote ?? savedVote,

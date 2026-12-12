@@ -1,17 +1,19 @@
 // Rules 13–15: the stats, the nickname made from the strongest two, and the rank among everyone.
 import { distanceMeters } from '../../map/mapTransform';
 import type { Slot, Stage } from '../../types';
-import type { Aggregates, Animal, Nickname, Rank, RecapData, Stat, StatKey, Tier } from '../types';
+import type { Aggregates, Animal, Nickname, AnyStatKey, Rank, RecapData, Stat, StatKey, Tier } from '../types';
 import type { Placed } from './placement';
 import { clockMinutes, MINUTE } from './time';
 
-const STATS: Record<StatKey, { label: string; animal: Animal; adjective: string }> = {
+const STATS: Record<AnyStatKey, { label: string; animal: Animal; adjective: string }> = {
   lateNight: { label: 'Late night', animal: 'Wolf', adjective: 'Midnight' },
   headliners: { label: 'Headliners', animal: 'Lion', adjective: 'Electric' },
   frontRow: { label: 'Front row', animal: 'Tiger', adjective: 'Fearless' },
   distance: { label: 'Distance', animal: 'Cheetah', adjective: 'Wild' },
+  loyalty: { label: 'Loyalty', animal: 'Lion', adjective: 'Loyal' },
+  allDays: { label: 'Nights out', animal: 'Wolf', adjective: 'Tireless' },
 };
-const KEYS = Object.keys(STATS) as StatKey[];
+const KEYS: StatKey[] = ['lateNight', 'headliners', 'frontRow', 'distance'];
 /** By rank: the animal comes from the first stat, the adjective from the second. */
 const REROLL = [[0, 1], [1, 0], [0, 2], [2, 1], [1, 3], [3, 0]];
 /** 02:00 to 06:00, in minutes since midnight. */
@@ -79,7 +81,7 @@ export function nicknames(stats: Stat[], tier?: Tier): Nickname[] {
   });
 }
 
-function toStat(key: StatKey, raw: number, percentile?: number): Stat {
+function toStat(key: AnyStatKey, raw: number, percentile?: number): Stat {
   const { label } = STATS[key];
   if (percentile !== undefined) return { key, label, value: percentile, text: String(Math.round(percentile)) };
   if (key !== 'distance') return { key, label, value: Math.round(raw * 100), text: `${Math.round(raw * 100)}%` };
@@ -87,7 +89,9 @@ function toStat(key: StatKey, raw: number, percentile?: number): Stat {
   return { key, label, value: Math.min(100, (raw / FULL_DISTANCE_KM) * 100), text };
 }
 
-export function festivalId(raw: Partial<Record<StatKey, number>>, percentiles: Aggregates['percentiles'] = {}): RecapData['festivalId'] {
+/** spare: shares as 0–1, used only when fewer than two of the others have anything to tell. */
+export function festivalId(raw: Partial<Record<StatKey, number>>, percentiles: Aggregates['percentiles'] = {},
+  spare: Partial<Record<'loyalty' | 'allDays', number>> = {}): RecapData['festivalId'] {
   const measured = KEYS.filter((key) => raw[key] !== undefined);
   const ranked = measured.flatMap((key) => percentiles[key] ?? []);
   // All of them or none: a percentile next to a plain share can't be compared
@@ -95,7 +99,12 @@ export function festivalId(raw: Partial<Record<StatKey, number>>, percentiles: A
   const stats = measured.map((key) => toStat(key, raw[key] ?? 0, complete ? percentiles[key] : undefined)).sort((a, b) => b.value - a.value);
   // "0 m walked" is nothing to show. The name is made from two stats
   const telling = stats.filter((s) => s.value >= 1);
-  if (telling.length < 2) return undefined;
+  if (telling.length < 2) {
+    const plain = measured.map((key) => toStat(key, raw[key] ?? 0));
+    const more = (['loyalty', 'allDays'] as const).flatMap((key) => (spare[key] === undefined ? [] : [toStat(key, spare[key])]));
+    const all = [...plain, ...more].filter((s) => s.value >= 1).sort((a, b) => b.value - a.value);
+    return all.length < 2 ? undefined : { stats: all, nicknames: nicknames(all) };
+  }
   const rank = complete ? rankOf(ranked) : undefined;
   return { stats: telling, nicknames: nicknames(telling, rank?.tier), rank };
 }

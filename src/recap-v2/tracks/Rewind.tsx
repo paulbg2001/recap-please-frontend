@@ -31,7 +31,7 @@ export function RewindWidget({ active }: WidgetProps) {
   }, [playing]);
   if (playing && t >= NIGHT_MINUTES) setPlaying(false);
 
-  if (!nightRewind) return null;
+  if (!nightRewind) return <div className="v-need v-glass"><b>Before sunset</b><p>All your sets were in daylight.</p></div>;
   const { points, schedule } = nightRewind;
   const dot = dotAt(points, t);
   const near = points.filter((p) => p.clipId && Math.abs(p.tMin - t) < NEAR).sort((a, b) => Math.abs(a.tMin - t) - Math.abs(b.tMin - t))[0];

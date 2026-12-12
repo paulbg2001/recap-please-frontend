@@ -2,7 +2,7 @@
 import { useState, type PointerEvent } from 'react';
 import { plural } from '../../lib/format';
 import { buzz } from '../../ui/buzz';
-import { Picture } from '../components/parts';
+import { NeedsClips, Picture } from '../components/parts';
 import { clipLength } from '../components/text';
 import { useStory } from '../story';
 
@@ -18,6 +18,8 @@ export function SwipeWidget() {
   const [drag, setDrag] = useState<{ x: number; dx: number } | null>(null);
   const current = choices.length;
   const kept = order.filter((_, i) => choices[i]);
+
+  if (!order.length) return <NeedsClips title="Nothing to swipe here" />;
 
   function decide(keep: boolean) {
     if (current >= order.length) return;
@@ -77,7 +79,7 @@ export function SwipeWidget() {
           <div className="v-swdone">
             <b><span className="v-g">{kept.length}</span> {kept.length === 1 ? 'keeper' : 'keepers'}</b>
             <div className="v-swc">
-              {kept.length >= MIN_KEEPERS ? "They're now in your Replay and your 15-second cut." : `Keep at least ${MIN_KEEPERS} to change your 15-second cut.`}
+              {kept.length >= MIN_KEEPERS ? "They're now in your Replay and your 15-second cut." : order.length < MIN_KEEPERS ? 'Pick more clips next time for a real deck.' : `Keep at least ${MIN_KEEPERS} to change your 15-second cut.`}
             </div>
             <button type="button" className="v-pill" onClick={() => setChoices([])}>Swipe again</button>
           </div>

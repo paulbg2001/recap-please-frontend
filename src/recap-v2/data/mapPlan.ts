@@ -22,7 +22,14 @@ function position(value: number, all: number[]): number {
   return size ? (value - min) / size : .5;
 }
 
-export function planOf(stages: Stage[]): PlanStage[] {
+/** names: the stages the recap knows, for when the program didn't load. */
+export function planOf(stages: Stage[], names: string[] = []): PlanStage[] {
+  if (!stages.length) {
+    return [...new Set(names)].map((name, i, all) => ({
+      name, label: label(name), lat: 0, lng: 0,
+      ...(KNOWN[label(name)] ?? { x: 300 * (i + .5) / all.length, y: 100, w: 70, h: 30, color: COLORS[i % COLORS.length] }),
+    }));
+  }
   const music = stages.filter((s) => s.type === 'STAGE');
   if (music.every((s) => KNOWN[label(s.name)])) {
     return music.map((s) => ({ name: s.name, label: label(s.name), lat: s.lat, lng: s.lng, ...KNOWN[label(s.name)] }));
