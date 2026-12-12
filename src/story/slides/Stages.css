@@ -1,0 +1,25 @@
+.s-stages { display: flex; flex-direction: column; }
+.s-stages h2 { font-size: 19cqw; line-height: .95; margin: 2cqh 0 3cqh; }
+.s-stages h2.long { font-size: 14cqw; }
+.stagemap { position: relative; height: 30cqh; flex-shrink: 0; margin-bottom: 3cqh; border-radius: 4cqw; overflow: hidden;
+  background: radial-gradient(80% 80% at 50% 120%, #0c2c0c, #070907); box-shadow: inset 0 0 0 1px var(--color-edge); }
+.stagemap .sea { position: absolute; left: -10%; right: -10%; bottom: -30%; height: 55%; border-radius: 50% 50% 0 0; background: #04140a; box-shadow: 0 -2px 0 #00ff0030; }
+.spot { position: absolute; appearance: none; border: 0; padding: 0; cursor: pointer; transform: translate(-50%, -50%); border-radius: 50%;
+  background: radial-gradient(circle, #00ff00cc, #00ff0022 60%, transparent 70%); animation: pulse 1.8s ease-in-out infinite; }
+@keyframes pulse { 50% { transform: translate(-50%, -50%) scale(1.18); filter: brightness(1.4); } }
+.spot.sel { box-shadow: 0 0 0 2px var(--color-ink); }
+.spot b { position: absolute; top: 105%; left: 50%; transform: translateX(-50%); font: 800 2.8cqw/1 var(--font-sans); letter-spacing: .1em;
+  text-transform: uppercase; white-space: nowrap; color: var(--color-ink); }
+.map-hint { position: absolute; top: 3cqw; right: 3cqw; font: 800 2.8cqw/1 var(--font-sans); letter-spacing: .1em; text-transform: uppercase;
+  color: var(--color-green); animation: blink 1.4s infinite; pointer-events: none; }
+.stage-pop { position: absolute; left: 3cqw; right: 3cqw; bottom: 3cqw; display: flex; flex-wrap: wrap; gap: 1.6cqw; pointer-events: none; }
+.stage-pop span { font: 400 4.4cqw/1 var(--font-display); text-transform: uppercase; padding: 1.8cqw 3cqw; border-radius: 999px;
+  background: var(--color-ink); color: #000; animation: pop .45s var(--ease-pop) both; animation-delay: var(--d, 0s); }
+@keyframes pop { from { transform: scale(0) rotate(-12deg); opacity: 0; } }
+.rows { display: grid; gap: 2.4cqh; }
+.row .lbl { display: flex; justify-content: space-between; gap: 3cqw; font: 800 3.6cqw/1 var(--font-sans); text-transform: uppercase;
+  letter-spacing: .06em; margin-bottom: 1cqh; }
+.row .lbl span:last-child { color: var(--color-green); white-space: nowrap; }
+.row .track { height: 2.4cqw; border-radius: 999px; background: var(--color-edge); overflow: hidden; }
+.row .fill { height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--color-green-3), var(--color-green));
+  box-shadow: 0 0 16px #00ff0080; transition: width 1.4s var(--ease-out); }

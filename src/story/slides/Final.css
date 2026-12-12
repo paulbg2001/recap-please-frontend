@@ -1,0 +1,24 @@
+.s-final { display: flex; flex-direction: column; align-items: center; }
+.poster { width: 76cqw; aspect-ratio: 9 / 16; max-height: 64cqh; flex-shrink: 0; border-radius: 4cqw; position: relative; overflow: hidden;
+  margin-top: 1cqh; padding: 6cqw; display: flex; flex-direction: column; color: #000; cursor: pointer; touch-action: none;
+  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .15s; box-shadow: 0 40px 90px -20px #00ff0070;
+  background: radial-gradient(110% 60% at 50% 0%, var(--color-green) 0%, #00a800 30%, var(--color-bg) 70%);
+  animation: slam .9s var(--ease-spring); }
+@keyframes slam { from { transform: scale(1.6) rotate(-6deg); opacity: 0; } }
+.poster .p-title { font-size: 13cqw; line-height: 1.02; }
+.poster .p-year { font: 800 2.7cqw/1.3 var(--font-sans); letter-spacing: .08em; margin-top: 1.5cqw; text-transform: uppercase; }
+.poster .p-strip { position: relative; flex: 1; margin: 2cqw 0; }
+.poster .p-strip i { position: absolute; top: 50%; width: 30%; aspect-ratio: 3 / 4; border: 1.2cqw solid var(--color-ink); border-bottom-width: 4cqw;
+  border-radius: 2cqw; box-shadow: 0 12px 24px #000a; transform: translateY(-50%) rotate(var(--r)); }
+.poster .p-strip i:nth-child(1) { left: 6%; --r: -10deg; background: radial-gradient(circle at 40% 30%, #ff3df2, transparent 40%), linear-gradient(#1b0b3a, #050505); }
+.poster .p-strip i:nth-child(2) { left: 35%; --r: 4deg; z-index: 1; background: radial-gradient(circle at 55% 35%, #00ff00, transparent 40%), linear-gradient(#002b10, #050505); }
+.poster .p-strip i:nth-child(3) { left: 64%; --r: 12deg; background: radial-gradient(circle at 50% 70%, #ffd36e, transparent 45%), linear-gradient(#ff6a3d, #1d0b2b); }
+.poster .p-grid { margin-top: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 3.5cqw 3cqw; color: var(--color-ink); }
+.poster .p-grid div { min-width: 0; font: 700 2.6cqw/1.2 var(--font-sans); text-transform: uppercase; letter-spacing: .08em; }
+.poster .p-grid b { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: 400 9cqw/.9 var(--font-display);
+  letter-spacing: 0; color: var(--color-green); }
+.poster .p-foot { margin-top: 5cqw; display: flex; justify-content: space-between; gap: 2cqw; font: 800 2.6cqw/1 var(--font-sans);
+  letter-spacing: .14em; color: var(--color-mute); text-transform: uppercase; }
+.final-actions { display: flex; gap: 3cqw; margin-top: 3.5cqh; width: 100%; }
+.final-actions .btn { flex: 1; padding: 0; }
+.final-actions .btn:disabled { opacity: .5; }
