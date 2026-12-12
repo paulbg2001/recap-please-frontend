@@ -9,7 +9,7 @@ import { OverviewPage } from './pages/OverviewPage';
 import { ProgramPage } from './pages/ProgramPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { ActivationsPage } from './activations/ActivationsPage';
-import { RafflePage } from './pages/SoonPages';
+import { RafflePage } from './raffle/RafflePage';
 import { ADMIN_PAGES, pageFromPath, pageInfo, type AdminPageKey } from './routes';
 import { isSimulated, setSimulated as saveSimulated } from './simulated';
 import { AdminButton, AdminToast, PageHeader } from './ui/components';
