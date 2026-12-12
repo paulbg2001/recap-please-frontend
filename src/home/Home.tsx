@@ -12,11 +12,12 @@ type HomeProps = {
   names: string[];
   onRecap: () => void;
   onPoints: () => void;
+  onProfile: () => void;
   /** Back to the login page; also signs out. */
   onLeave: () => void;
 };
 
-export function Home({ account, names, onRecap, onPoints, onLeave }: HomeProps) {
+export function Home({ account, names, onRecap, onPoints, onProfile, onLeave }: HomeProps) {
   return (
     <Hero names={names} words={['Hey,', account?.name ?? 'raver']} tag={<Tag>{account ? `Demo · ${accountLabel(account)}` : 'Guest'}</Tag>}>
       <div className="home-sections">
@@ -27,6 +28,10 @@ export function Home({ account, names, onRecap, onPoints, onLeave }: HomeProps) 
         <button type="button" className="home-card" onClick={onPoints}>
           <Display as="h2">Points &amp; prizes</Display>
           <p>Coming soon.</p>
+        </button>
+        <button type="button" className="home-card" onClick={onProfile}>
+          <Display as="h2">My Profile</Display>
+          <p>Your cards, your nights, your years.</p>
         </button>
       </div>
       <button type="button" className="linkbtn mx-auto mt-[1.5cqh] block" onClick={onLeave}>{account ? 'Log out' : 'Log in instead'}</button>

@@ -3,9 +3,8 @@ import { useLayoutEffect, useRef, useState, type PointerEvent } from 'react';
 import type { SlideProps } from '../../types';
 import { buzz } from '../../ui/buzz';
 import { confetti } from '../../ui/confetti';
-import { Display } from '../../ui/Display';
 import { Kicker } from '../../ui/Kicker';
-import { tiltHandlers } from '../tilt';
+import { PersonaCard } from '../PersonaCard';
 import './Persona.css';
 
 /** Scratch line width, in CSS px. */
@@ -54,10 +53,6 @@ function clearedRatio(canvas: HTMLCanvasElement): number {
 }
 
 export function Persona({ recap }: SlideProps) {
-  const { name, line } = recap.persona;
-  const words = name.split(' ');
-  const last = words.pop();
-  const long = name.split(' ').some((word) => word.length > 7);
   const canvas = useRef<HTMLCanvasElement>(null);
   const scratch = useRef({ last: null as { x: number; y: number } | null, moves: 0, touched: false });
   const [revealed, setRevealed] = useState(false);
@@ -111,17 +106,7 @@ export function Persona({ recap }: SlideProps) {
       <Kicker className="rise">Your festival type</Kicker>
       <p className="sub rise [--d:.1s]">Scratch the card.</p>
       <div className="cardwrap">
-        <div className="holo" data-interactive {...tiltHandlers}>
-          <div className="inner">
-            <div className="moon" />
-            <div>
-              <Display className={long ? 'name long' : 'name'}>
-                {words.join(' ')} <span className="text-green">{last}</span>
-              </Display>
-              <p>{line}</p>
-            </div>
-          </div>
-          <div className="shine" />
+        <PersonaCard persona={recap.persona}>
           <canvas
             ref={canvas}
             className={revealed ? 'gone' : ''}
@@ -131,7 +116,7 @@ export function Persona({ recap }: SlideProps) {
             onPointerUp={stop}
             onPointerCancel={stop}
           />
-        </div>
+        </PersonaCard>
       </div>
     </div>
   );

@@ -6,7 +6,11 @@
 .bar.manual.cur i { width: 100% !important; background: var(--color-green); animation: blink 1.2s infinite; }
 .story-top { position: absolute; top: calc(5cqh + env(safe-area-inset-top)); left: 4cqw; right: 4cqw; z-index: 20; display: flex;
   justify-content: space-between; align-items: center; font: 800 3cqw/1 var(--font-sans); letter-spacing: .1em; text-transform: uppercase; }
-.story-top > span:last-child { color: var(--color-mute); }
+.story-top .year { margin-left: auto; color: var(--color-mute); }
+/* Tall enough to tap, without making the line it sits on taller */
+.story-top button { appearance: none; border: 0; background: none; cursor: pointer; height: 11cqw; margin: -4cqw -2cqw -4cqw 1cqw; padding: 0 2cqw;
+  color: var(--color-green); font: inherit; letter-spacing: inherit; text-transform: inherit; }
+.story-top button:focus-visible { outline: 2px solid var(--color-green); border-radius: 999px; }
 .story.paused .slide, .story.paused .slide *, .story.paused .bar i { animation-play-state: paused !important; }
 .slide { position: absolute; inset: 0; padding: calc(14cqh + env(safe-area-inset-top)) 7cqw calc(8cqh + env(safe-area-inset-bottom));
   display: flex; flex-direction: column; overflow: hidden; animation: slide-in .35s linear both; }

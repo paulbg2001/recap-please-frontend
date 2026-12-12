@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { mockRecap } from '../mockRecap';
-import { formatClock, formatDuration, plural } from './format';
+import { formatClock, formatDate, formatDuration, plural } from './format';
 
 describe('format', () => {
   it('formats durations the way people say them', () => {
@@ -11,6 +11,10 @@ describe('format', () => {
 
   it('reads the clock from festival-local time', () => {
     expect(formatClock('2026-07-11T05:12:00')).toBe('05:12');
+  });
+
+  it('writes dates without moving them to another time zone', () => {
+    expect(formatDate('2026-07-13T00:05:00')).toBe('13 Jul 2026');
   });
 
   it('pluralizes', () => {

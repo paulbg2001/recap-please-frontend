@@ -6,22 +6,28 @@
 //   intro ─demo─▶ loading (no photos) ─▶ story on mockRecap
 //   /recap/{id} or /r/{id} (share link; preview bots get the backend page) ─▶ getRecap ─▶ story, on the last slide
 //   login (demo accounts, N6) or guest ─▶ home ─▶ intro (the recap) or points (placeholder); the top menu links these three
+//   My Profile opens from the home, the top menu and the story, and goes back to that same screen
 //   ?check: after loading, the C1 check screen (what was read + timings) instead of the story
 //   /admin (C4): the organizer dashboard; an organizer who logs in on the first page lands there too
 import { useEffect, useRef, useState } from 'react';
-import { ApiError, createRecap, getLineup, getRecap, match, sendEvent } from './api';
+import { ApiError, createRecap, getLineup, getPersonaStats, getRecap, isMyRecap, match, sendEvent } from './api';
 import { Login } from './account/Login';
 import { AdminPage } from './admin/AdminPage';
 import { Home } from './home/Home';
 import { mockRecap, mockShots } from './mockRecap';
 import { TopNav, type Section } from './nav/TopNav';
 import { PointsSoon } from './points/PointsSoon';
+import { hasRecap, loadHistory, recordRecap } from './profile/history';
+import { Profile } from './profile/Profile';
+import { profileId } from './profile/profileId';
+import { rarestCard } from './profile/rarity';
+import { useAvatar } from './profile/useAvatar';
 import { Prep } from './story/screens/Prep';
 import { Intro } from './story/screens/Intro';
 import { clearSession, getSession } from './session';
-import { SLIDES } from './story/slides';
-import { StoryPlayer } from './story/StoryPlayer';
-import type { DemoAccount, PhotoMatch, PhotoPoint, Recap, Session, Shot } from './types';
+import { SLIDES, withRarest } from './story/slides';
+import { StoryPlayer, type SlideDef } from './story/StoryPlayer';
+import type { DemoAccount, PersonaStats, PhotoMatch, PhotoPoint, Recap, Session, Shot } from './types';
 import { AppFrame } from './ui/AppFrame';
 import { toast } from './ui/toastStore';
 import { Ambiguous } from './upload/Ambiguous';
@@ -42,18 +48,25 @@ type Screen =
   | { name: 'ambiguous'; questions: PhotoMatch[] }
   | { name: 'building' }
   | { name: 'opening' }
-  | { name: 'story'; initialSlide: number }
+  | { name: 'story'; initialSlide: number; slides: SlideDef[] }
+  | { name: 'profile'; from: Screen }
   | { name: 'check' }
   | { name: 'error'; kind: FlowErrorKind };
 
 /** More questions than this and the fan gives up: the remaining ambiguous photos are left out. */
 const MAX_QUESTIONS = 5;
-const SECTION_SCREENS: Record<Section, Screen> = { home: { name: 'home' }, recap: { name: 'intro' }, points: { name: 'points' } };
+/** How long an opened recap waits for the profile's extras (whose it is, card rarity) before it shows without them. */
+const EXTRAS_MS = 1500;
+const SECTION_SCREENS: Record<Exclude<Section, 'profile'>, Screen> = { home: { name: 'home' }, recap: { name: 'intro' }, points: { name: 'points' } };
 const DEMO_ARTISTS = [...new Set(mockRecap.concerts.map((c) => c.slot.artist))];
 
 /** /recap/{id}, or the share link /r/{id}: Caddy gives people the app there, and only preview bots the backend page (A6). */
 function recapIdFromPath(): string | null {
   return /^\/(?:recap|r)\/([A-Za-z0-9_-]+)\/?$/.exec(location.pathname)?.[1] ?? null;
+}
+
+function within<T>(promise: Promise<T>, ms: number, fallback: T): Promise<T> {
+  return Promise.race([promise, new Promise<T>((resolve) => setTimeout(() => resolve(fallback), ms))]);
 }
 
 const CHECK_MODE = new URLSearchParams(location.search).has('check');
@@ -74,6 +87,8 @@ function FanApp() {
   const [entered, setEntered] = useState(saved !== null);
   // null = guest
   const [account, setAccount] = useState<DemoAccount | null>(saved?.account ?? null);
+  const profile = profileId(account);
+  const avatar = useAvatar(profile);
   const [prepLine, setPrepLine] = useState(0);
   const [files, setFiles] = useState<File[]>([]);
   const [points, setPoints] = useState<PhotoPoint[]>([]);
@@ -85,6 +100,18 @@ function FanApp() {
   const questions = useRef<PhotoMatch[]>([]);
   // A new pick or a restart makes answers from an older one land nowhere
   const run = useRef(0);
+  // How common each persona is; null until it arrives, or when it can't
+  const personaStats = useRef<PersonaStats | null>(null);
+  // The recap on screen is the fan's: not the demo, not a friend's
+  const ownRecap = useRef(false);
+
+  const loadPersonaStats = () => getPersonaStats().then(
+    (stats) => { personaStats.current = stats; },
+    () => { /* the story goes without the rarest card */ },
+  );
+  const slidesFor = (owner: string) => (
+    ownRecap.current ? withRarest(SLIDES, rarestCard(loadHistory(owner), personaStats.current)) : SLIDES
+  );
 
   useEffect(() => {
     if (!entered) return;   // not before the login: it would start a guest session
@@ -96,20 +123,35 @@ function FanApp() {
 
   useEffect(() => {
     if (!sharedId) return;
+    const owner = profileId(saved?.account ?? null);
+    const current = run.current;
+    const mine = hasRecap(owner, sharedId) ? Promise.resolve(true) : isMyRecap(sharedId).catch(() => false);
+    const stats = loadPersonaStats();
     getRecap(sharedId).then(
-      (saved) => {
+      async (opened) => {
         // A friend opening a share link: Caddy sends people here directly, so the visit is counted here (A6)
-        if (location.pathname.startsWith('/r/')) void sendEvent(saved.id, 'LINK_VISIT');
-        setRecap(saved);
+        if (location.pathname.startsWith('/r/')) void sendEvent(opened.id, 'LINK_VISIT');
+        const own = mine.then(async (yes) => {
+          if (yes) {
+            recordRecap(owner, opened);
+            await stats;
+          }
+          return yes;
+        });
+        const isOwn = await within(own, EXTRAS_MS, false);
+        if (run.current !== current) return;   // cancelled meanwhile
+        ownRecap.current = isOwn;
+        const slides = slidesFor(owner);
+        setRecap(opened);
         setShots([]);
-        setScreen({ name: 'story', initialSlide: SLIDES.length - 1 });
+        setScreen({ name: 'story', initialSlide: slides.length - 1, slides });
       },
       (e: unknown) => {
         const status = e instanceof ApiError ? e.status : 0;
         setScreen({ name: 'error', kind: status === 401 ? 'SESSION' : status === 404 ? 'MISSING' : 'NETWORK' });
       },
     );
-  }, [sharedId]);
+  }, [sharedId, saved]);
 
   useEffect(() => {
     if (screen.name !== 'prep') return;
@@ -132,6 +174,8 @@ function FanApp() {
   const startLoading = (picked: File[]) => {
     run.current++;
     questions.current = [];
+    ownRecap.current = false;
+    if (picked.length) void loadPersonaStats();
     setFiles(picked);
     setPoints([]);
     setShots([]);
@@ -146,6 +190,8 @@ function FanApp() {
     try {
       const saved = await createRecap({ photos, choices, shareStats });
       if (run.current !== current) return false;
+      recordRecap(profile, saved);
+      ownRecap.current = true;
       setRecap(saved);
       setSets(saved.concerts.length);
       history.replaceState(null, '', `/recap/${saved.id}`);
@@ -218,17 +264,19 @@ function FanApp() {
     void matchAndBuild(read);
   };
 
+  const startStory = () => setScreen({ name: 'story', initialSlide: 0, slides: slidesFor(profile) });
+
   const onLoaded = () => {
     void warmUpLarge(files, shots, (big) => setShots((all) => all.map((s) => (s.id === big.id ? big : s))));
     if (CHECK_MODE && files.length) setScreen({ name: 'check' });
     else if (questions.current.length) setScreen({ name: 'ambiguous', questions: questions.current });
-    else setScreen({ name: 'story', initialSlide: 0 });
+    else startStory();
   };
 
   const onAnswered = async (choices: Record<string, number>) => {
     const current = ++run.current;
     setScreen({ name: 'building' });
-    if (await buildRecap(points, choices, current)) setScreen({ name: 'story', initialSlide: 0 });
+    if (await buildRecap(points, choices, current)) startStory();
   };
 
   const onErrorAction = () => {
@@ -237,7 +285,7 @@ function FanApp() {
     if (screen.name === 'error' && screen.kind === 'NETWORK' && points.length) {
       const current = ++run.current;
       setScreen({ name: 'building' });
-      void buildRecap(points, {}, current).then((ok) => { if (ok) setScreen({ name: 'story', initialSlide: 0 }); });
+      void buildRecap(points, {}, current).then((ok) => { if (ok) startStory(); });
     } else backToIntro();
   };
 
@@ -262,16 +310,29 @@ function FanApp() {
     if (location.pathname !== '/') history.replaceState(null, '', '/');
     setScreen({ name: 'login' });
   };
-  const open = (next: Section) => setScreen(SECTION_SCREENS[next]);
+  const openProfile = (from: Screen) => setScreen({ name: 'profile', from });
+  const open = (next: Section) => (next === 'profile' ? openProfile(screen) : setScreen(SECTION_SCREENS[next]));
 
   return (
     <AppFrame>
       {(screen.name === 'intro' || screen.name === 'points') && (
-        <TopNav active={screen.name === 'intro' ? 'recap' : 'points'} accountName={account?.name ?? null} onOpen={open} />
+        <TopNav
+          active={screen.name === 'intro' ? 'recap' : 'points'}
+          accountName={account?.name ?? null}
+          avatarUrl={avatar.url}
+          onOpen={open}
+        />
       )}
       {screen.name === 'login' && <Login names={artists} onLogin={enter} onGuest={() => enter(null)} />}
       {screen.name === 'home' && (
-        <Home account={account} names={artists} onRecap={() => open('recap')} onPoints={() => open('points')} onLeave={leave} />
+        <Home
+          account={account}
+          names={artists}
+          onRecap={() => open('recap')}
+          onPoints={() => open('points')}
+          onProfile={() => open('profile')}
+          onLeave={leave}
+        />
       )}
       {screen.name === 'intro' && (
         <Intro
@@ -289,7 +350,16 @@ function FanApp() {
       {screen.name === 'building' && <Prep message="Building your recap…" progress={null} onCancel={backToIntro} />}
       {screen.name === 'opening' && <Prep message="Opening this recap…" progress={null} onCancel={backToIntro} />}
       {screen.name === 'story' && recap && (
-        <StoryPlayer slides={SLIDES} recap={recap} shots={shots} initialSlide={screen.initialSlide} />
+        <StoryPlayer
+          slides={screen.slides}
+          recap={recap}
+          shots={shots}
+          initialSlide={screen.initialSlide}
+          onProfile={(index) => openProfile({ ...screen, initialSlide: index })}
+        />
+      )}
+      {screen.name === 'profile' && (
+        <Profile profile={profile} account={account} avatar={avatar} onBack={() => setScreen(screen.from)} onMakeRecap={backToIntro} />
       )}
       {screen.name === 'check' && <ShotsCheck points={points} shots={shots} timing={getLastReport()} onRestart={backToIntro} />}
       {screen.name === 'error' && <FlowError kind={screen.kind} onAction={onErrorAction} />}

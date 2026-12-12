@@ -3,7 +3,7 @@
 // Routes and bodies: the API table in tasks/00-reguli-comune.md.
 import { clearSession, getSession, setSession } from './session';
 import type {
-  ConcertStat, CreateRecapRequest, Heatmap, MatchResult, PhotoPoint, Reach, Recap, RecapEventType, Session, Slot, Stage,
+  ConcertStat, CreateRecapRequest, Heatmap, MatchResult, PersonaStats, PhotoPoint, Reach, Recap, RecapEventType, Session, Slot, Stage,
 } from './types';
 
 export const API_URL = import.meta.env.VITE_API_URL ?? 'http://127.0.0.1:8080';
@@ -106,6 +106,15 @@ export function createRecap(recap: CreateRecapRequest): Promise<Recap> {
 
 export function getRecap(id: string): Promise<Recap> {
   return getJson(`/api/recaps/${encodeURIComponent(id)}`);
+}
+
+/** A shared recap opens for anyone; only its owner's profile may keep it. */
+export async function isMyRecap(id: string): Promise<boolean> {
+  return (await getJson<{ mine: boolean }>(`/api/recaps/${encodeURIComponent(id)}/mine`)).mine;
+}
+
+export function getPersonaStats(): Promise<PersonaStats> {
+  return getJson('/api/stats/personas');
 }
 
 /** Events are counters: a lost one never breaks the flow. */

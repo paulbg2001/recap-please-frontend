@@ -7,11 +7,18 @@ import './StoryPlayer.css';
 /** duration in ms; 0 = manual, the fan taps to continue. */
 export type SlideDef = { key: string; duration: number; Component: FC<SlideProps> };
 
-type Props = { slides: SlideDef[]; recap: Recap; shots: Shot[]; initialSlide?: number };
+type Props = {
+  slides: SlideDef[];
+  recap: Recap;
+  shots: Shot[];
+  initialSlide?: number;
+  /** Opens My Profile; gets the current slide, to come back to it. */
+  onProfile?: (index: number) => void;
+};
 
 const HOLD_MS = 220;
 
-export function StoryPlayer({ slides, recap, shots, initialSlide = 0 }: Props) {
+export function StoryPlayer({ slides, recap, shots, initialSlide = 0, onProfile }: Props) {
   // visit is part of the slide's key: each visit remounts it, so its animations start over
   const [{ index, visit }, setPosition] = useState(() => ({
     index: Math.min(Math.max(initialSlide || 0, 0), slides.length - 1),
@@ -122,7 +129,8 @@ export function StoryPlayer({ slides, recap, shots, initialSlide = 0 }: Props) {
       </div>
       <div className="story-top">
         <span>Recap, <span className="text-green">Please!</span></span>
-        <span>BP {recap.festival.year}</span>
+        <span className="year">BP {recap.festival.year}</span>
+        {onProfile && <button type="button" data-interactive onClick={() => onProfile(index)}>My Profile</button>}
       </div>
       <div key={`${slide.key}-${visit}`} className="slide" data-k={slide.key}>
         <slide.Component recap={recap} shots={shots} active />

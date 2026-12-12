@@ -1,0 +1,163 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { DemoAccount, PersonaKey, PersonaStats } from '../types';
+import { SLIDES, withRarest } from '../story/slides';
+import { hasRecap, loadHistory, recordRecap } from './history';
+import { profileId } from './profileId';
+import { rarestCard, rarityLine } from './rarity';
+import { seasons, summarize } from './summary';
+import { recapOf } from './testRecaps';
+
+const alex: DemoAccount = { id: 'demo-alex', name: 'Alex', ticket: 'GA', nights: [1, 2, 3] };
+const maria: DemoAccount = { ...alex, id: 'demo-maria', name: 'Maria' };
+
+const first = recapOf('aaaaaaaa', '2026-07-11T10:00:00', 'NIGHT_OWL', [
+  ['Yeat', '2026-07-08T22:00:00', 50], ['Tyla', '2026-07-09T00:00:00', 60],
+]);
+// The same festival again: Yeat's set is in both, longer here
+const second = recapOf('bbbbbbbb', '2026-07-13T10:00:00', 'EXPLORER', [
+  ['Yeat', '2026-07-08T22:00:00', 70], ['Yeat', '2026-07-10T21:00:00', 30],
+]);
+const nextYear = recapOf('cccccccc', '2027-07-12T10:00:00', 'NIGHT_OWL', [['Tyla', '2027-07-08T22:00:00', 45]]);
+
+let disk: Map<string, string>;
+beforeEach(() => {
+  disk = new Map();
+  vi.stubGlobal('localStorage', {
+    getItem: (key: string) => disk.get(key) ?? null,
+    setItem: (key: string, value: string) => void disk.set(key, value),
+  });
+});
+afterEach(() => vi.unstubAllGlobals());
+
+/** A profile of its own for each test: the in-memory copy outlives them. */
+let n = 0;
+const someone = () => `account:test-${++n}`;
+const saved = (...recaps: (typeof first)[]) => {
+  const profile = someone();
+  recaps.forEach((r) => recordRecap(profile, r));
+  return loadHistory(profile);
+};
+
+describe('profileId', () => {
+  it('follows the account, and keeps one anonymous id for guests', () => {
+    expect(profileId(alex)).toBe('account:demo-alex');
+    expect(profileId(null)).toMatch(/^guest:[0-9a-f]{24}$/);
+    expect(profileId(null)).toBe(profileId(null));
+  });
+});
+
+describe('history', () => {
+  it('keeps each profile apart', () => {
+    recordRecap(profileId(alex), first);
+    recordRecap(profileId(null), second);
+    expect(loadHistory(profileId(alex)).map((r) => r.recapId)).toEqual(['aaaaaaaa']);
+    expect(loadHistory(profileId(null)).map((r) => r.recapId)).toEqual(['bbbbbbbb']);
+    expect(loadHistory(profileId(maria))).toEqual([]);
+    expect(hasRecap(profileId(maria), 'aaaaaaaa')).toBe(false);
+  });
+
+  it('saves a recap once, with the date its card was earned, however often it is opened', () => {
+    const profile = someone();
+    for (const recap of [first, second, first, first]) recordRecap(profile, recap);
+    expect(loadHistory(profile).map((r) => [r.recapId, r.earnedAt, r.year, r.persona.key])).toEqual([
+      ['aaaaaaaa', '2026-07-11T10:00:00', 2026, 'NIGHT_OWL'], ['bbbbbbbb', '2026-07-13T10:00:00', 2026, 'EXPLORER'],
+    ]);
+  });
+
+  it('is read back from the disk after a reload', async () => {
+    const profile = someone();
+    recordRecap(profile, first);
+    vi.resetModules();   // a new page: nothing left in memory
+    const reloaded = await import('./history');
+    expect(reloaded.loadHistory(profile)).toHaveLength(1);
+    reloaded.recordRecap(profile, first);
+    expect(reloaded.loadHistory(profile)).toHaveLength(1);
+  });
+
+  it('saves nothing that was read from a photo', () => {
+    recordRecap(someone(), first);
+    const [text] = disk.values();
+    expect(Object.keys(JSON.parse(text)[0]).sort()).toEqual(['concerts', 'earnedAt', 'festival', 'persona', 'recapId', 'year']);
+    expect(Object.keys(JSON.parse(text)[0].concerts[0]).sort()).toEqual(['artist', 'minutes', 'stage', 'startsAt']);
+    expect(text).not.toMatch(/07:31|41:09|photo|lat|lng/i);
+  });
+
+  it('starts over when what was saved is broken', () => {
+    const profile = someone();
+    for (const broken of ['{oops', '{"a":1}', '[null, {"recapId": 4}]']) {
+      disk.set(`profile:history:${profile}`, broken);
+      expect(loadHistory(profile)).toEqual([]);
+    }
+    recordRecap(profile, first);
+    expect(loadHistory(profile)).toHaveLength(1);
+  });
+});
+
+describe('summary', () => {
+  it('finds the top artist by minutes, counting a set in two recaps once', () => {
+    expect(summarize(saved(first, second))).toEqual({
+      topArtist: { artist: 'Yeat', minutes: 100 }, sets: 3, minutes: 160, nights: 2, festivals: 1,
+    });
+  });
+
+  it('groups by year, newest first, and only years with a recap', () => {
+    const years = seasons(saved(second, nextYear, first));
+    expect(years.map((y) => [y.year, y.summary.topArtist, y.cards.map((c) => c.recapId)])).toEqual([
+      [2027, { artist: 'Tyla', minutes: 45 }, ['cccccccc']],
+      [2026, { artist: 'Yeat', minutes: 100 }, ['bbbbbbbb', 'aaaaaaaa']],
+    ]);
+    expect(summarize(saved(first, second, nextYear))).toMatchObject({ topArtist: { artist: 'Tyla', minutes: 105 }, festivals: 2 });
+  });
+
+  it('is empty without history', () => {
+    expect(summarize([])).toEqual({ topArtist: null, sets: 0, minutes: 0, nights: 0, festivals: 0 });
+    expect(seasons([])).toEqual([]);
+  });
+});
+
+describe('rarestCard', () => {
+  const stats = (percents: Partial<Record<PersonaKey, number>>): PersonaStats => ({
+    personas: (['NIGHT_OWL', 'STAGE_HOPPER', 'STAGE_LOYALIST', 'FRONT_ROW', 'EXPLORER'] as const)
+      .map((key) => ({ key, percent: percents[key] ?? null })),
+  });
+  const pick = (history: ReturnType<typeof saved>, given: PersonaStats | null) => {
+    const rarest = rarestCard(history, given);
+    return rarest && [rarest.card.recapId, rarest.percent];
+  };
+
+  it('is the one the fewest recaps have, among the cards the fan holds', () => {
+    const history = saved(first, second);
+    expect(pick(history, stats({ NIGHT_OWL: 12, EXPLORER: 40, FRONT_ROW: 3 }))).toEqual(['aaaaaaaa', 12]);
+    expect(pick(history, stats({ NIGHT_OWL: 40, EXPLORER: 12 }))).toEqual(['bbbbbbbb', 12]);
+  });
+
+  it('is the newest of the same persona, or of a tie', () => {
+    expect(pick(saved(first, nextYear), stats({ NIGHT_OWL: 20 }))).toEqual(['cccccccc', 20]);
+    expect(pick(saved(first, second), stats({ NIGHT_OWL: 20, EXPLORER: 20 }))).toEqual(['bbbbbbbb', 20]);
+  });
+
+  it('is unknown below the anonymity threshold, without numbers or without cards', () => {
+    expect(pick(saved(first, second), { personas: null })).toBeNull();
+    expect(pick(saved(first, second), null)).toBeNull();
+    expect(pick([], stats({ NIGHT_OWL: 20 }))).toBeNull();
+  });
+
+  it('ranks one hidden persona as the rarest, but never guesses between two', () => {
+    expect(pick(saved(first, second), stats({ NIGHT_OWL: 90 }))).toEqual(['bbbbbbbb', null]);
+    expect(pick(saved(first, second), stats({ FRONT_ROW: 90 }))).toBeNull();
+  });
+
+  it('never shows a made-up number', () => {
+    expect([null, 0, 12].map(rarityLine)).toEqual([
+      'Fewer than 10 recaps have it.', 'Under 1% of recaps have it.', '12% of recaps have it.',
+    ]);
+  });
+
+  it('adds one slide right after Persona, and leaves the story alone when unknown', () => {
+    expect(withRarest(SLIDES, null)).toBe(SLIDES);
+    const slides = withRarest(SLIDES, rarestCard(saved(first), stats({ NIGHT_OWL: 20 })));
+    const keys = slides.map((s) => s.key);
+    expect(keys[keys.indexOf('persona') + 1]).toBe('rarest');
+    expect(slides.filter((s) => s.key !== 'rarest')).toEqual(SLIDES);
+  });
+});

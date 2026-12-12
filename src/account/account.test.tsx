@@ -66,18 +66,21 @@ describe('LoginView', () => {
 
 describe('Home', () => {
   const home = (account: DemoAccount | null) => {
-    const on = { onRecap: vi.fn(), onPoints: vi.fn(), onLeave: vi.fn() };
+    const on = { onRecap: vi.fn(), onPoints: vi.fn(), onProfile: vi.fn(), onLeave: vi.fn() };
     return { element: <Home account={account} names={['Tyla']} {...on} />, ...on };
   };
 
-  it('opens both sections', () => {
-    const { element, onRecap, onPoints } = home(null);
-    const [recap, points] = buttons(element);
+  it('opens each section', () => {
+    const { element, onRecap, onPoints, onProfile } = home(null);
+    const [recap, points, profile] = buttons(element);
     recap.props.onClick?.();
     expect(onRecap).toHaveBeenCalledOnce();
     expect(onPoints).not.toHaveBeenCalled();
     points.props.onClick?.();
     expect(onPoints).toHaveBeenCalledOnce();
+    expect(onProfile).not.toHaveBeenCalled();
+    profile.props.onClick?.();
+    expect(onProfile).toHaveBeenCalledOnce();
   });
 
   it('logs out a profile and offers the login to guests', () => {
@@ -103,9 +106,9 @@ describe('Intro', () => {
 describe('TopNav', () => {
   it('opens each section and marks the active one', () => {
     const onOpen = vi.fn();
-    const nav = <TopNav active="points" accountName="Alex" onOpen={onOpen} />;
+    const nav = <TopNav active="points" accountName="Alex" avatarUrl={null} onOpen={onOpen} />;
     for (const button of buttons(nav)) button.props.onClick?.();
-    expect(onOpen.mock.calls.flat()).toEqual(['home', 'recap', 'points']);
+    expect(onOpen.mock.calls.flat()).toEqual(['home', 'recap', 'points', 'profile']);
     expect(renderToStaticMarkup(nav).match(/aria-current="page">[^<]*/g)).toEqual(['aria-current="page">Points &amp; prizes']);
   });
 });

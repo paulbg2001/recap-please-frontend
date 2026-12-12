@@ -13,6 +13,14 @@ export function formatClock(at: string): string {
   return at.slice(11, 16);
 }
 
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** "2026-07-13T11:20:00" → "13 Jul 2026". Only reads the text, like formatClock. */
+export function formatDate(at: string): string {
+  const [year, month, day] = at.slice(0, 10).split('-').map(Number);
+  return `${day} ${MONTHS[month - 1]} ${year}`;
+}
+
 /** 1 → "1 night", 2 → "2 nights". */
 export function plural(n: number, word: string): string {
   return `${n} ${word}${n === 1 ? '' : 's'}`;

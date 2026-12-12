@@ -76,6 +76,9 @@ export type SlideProps = { recap: Recap; shots: Shot[]; active: boolean };
 
 // Statistici (A4). null = sub pragul de anonimitate (mai puțin de 10 fani).
 export type ConcertStat = { slot: Slot; fans: number | null; avgMinutes: number | null; rating: number | null; ratings: number };
+// Cât de des apare fiecare persona, doar în recapuri reale cu shareStats (My Profile). personas: null = sub 10 recapuri în total;
+// percent: null = sub 10 recapuri cu persona aceea.
+export type PersonaStats = { personas: { key: PersonaKey; percent: number | null }[] | null };
 export type Heatmap = { stages: string[]; times: string[]; values: (number | null)[][] };   // values[stageIndex][timeIndex], intervale de 30 min
 export type Reach = { recaps: number; shares: number; linkVisits: number; ticketClicks: number; estimatedViews: number; presaleShown: number; presaleUsed: number; aftermovieOptIns: number };
 export type SponsorStat = { zone: string; sponsor: string; fans: number | null; avgMinutes: number | null; byHour: (number | null)[] };

@@ -39,7 +39,7 @@ export function mapPositions(stages: Stage[]): Map<string, { x: number; y: numbe
 }
 
 /** Days since 1970 of the festival day a local time belongs to: a day runs from noon to noon. */
-function festivalDay(at: string): number {
+export function festivalDay(at: string): number {
   return Math.floor((Date.parse(`${at.slice(0, 19)}Z`) - NOON * 60_000) / (DAY * 60_000));
 }
 

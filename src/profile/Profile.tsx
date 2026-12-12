@@ -1,0 +1,108 @@
+// My Profile: the photo, the rarest Persona card, the fan's numbers and their years. Everything but the rarity is local.
+import { useCallback, useEffect, useRef, useState, type ChangeEvent } from 'react';
+import { getPersonaStats } from '../api';
+import type { DemoAccount } from '../types';
+import { Button } from '../ui/Button';
+import { Display } from '../ui/Display';
+import { Sheet } from '../ui/Sheet';
+import { toast } from '../ui/toastStore';
+import { Avatar } from './Avatar';
+import { AVATAR_TYPES, avatarProblem, shrinkAvatar } from './avatarStore';
+import { loadHistory } from './history';
+import { ProfileView, type Rarity } from './ProfileView';
+import { useBlobUrl, type AvatarState } from './useAvatar';
+
+type ProfileProps = {
+  /** From profileId(). */
+  profile: string;
+  account: DemoAccount | null;
+  avatar: AvatarState;
+  onBack: () => void;
+  onMakeRecap: () => void;
+};
+
+/** Keyboards continue from the sheet. Not autoFocus: that scrolls the whole app to where the sheet slides in from. */
+const focusQuietly = (el: HTMLElement | null) => el?.focus({ preventScroll: true });
+
+const CANT_STORE = "This browser won't let us save it. Private mode, maybe?";
+
+export function Profile({ profile, account, avatar, onBack, onMakeRecap }: ProfileProps) {
+  const [history] = useState(() => loadHistory(profile));
+  const [rarity, setRarity] = useState<Rarity>({ status: 'loading' });
+  const [picked, setPicked] = useState<Blob | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const input = useRef<HTMLInputElement>(null);
+  const preview = useBlobUrl(picked);
+  const closePreview = useCallback(() => setPicked(null), []);
+  const hasCards = history.length > 0;
+
+  useEffect(() => {
+    if (!hasCards) return;
+    let cancelled = false;
+    getPersonaStats().then(
+      (stats) => { if (!cancelled) setRarity({ status: 'ready', stats }); },
+      () => { if (!cancelled) setRarity({ status: 'failed' }); },
+    );
+    return () => { cancelled = true; };
+  }, [hasCards]);
+
+  const onFile = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';   // so that the same photo can be picked again
+    if (!file) return;
+    const problem = avatarProblem(file);
+    setError(problem);
+    if (problem) return;
+    setBusy(true);
+    try {
+      setPicked(await shrinkAvatar(file));
+    } catch {
+      setError("Couldn't open that photo. Try another one.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const store = async (action: () => Promise<void>, done: string) => {
+    setBusy(true);
+    setError(null);
+    try {
+      await action();
+      toast(done);
+    } catch {
+      setError(CANT_STORE);
+    } finally {
+      setBusy(false);
+      setPicked(null);
+    }
+  };
+
+  return (
+    <>
+      <input ref={input} type="file" accept={AVATAR_TYPES.join(',')} hidden onChange={(e) => void onFile(e)} />
+      <ProfileView
+        account={account}
+        avatarUrl={avatar.url}
+        history={history}
+        rarity={rarity}
+        photoError={error}
+        photoBusy={busy}
+        onChangePhoto={() => input.current?.click()}
+        onRemovePhoto={() => void store(avatar.remove, 'Photo removed.')}
+        onBack={onBack}
+        onMakeRecap={onMakeRecap}
+      />
+      {picked && (
+        <Sheet label="Preview your profile photo" onClose={closePreview}>
+          <div className="profile-preview" tabIndex={-1} ref={focusQuietly}>
+            <Display as="h3">Looking <span className="text-green">good?</span></Display>
+            <Avatar url={preview} name={account?.name ?? null} />
+            <Button disabled={busy} onClick={() => void store(() => avatar.save(picked), 'New photo. Nice.')}>Use this photo</Button>
+            <Button variant="glass" onClick={closePreview}>Cancel</Button>
+          </div>
+        </Sheet>
+      )}
+    </>
+  );
+}
