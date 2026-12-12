@@ -1,10 +1,13 @@
 // Temporary end of the C1 flow, until C3 plugs in the story: what was read from each photo, to check on a real phone
 // (time, GPS, upright thumbnails). Delete with C3.
 import type { PhotoPoint, Shot } from '../types';
+import type { TimingReport } from './timing';
 
-type ShotsCheckProps = { points: PhotoPoint[]; shots: Shot[]; onRestart: () => void };
+type ShotsCheckProps = { points: PhotoPoint[]; shots: Shot[]; timing: TimingReport | null; onRestart: () => void };
 
-export function ShotsCheck({ points, shots, onRestart }: ShotsCheckProps) {
+const ms = (value: number | null) => (value == null ? '—' : value >= 1000 ? `${(value / 1000).toFixed(1)} s` : `${value} ms`);
+
+export function ShotsCheck({ points, shots, timing, onRestart }: ShotsCheckProps) {
   const withTime = points.filter((p) => p.takenAt).length;
   const withGps = points.filter((p) => p.lat != null).length;
 
@@ -14,6 +17,16 @@ export function ShotsCheck({ points, shots, onRestart }: ShotsCheckProps) {
       <p className="text-[3.8cqw] font-semibold text-ink">
         {points.length} photos · <b className="text-green">{withTime}</b> with time · <b className="text-green">{withGps}</b> with GPS
       </p>
+      {timing && (
+        <dl className="grid grid-cols-2 gap-x-[4cqw] gap-y-[1cqh] rounded-[4cqw] bg-surface p-[4cqw] text-[3.2cqw]">
+          <dt className="text-mute">Tap → photos handed over</dt><dd className="font-bold text-ink">{ms(timing.tapToFilesMs)}</dd>
+          <dt className="text-mute">→ first photo read</dt><dd className="font-bold text-ink">{ms(timing.filesToFirstTileMs)}</dd>
+          <dt className="text-mute">→ all photos read</dt><dd className="font-bold text-green">{ms(timing.filesToAllReadMs)}</dd>
+          <dt className="text-mute">→ story</dt><dd className="font-bold text-green">{ms(timing.filesToStoryMs)}</dd>
+          <dt className="text-mute">EXIF thumbnails</dt><dd className="font-bold text-ink">{timing.exifThumbnails} / {timing.photos}</dd>
+          <dt className="text-mute">Types · avg size</dt><dd className="font-bold text-ink">{timing.types} · {timing.avgSizeKb} KB</dd>
+        </dl>
+      )}
       <div className="grid grid-cols-3 gap-[2cqw]">
         {shots.map((shot, i) => {
           const point = points[i];
