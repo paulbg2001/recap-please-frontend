@@ -3,7 +3,7 @@
 // Routes and bodies: the API table in tasks/00-reguli-comune.md.
 import { clearSession, getSession, setSession } from './session';
 import type {
-  ConcertStat, CreateRecapRequest, Heatmap, MatchResult, PersonaStats, PhotoPoint, Reach, Recap, RecapEventType, Session, Slot, Stage,
+  ConcertStat, CreateRecapRequest, FestivalMap, Heatmap, MatchResult, PersonaStats, PhotoPoint, Reach, Recap, RecapEventType, Session, Slot, Stage,
 } from './types';
 
 export const API_URL = import.meta.env.VITE_API_URL ?? 'http://127.0.0.1:8080';
@@ -23,7 +23,8 @@ export class ApiError extends Error {
   }
 }
 
-type RequestOptions = { method?: string; json?: unknown; body?: BodyInit };
+/** organizer: an admin page reading a route fans read too (/api/map, /api/lineup) sends the organizer's token. */
+type RequestOptions = { method?: string; json?: unknown; body?: BodyInit; organizer?: boolean };
 
 async function send(path: string, { method = 'GET', json, body }: RequestOptions, token: string | null): Promise<Response> {
   const headers: Record<string, string> = {};
@@ -60,7 +61,7 @@ function guestSession(): Promise<Session> {
 }
 
 async function request(path: string, options: RequestOptions = {}): Promise<Response> {
-  if (path.startsWith('/api/admin/')) return send(path, options, getSession('ORGANIZER')?.token ?? null);
+  if (path.startsWith('/api/admin/') || options.organizer) return send(path, options, getSession('ORGANIZER')?.token ?? null);
 
   const session = getSession('FAN') ?? await guestSession();
   try {
@@ -92,8 +93,14 @@ export function getStages(): Promise<Stage[]> {
   return getJson('/api/stages');
 }
 
-export function getLineup(): Promise<Slot[]> {
-  return getJson('/api/lineup');
+export function getLineup(asOrganizer = false): Promise<Slot[]> {
+  return getJson('/api/lineup', { organizer: asOrganizer });
+}
+
+/** The festival map (M1). imageUrl comes back relative to the backend; here it's made absolute. */
+export async function getFestivalMap(asOrganizer = false): Promise<FestivalMap> {
+  const map = await getJson<FestivalMap>('/api/map', { organizer: asOrganizer });
+  return { ...map, imageUrl: map.imageUrl && `${API_URL}${map.imageUrl}` };
 }
 
 export function match(photos: PhotoPoint[]): Promise<MatchResult> {
@@ -172,4 +179,39 @@ export function simulate(fans: number): Promise<{ created: number }> {
 
 export function clearSimulated(): Promise<{ deleted: number }> {
   return getJson('/api/admin/simulate', { method: 'DELETE' });
+}
+
+/** Every place on the map, the inactive ones too (M1). */
+export function getAdminPlaces(): Promise<Stage[]> {
+  return getJson('/api/admin/places');
+}
+
+/** A place as the map editor sends it (M1): a Stage without its id. */
+export type PlaceInput = Omit<Stage, 'id'>;
+
+export function createPlace(place: PlaceInput): Promise<Stage> {
+  return getJson('/api/admin/places', { method: 'POST', json: place });
+}
+
+export function updatePlace(id: number, place: PlaceInput): Promise<Stage> {
+  return getJson(`/api/admin/places/${id}`, { method: 'PUT', json: place });
+}
+
+export async function deletePlace(id: number): Promise<void> {
+  await request(`/api/admin/places/${id}`, { method: 'DELETE' });
+}
+
+/** A new map image (optional) and its calibration: [] or 3–8 points on that image. */
+export async function saveFestivalMap(image: File | null, calibration: FestivalMap['calibration']): Promise<FestivalMap> {
+  const form = new FormData();
+  if (image) form.append('image', image);
+  form.append('calibration', new Blob([JSON.stringify(calibration)], { type: 'application/json' }));
+  const map = await getJson<FestivalMap>('/api/admin/map', { method: 'PUT', body: form });
+  return { ...map, imageUrl: map.imageUrl && `${API_URL}${map.imageUrl}` };
+}
+
+/** stages.csv with every column, for a backup or to edit in a spreadsheet (M1). */
+export async function exportPlacesCsv(): Promise<Blob> {
+  const response = await request('/api/admin/places/export.csv');
+  return response.blob();
 }
