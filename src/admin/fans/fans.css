@@ -1,0 +1,13 @@
+/* /admin/fans: the vote results and the list fans vote from. */
+.fans-votes { display: flex; flex-direction: column; gap: 12px; }
+.fans-votes li { display: grid; grid-template-columns: 2em minmax(0, 1.1fr) minmax(0, 1.6fr) 4em; align-items: center; gap: 12px; }
+
+/* Long lists scroll inside the card, so the save button stays near */
+.fans-cands { display: flex; flex-direction: column; max-height: min(62dvh, 720px); overflow-y: auto; margin-right: -8px; padding-right: 8px; }
+.fans-cands > li { display: flex; flex-direction: column; gap: 6px; padding: 10px 0; border-bottom: 1px solid #ffffff0d; }
+.fans-cands .admin-input { padding: .6em .8em; }
+.fans-related { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding-left: 34px; }
+.fans-chip { appearance: none; border: 0; cursor: pointer; border-radius: 999px; padding: 4px 10px; font: 700 .8em/1.2 var(--font-sans);
+  background: color-mix(in srgb, var(--color-green) 14%, transparent); color: var(--color-green); }
+.fans-chip:hover { background: color-mix(in srgb, var(--color-green) 24%, transparent); }
+.fans-related .fans-add { width: auto; padding: 4px 28px 4px 10px; border-radius: 999px; font-size: .8em; }

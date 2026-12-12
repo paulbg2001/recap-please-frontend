@@ -9,12 +9,10 @@ import { cardText, playlist, shortHours, storyText } from './components/text';
 import { drawCard, numberRows, type CardKind } from './export/shareCard';
 import { isOn } from './flags';
 import { useStory } from './story';
-import { getPriorityAccess } from '../api';
-import type { PriorityAccess } from '../types';
+import { getPriorityAccess, getRecapSettings, sendEvent } from '../api';
+import type { PriorityAccess, RecapSettings } from '../types';
 import { read, write } from '../profile/localStore';
-
-/** Gates open at Beach, Please! 2027: 7 July, 16:00 in Costinești. */
-const NEXT_FESTIVAL = Date.parse('2027-07-07T16:00:00+03:00');
+import { festivalInstant, NEXT_YEAR, yearOf } from './nextYear';
 const STACK: CSSProperties[] = [
   { left: 0, top: '8%', transform: 'rotate(-8deg)' }, { left: '28%', top: 0, transform: 'rotate(4deg)' }, { left: '56%', top: '10%', transform: 'rotate(-3deg)' },
 ];
@@ -25,17 +23,17 @@ function CopyButton({ text, label, done, className = 'v-pill' }: { text: string;
   return <button type="button" className={className} aria-live="polite" onClick={async () => setShown(await copyText(text) ? done : 'Copy blocked here')}>{shown}</button>;
 }
 
-function Countdown() {
+function Countdown({ to, label }: { to: number; label: string }) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(timer);
   }, []);
-  const left = Math.max(0, Math.floor((NEXT_FESTIVAL - now) / 1000));
+  const left = Math.max(0, Math.floor((to - now) / 1000));
   const pad = (n: number) => String(n).padStart(2, '0');
   const parts = [[String(Math.floor(left / 86_400)), 'DAYS'], [pad(Math.floor(left / 3600) % 24), 'HRS'], [pad(Math.floor(left / 60) % 60), 'MIN'], [pad(left % 60), 'SEC']];
   return (
-    <div className="v-cd" role="timer" aria-label="Countdown to Beach, Please! 2027">
+    <div className="v-cd" role="timer" aria-label={`Countdown to ${label}`}>
       {parts.map(([value, label]) => <div key={label}><strong>{value}</strong><span>{label}</span></div>)}
     </div>
   );
@@ -229,6 +227,17 @@ function Deck({ onShared }: { onShared: () => void }) {
   );
 }
 
+/** What the organizer set for next year; the defaults until it loads, or if it can't. */
+function useRecapSettings(): RecapSettings {
+  const [settings, setSettings] = useState<RecapSettings>(NEXT_YEAR);
+  useEffect(() => {
+    let cancelled = false;
+    getRecapSettings().then((s) => { if (!cancelled) setSettings(s); }, () => { /* the defaults stay */ });
+    return () => { cancelled = true; };
+  }, []);
+  return settings;
+}
+
 /** The fan's own code; null without an account, or while the sale isn't announced. */
 function usePriorityAccess(asked: boolean): PriorityAccess | null {
   const [access, setAccess] = useState<PriorityAccess | null>(null);
@@ -247,11 +256,25 @@ const saleTime = (at: string) => `${new Date(`${at.slice(0, 10)}T00:00:00Z`).toL
 type Props = { onShared: () => void; onReplay: () => void; onAgain?: () => void };
 
 export function Outro({ onShared, onReplay, onAgain }: Props) {
-  const { data, demo, shared, song, remembered } = useStory();
+  const { recapId, data, demo, shared, song, remembered } = useStory();
   const { days, sets, clips } = data.outroNumbers;
   const { name, year } = data.festival;
   const rows = playlist(data, song, remembered);
-  const priority = usePriorityAccess(!demo && !shared && isOn('recap.priorityAccess'));
+  const next = useRecapSettings();
+  const nextYear = yearOf(next.nextGatesOpenAt) ?? year + 1;
+  const where = [next.nextDates, next.location].filter(Boolean).join(' · ');
+  const real = !demo && !shared;
+  const priority = usePriorityAccess(real && (next.priorityAccess || isOn('recap.priorityAccess')));
+
+  // The organizer sees, in /admin, how many fans were shown a code and how many went for tickets
+  useEffect(() => {
+    if (!priority || !real) return;
+    const key = `recap:presale:${recapId}`;
+    if (read(key)) return;
+    write(key, '1');
+    void sendEvent(recapId, 'PRESALE_SHOWN').catch(() => {});
+  }, [priority, real, recapId]);
+  const ticketsClicked = () => { if (real) void sendEvent(recapId, 'TICKETS_CLICK').catch(() => {}); };
 
   return (
     <section className="v-outro" data-outro aria-label="Outro, your replay">
@@ -282,15 +305,18 @@ export function Outro({ onShared, onReplay, onAgain }: Props) {
 
         <div className="v-nx">
           <b>Next year, you're coming.</b>
-          <Countdown />
+          {next.nextGatesOpenAt && <Countdown to={festivalInstant(next.nextGatesOpenAt)} label={`${name} ${nextYear}`} />}
           <p>
             {priority && (
-              <><strong>Priority access unlocked: {priority.code}.</strong> {priority.used ? 'Already used. See you there. ' : `Buy 2027 tickets from ${saleTime(priority.opensAt)}, 24h before everyone else, same price. A friend gets their own code with their own recap. `}</>
+              <><strong>Priority access unlocked: {priority.code}.</strong> {priority.used ? 'Already used. See you there. ' : `Buy ${nextYear} tickets from ${saleTime(priority.opensAt)}, 24h before everyone else, same price. A friend gets their own code with their own recap. `}</>
             )}
-            7–11 July 2027 · Costinești.
+            {where && `${where}.`}
           </p>
+          {next.ticketsUrl && (
+            <a className="v-pill v-main" href={next.ticketsUrl} target="_blank" rel="noreferrer" onClick={ticketsClicked}>Get {nextYear} tickets</a>
+          )}
           <CopyButton
-            text={`Next year, you're coming. Beach, Please! 7–11 July 2027, Costinești.${priority ? ' Make your recap and you get tickets 24h before everyone else.' : ''}`}
+            text={`Next year, you're coming. ${name} ${[next.nextDates, next.location].filter(Boolean).join(', ')}.${priority ? ' Make your recap and you get tickets 24h before everyone else.' : ''}`}
             label="Copy invite for a friend" done="Invite copied ✓"
           />
         </div>

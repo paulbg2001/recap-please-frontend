@@ -29,6 +29,14 @@
 /* Heatmap: green intensity; hidden (null) cells hatched */
 .admin-cell { border-radius: 4px; aspect-ratio: 1 / 1.6; transition: transform .15s; }
 .admin-cell:hover { transform: scale(1.18); position: relative; z-index: 1; box-shadow: 0 0 0 1.5px var(--color-ink); }
-.admin-cell.hidden { background: repeating-linear-gradient(45deg, #ffffff12 0 3px, transparent 3px 7px); }
+.admin-cell.masked { background: repeating-linear-gradient(45deg, #ffffff12 0 3px, transparent 3px 7px); }
+
+/* A row of choices, one on: festival nights above the heatmap */
+.admin-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.admin-tabs button { appearance: none; border: 0; cursor: pointer; border-radius: 999px; padding: 6px 12px; font: 700 .8em/1.2 var(--font-sans);
+  background: none; color: var(--color-mute); box-shadow: inset 0 0 0 1px var(--color-edge); }
+.admin-tabs button:hover { color: var(--color-ink); }
+.admin-tabs button.on { background: color-mix(in srgb, var(--color-green) 16%, transparent); color: var(--color-green);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-green) 50%, transparent); }
 
 @media (prefers-reduced-motion: reduce) { .admin-bar { animation: none; } }

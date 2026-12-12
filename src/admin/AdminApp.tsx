@@ -4,6 +4,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { clearSession, getSession } from '../session';
 import { AdminContext, type AdminShell } from './AdminContext';
 import { OrganizerLogin } from './OrganizerLogin';
+import { FansPage } from './fans/FansPage';
+import { RecapPage } from './pages/RecapPage';
 import { MapPage } from './pages/MapPage';
 import { OverviewPage } from './pages/OverviewPage';
 import { ProgramPage } from './pages/ProgramPage';
@@ -150,6 +152,8 @@ function Page({ page }: { page: AdminPageKey }): ReactNode {
     case 'program': return <ProgramPage />;
     case 'activations': return <ActivationsPage />;
     case 'raffle': return <RafflePage />;
+    case 'fans': return <FansPage />;
+    case 'recap': return <RecapPage />;
     case 'settings': return <SettingsPage />;
   }
 }
