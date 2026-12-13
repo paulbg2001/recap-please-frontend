@@ -18,6 +18,8 @@ const HOLD_SLOP_PX = 10;
 /** Autoplay speeds, in screens per second. */
 const READ_SPEED = .2;
 const TRAVEL_SPEED = .55;
+/** How long the page takes to settle on a slide. */
+const GLIDE_MS = 300;
 
 type Options = {
   /** World ids: hero, one per track, outro. */
@@ -52,8 +54,12 @@ export class StoryEngine {
   private readonly resume = new AutoResume(() => { if (window.scrollY < this.outro.offsetTop - 80) this.setAuto(true); });
   private readonly snap = new SnapTimer((y, down) => {
     const top = snapTop(y, down, this.layout());
-    if (top !== null) window.scrollTo({ top, behavior: this.options.reduced ? 'auto' : 'smooth' });
+    if (top === null) return;
+    if (this.options.reduced) window.scrollTo({ top, behavior: 'instant' });
+    else this.glide = { from: window.scrollY, to: top, start: performance.now() };
   });
+  /** The way to a slide, stepped by the frame loop: the browser's smooth scroll takes as long as it likes. */
+  private glide: { from: number; to: number; start: number } | null = null;
   private touched = false;
   private track = -2;
   private shown = -1;
@@ -90,6 +96,7 @@ export class StoryEngine {
     });
     on(window, 'resize', () => this.update());
     on(window, 'wheel', () => {
+      this.glide = null;
       this.interrupt();
       this.snap.gesture(window.scrollY);
     });
@@ -99,6 +106,7 @@ export class StoryEngine {
       const target = e.target as Element;
       const { clientX, clientY } = (e as TouchEvent).touches[0];
       touchAt = [clientX, clientY];
+      this.glide = null;
       this.snap.press(window.scrollY);
       // Its own button toggles it: stopping here too would start it again on the click
       if (target.closest('[data-auto]')) return;
@@ -122,6 +130,7 @@ export class StoryEngine {
     });
     on(window, 'keydown', (e) => {
       if (['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End', ' '].includes((e as KeyboardEvent).key)) {
+        this.glide = null;
         this.interrupt();
         this.snap.gesture(window.scrollY);
       }
@@ -129,7 +138,7 @@ export class StoryEngine {
     on(document, 'visibilitychange', () => {
       if (document.hidden) {
         this.interrupt(true);
-        this.snap.cancel();
+        this.stopSnap();
         if (this.beat?.playing) this.mute();
       }
     });
@@ -162,7 +171,7 @@ export class StoryEngine {
   private switchAuto(on: boolean): void {
     if (on === this.auto) return;
     this.auto = on;
-    if (on) this.snap.cancel();
+    if (on) this.stopSnap();
     this.autoY = window.scrollY;
     this.options.onAuto(on);
   }
@@ -197,7 +206,7 @@ export class StoryEngine {
 
   scrollTo(top: number): void {
     this.interrupt(true);
-    this.snap.cancel();
+    this.stopSnap();
     window.scrollTo({ top, behavior: this.options.reduced ? 'auto' : 'smooth' });
   }
 
@@ -263,6 +272,7 @@ export class StoryEngine {
       last = now;
       const time = (now - start) / 1000;
       if (this.auto) this.autoScroll(dt);
+      if (this.glide) this.stepGlide(now);
 
       const y = window.scrollY;
       velocity += ((y - lastY) / Math.max(dt, .001) / window.innerHeight - velocity) * .15;
@@ -291,6 +301,19 @@ export class StoryEngine {
       this.raf = requestAnimationFrame(frame);
     };
     this.raf = requestAnimationFrame(frame);
+  }
+
+  private stopSnap(): void {
+    this.snap.cancel();
+    this.glide = null;
+  }
+
+  private stepGlide(now: number): void {
+    const { from, to, start } = this.glide!;
+    const t = clamp01((now - start) / GLIDE_MS);
+    // Ease out: quick to leave, soft to land
+    window.scrollTo({ top: from + (to - from) * (1 - (1 - t) ** 3), behavior: 'instant' });
+    if (t === 1) this.glide = null;
   }
 
   private autoScroll(dt: number): void {

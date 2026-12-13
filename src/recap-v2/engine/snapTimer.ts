@@ -1,7 +1,7 @@
 // Tells when the fan's own scroll has ended, so the page can settle on a slide. A finger that stays keeps its place.
 
-/** The window after a scroll: a touch within it keeps the page where it is. */
-export const SNAP_AFTER_MS = 300;
+/** Quiet this long and the scroll has ended. A touch before that keeps the page where it is. */
+export const SNAP_AFTER_MS = 150;
 /** Less than this is a tap, not a scroll. */
 const MIN_SCROLL_PX = 4;
 
