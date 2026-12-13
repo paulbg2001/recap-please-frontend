@@ -4,7 +4,7 @@
 import { clearSession, getSession, setSession } from './session';
 import type {
   ActivationStat, ActivationTotals, AdminPrize, ArtistVotes, CheckinRequest, CheckinResult, ConcertStat, CreateRecapRequest, FanProfile, FestivalMap,
-  Heatmap, MatchResult, PersonaStats, PhotoPoint, PriorityAccess, PrizeInput, Raffle, RaffleDraw, Reach, Recap, RecapEventType, RecapSettings, RecapSnapshot, Session, Setlist, Slot,
+  FestivalCard, Heatmap, MatchResult, PersonaStats, PhotoPoint, PriorityAccess, PrizeInput, Raffle, RaffleDraw, Reach, Recap, RecapEventType, RecapSettings, RecapSnapshot, Session, Setlist, Slot,
   Stage, TwinInbox, TwinSearch, VoteCandidate, VoteCandidates, VoteSuggestion, Wallet,
 } from './types';
 
@@ -174,6 +174,11 @@ export function answerTwin(id: number, accept: boolean): Promise<TwinInbox> {
 /** Every recap of whoever is logged in, oldest first, as My Profile keeps them. */
 export function getMyRecaps(): Promise<RecapSnapshot[]> {
   return getJson('/api/recaps/mine');
+}
+
+/** The festival ID as the story shows it now. Only for the fan's own recap. */
+export async function saveRecapCard(recapId: string, card: FestivalCard): Promise<void> {
+  await request(`/api/recaps/${encodeURIComponent(recapId)}/card`, { method: 'PUT', json: card });
 }
 
 /** A shared recap opens for anyone; only its owner's profile may keep it. */

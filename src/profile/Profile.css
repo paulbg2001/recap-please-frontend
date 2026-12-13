@@ -31,6 +31,9 @@
 .profile-card { display: flex; flex-direction: column; align-items: center; gap: 2cqw; text-align: center; }
 /* The card is sized in cqw: inside a smaller container, all of it shrinks */
 .profile-card-size { container-type: inline-size; width: 80cqw; margin-bottom: 3cqw; display: grid; justify-items: center; }
+/* The story's own card and styles, on the profile's background */
+.profile .profile-id { margin: 2cqw 0 4cqw; background: none; overflow: visible; }
+.profile .profile-id .v-rc { width: 72cqw; }
 /* The story's card keeps every gesture; here a finger on it must still scroll the page */
 .profile .holo { touch-action: pan-y; text-align: left; animation: card-float 5s ease-in-out infinite; }
 @keyframes card-float { 50% { translate: 0 -1.6cqw; box-shadow: 0 50px 100px -20px #00ff0090, inset 0 0 0 1px var(--color-edge); } }

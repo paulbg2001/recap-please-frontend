@@ -3,13 +3,14 @@
 import { useEffect, useMemo, useRef, useState, type FC } from 'react';
 import { BpLogo } from '../ui/BpLogo';
 import { reducedMotion } from '../ui/reducedMotion';
-import { read, write } from '../profile/localStore';
-import type { FestivalMap } from '../types';
+import type { FestivalCard, FestivalMap } from '../types';
+import { cardOf } from './compute/festivalId';
 import { footageFor } from './data/footage';
 import { HomeButton } from './components/HomeButton';
 import { LookAround } from './engine/LookAround';
 import { StoryEngine } from './engine/StoryEngine';
 import { Outro } from './Outro';
+import { savedNickname, saveNickname } from './saved';
 import { StoryContext, type Story, type Thumb } from './story';
 import { buildTracks, HERO_WORLD, OUTRO_WORLD, type Track } from './tracks';
 import { Film360 } from './tracks/Film360';
@@ -37,6 +38,10 @@ type Props = {
   place?: StoryPlace;
   avatarUrl: string | null;
   onAnswer: (clipId: string, slotId: number) => void;
+  /** The festival ID on screen, each time it changes. Missing when this isn't the fan's own recap. */
+  onCard?: (card: FestivalCard) => void;
+  /** The nickname the fan stopped at, when their profile knows it. */
+  nicknameFrom?: number;
   /** Rejects when it didn't get through. */
   onVote: (artist: string) => Promise<void>;
   /** Their vote from another visit, if any. */
@@ -58,17 +63,16 @@ function words(title: string): { word: string; green: boolean }[] {
 }
 
 /** Kept on this device, for the next time this recap opens. */
-function useNickname(recapId: string, count: number): [number, () => void] {
-  const key = `recap:nickname:${recapId}`;
-  const [index, setIndex] = useState(() => Number(read(key)) || 0);
+function useNickname(recapId: string, count: number, from?: number): [number, () => void] {
+  const [index, setIndex] = useState(() => from ?? savedNickname(recapId));
   return [index, () => {
     const next = (index + 1) % Math.max(1, count);
     setIndex(next);
-    write(key, String(next));
+    saveNickname(recapId, next);
   }];
 }
 
-export function RecapStory({ recapId, data, festivalMap, thumbs, files, artists, demo = false, shared = false, place, avatarUrl, onAnswer, onVote, savedVote, onShared, onProfile, onHome, onAgain, onPickClips, squad, onAddFriend, onWave, waves }: Props) {
+export function RecapStory({ recapId, data, festivalMap, thumbs, files, artists, demo = false, shared = false, place, avatarUrl, onAnswer, onCard, nicknameFrom, onVote, savedVote, onShared, onProfile, onHome, onAgain, onPickClips, squad, onAddFriend, onWave, waves }: Props) {
   // An answer can change the numbers, but not the tracklist under the fan's feet
   const [tracks] = useState(() => buildTracks(data));
   const [question] = useState(data.unplacedClip);
@@ -78,7 +82,11 @@ export function RecapStory({ recapId, data, festivalMap, thumbs, files, artists,
   const [song, setSong] = useState<string | null>(place?.song ?? null);
   const [remembered, setRemembered] = useState(place?.remembered ?? false);
   const [myVote, setMyVote] = useState<string | null>(place?.vote ?? null);
-  const [nickname, reroll] = useNickname(recapId, data.festivalId?.nicknames.length ?? 0);
+  const [nickname, reroll] = useNickname(recapId, data.festivalId?.nicknames.length ?? 0, nicknameFrom);
+  const card = onCard && data.festivalId ? JSON.stringify(cardOf(data.festivalId, nickname, data.rawStats)) : null;
+  // By what is on it: an answer, a reroll or the rank changes the card, a new render doesn't
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { if (card) onCard?.(JSON.parse(card) as FestivalCard); }, [card]);
   const [shown, setShown] = useState(-1);
   const [auto, setAuto] = useState(false);
   const [sound, setSound] = useState(false);

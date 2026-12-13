@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 import { accountLabel } from '../account/accounts';
 import { formatDate, formatDuration, plural } from '../lib/format';
+import { CardFace } from '../recap-v2/components/parts';
+import '../recap-v2/recap.css';
 import { PersonaCard } from '../story/PersonaCard';
 import type { DemoAccount, PersonaStats, RecapSnapshot } from '../types';
 import { Button } from '../ui/Button';
@@ -9,7 +11,7 @@ import { Kicker } from '../ui/Kicker';
 import { Progress } from '../ui/Progress';
 import { Tag } from '../ui/Tag';
 import { Avatar } from './Avatar';
-import { rarestCard, rarityLine } from './rarity';
+import { rarestCard, rarityLine, topRanked, type RarestCard } from './rarity';
 import { seasons, summarize } from './summary';
 import type { HistorySync } from './useHistory';
 import './Profile.css';
@@ -19,6 +21,8 @@ export type Rarity = { status: 'loading' | 'failed' } | { status: 'ready'; stats
 type ProfileViewProps = {
   /** null = guest. */
   account: DemoAccount | null;
+  /** The recap is the scroll story, so a card is a festival ID. Otherwise a Persona. */
+  v2: boolean;
   avatarUrl: string | null;
   history: RecapSnapshot[];
   /** Whether history has everything the account has. Always ready for a guest. */
@@ -38,7 +42,7 @@ type ProfileViewProps = {
 };
 
 export function ProfileView({
-  account, avatarUrl, history, sync, rarity, photoError, photoBusy, onChangePhoto, onRemovePhoto, onBack, onMakeRecap, onRetry, onLogin, children,
+  account, v2, avatarUrl, history, sync, rarity, photoError, photoBusy, onChangePhoto, onRemovePhoto, onBack, onMakeRecap, onRetry, onLogin, children,
 }: ProfileViewProps) {
   return (
     <section className="profile" aria-label="My Profile">
@@ -60,13 +64,13 @@ export function ProfileView({
       {(sync === 'failed' || sync === 'expired') && (
         <div role="alert" className="profile-error profile-sync">
           <p>
-            {sync === 'expired' ? 'Your session ended.' : "Can't reach your account right now."}
+            {sync === 'expired' ? 'Your session ended.' : "Can't reach the festival right now."}
             {history.length > 0 && ' These are the cards saved on this device.'}
           </p>
           <Button variant="glass" onClick={sync === 'expired' ? onLogin : onRetry}>{sync === 'expired' ? 'Log in again' : 'Try again'}</Button>
         </div>
       )}
-      {history.length > 0 && <Collection history={history} rarity={rarity} />}
+      {history.length > 0 && <Collection history={history} v2={v2} loading={sync === 'loading'} rarity={rarity} />}
       {!history.length && sync === 'loading' && (
         <div className="profile-empty" role="status">
           <p className="sub">Getting your cards…</p>
@@ -76,7 +80,7 @@ export function ProfileView({
       {!history.length && sync === 'ready' && (
         <div className="profile-empty">
           <Display as="h2">No cards <span className="text-green">yet</span></Display>
-          <p className="sub">Make a recap. Your first Persona card lands right here.</p>
+          <p className="sub">Make a recap. Your first card lands right here.</p>
           <Button onClick={onMakeRecap}>Make my recap</Button>
         </div>
       )}
@@ -90,9 +94,44 @@ export function ProfileView({
   );
 }
 
-function Collection({ history, rarity }: { history: RecapSnapshot[]; rarity: Rarity }) {
-  const rarest = rarity.status === 'ready' ? rarestCard(history, rarity.stats) : null;
+/** The card from the scroll story, the same one. */
+function FestivalIdCard({ history, rarest, loading }: { history: RecapSnapshot[]; rarest: RecapSnapshot | null; loading: boolean }) {
+  const recap = rarest ?? history.findLast((r) => r.card);
+  if (!recap?.card) return loading ? <Progress value={null} /> : null;
+  const { card, year } = recap;
+  return (
+    <section className="profile-card">
+      <Kicker>{rarest ? 'Your rarest card' : 'Your latest card'}</Kicker>
+      <div className="rv2 profile-id">
+        <div className="v-rc">
+          <div className="v-rtop"><span>FESTIVAL ID</span><span>BP {year}</span></div>
+          <CardFace card={card} year={year} full reduced />
+        </div>
+      </div>
+      <p>{card.rank ? `${card.rank.tier}: top ${card.rank.topPercent}% of fans.` : 'No rank yet. It takes more fans to compare with.'}</p>
+      <p>Earned {formatDate(recap.earnedAt)}</p>
+    </section>
+  );
+}
+
+function PersonaSection({ history, rarest, rarity }: { history: RecapSnapshot[]; rarest: RarestCard | null; rarity: Rarity }) {
   const card = rarest?.card ?? history[history.length - 1];
+  return (
+    <section className="profile-card">
+      <Kicker>{rarest ? 'Your rarest card' : 'Your latest card'}</Kicker>
+      <div className="profile-card-size"><PersonaCard persona={card.persona} /></div>
+      {rarity.status === 'loading' && <Progress value={null} />}
+      {rarity.status === 'ready' && <p>{rarest ? rarityLine(rarest.percent) : 'Rarity unavailable. Not enough recaps to tell yet.'}</p>}
+      {rarity.status === 'failed' && <p>Rarity unavailable right now.</p>}
+      <p>Earned {formatDate(card.earnedAt)}</p>
+    </section>
+  );
+}
+
+function Collection({ history, v2, loading, rarity }: { history: RecapSnapshot[]; v2: boolean; loading: boolean; rarity: Rarity }) {
+  const persona = !v2 && rarity.status === 'ready' ? rarestCard(history, rarity.stats) : null;
+  const ranked = v2 ? topRanked(history) : null;
+  const rarestId = (ranked ?? persona?.card)?.recapId;
   const { topArtist, sets, minutes, nights, festivals } = summarize(history);
   const tiles = [
     { value: sets, label: sets === 1 ? 'Set' : 'Sets' },
@@ -103,14 +142,7 @@ function Collection({ history, rarity }: { history: RecapSnapshot[]; rarity: Rar
 
   return (
     <>
-      <section className="profile-card">
-        <Kicker>{rarest ? 'Your rarest card' : 'Your latest card'}</Kicker>
-        <div className="profile-card-size"><PersonaCard persona={card.persona} /></div>
-        {rarity.status === 'loading' && <Progress value={null} />}
-        {rarity.status === 'ready' && <p>{rarest ? rarityLine(rarest.percent) : 'Rarity unavailable. Not enough recaps to tell yet.'}</p>}
-        {rarity.status === 'failed' && <p>Rarity unavailable right now.</p>}
-        <p>Earned {formatDate(card.earnedAt)}</p>
-      </section>
+      {v2 ? <FestivalIdCard history={history} rarest={ranked} loading={loading} /> : <PersonaSection history={history} rarest={persona} rarity={rarity} />}
 
       <section>
         <Kicker>All your festivals</Kicker>
@@ -142,8 +174,8 @@ function Collection({ history, rarity }: { history: RecapSnapshot[]; rarity: Rar
                 <li key={c.recapId}>
                   <i aria-hidden="true" />
                   <div>
-                    <Display as="h3">{c.persona.name}</Display>
-                    <p>Earned {formatDate(c.earnedAt)}{c.recapId === rarest?.card.recapId && <b> · Rarest</b>}</p>
+                    <Display as="h3">{v2 ? c.card?.name ?? 'Festival recap' : c.persona.name}</Display>
+                    <p>Earned {formatDate(c.earnedAt)}{c.recapId === rarestId && <b> · Rarest</b>}</p>
                   </div>
                 </li>
               ))}

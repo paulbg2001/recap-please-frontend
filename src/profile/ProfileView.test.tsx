@@ -1,7 +1,13 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
+import { mockRecap } from '../mockRecap';
+import { computeRecap } from '../recap-v2/compute';
+import { cardOf } from '../recap-v2/compute/festivalId';
+import { DEMO_INPUT } from '../recap-v2/data/demo';
+import { StoryContext, type Story } from '../recap-v2/story';
+import { IdWidget } from '../recap-v2/tracks/People';
 import type { DemoAccount, PersonaStats } from '../types';
-import { loadHistory, recordRecap } from './history';
+import { loadHistory, recordCard, recordRecap } from './history';
 import { Profile } from './Profile';
 import { ProfileView, type Rarity } from './ProfileView';
 import { recapOf } from './testRecaps';
@@ -17,10 +23,10 @@ recordRecap('view', recapOf('bbbbbbbb', '2026-07-13T10:00:00', 'NIGHT_OWL', [['T
 const readable = (html: string) => html.replaceAll('&#x27;', "'").replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
 
 function text(rarity: Rarity, { profile = 'view', avatarUrl = null as string | null, photoError = null as string | null,
-  account = null as DemoAccount | null, sync = 'ready' as HistorySync } = {}) {
+  account = null as DemoAccount | null, sync = 'ready' as HistorySync, v2 = false } = {}) {
   return readable(renderToStaticMarkup(
     <ProfileView
-      account={account} avatarUrl={avatarUrl} history={loadHistory(profile)} sync={sync} rarity={rarity} photoError={photoError} photoBusy={false}
+      account={account} v2={v2} avatarUrl={avatarUrl} history={loadHistory(profile)} sync={sync} rarity={rarity} photoError={photoError} photoBusy={false}
       onChangePhoto={nothing} onRemovePhoto={nothing} onBack={nothing} onMakeRecap={nothing}
       onRetry={nothing} onLogin={nothing}
     />,
@@ -28,6 +34,7 @@ function text(rarity: Rarity, { profile = 'view', avatarUrl = null as string | n
 }
 
 describe('ProfileView', () => {
+  // Without v2: the tap-through story, where the card is the Persona
   it('shows the rarest card, the numbers and the years that exist', () => {
     const page = text({ status: 'ready', stats: enough });
     expect(page).toMatch(/Your rarest card The Explorer/);
@@ -63,7 +70,7 @@ describe('ProfileView', () => {
 
   it('tells a failure apart from an empty profile, and keeps the saved cards on screen', () => {
     const empty = text({ status: 'loading' }, { profile: 'nobody', account: alex, sync: 'failed' });
-    expect(empty).toContain("Can't reach your account right now. Try again");
+    expect(empty).toContain("Can't reach the festival right now. Try again");
     expect(empty).not.toMatch(/No cards yet|saved on this device\./);
     const page = text({ status: 'failed' }, { account: alex, sync: 'failed' });
     expect(page).toContain('These are the cards saved on this device. Try again');
@@ -87,7 +94,7 @@ describe('ProfileView', () => {
 describe('Profile', () => {
   const page = (profile: string, account: DemoAccount | null) => readable(renderToStaticMarkup(
     <Profile
-      profile={profile} account={account} avatar={{ url: null, save: async () => {}, remove: async () => {} }}
+      profile={profile} account={account} v2={false} avatar={{ url: null, save: async () => {}, remove: async () => {} }}
       onBack={nothing} onMakeRecap={nothing} onLogin={nothing}
       fanProfile={fanProfile} onFanProfile={nothing} artists={['Yeat', 'Tyla']}
     />,
@@ -106,5 +113,44 @@ describe('Profile', () => {
     recordRecap('guest:me', recapOf('cccccccc', recap.createdAt, 'NIGHT_OWL', [['Yeat', '2026-07-08T22:00:00', 100], ['Tyla', '2026-07-09T22:00:00', 60]]));
     expect(page('guest:me', null)).toMatch(/Your latest card The Night Owl .* 2 Sets /);
     expect(page('account:demo-alex', alex)).toContain('Getting your cards…');
+  });
+});
+
+describe('the card of the scroll story', () => {
+  const data = computeRecap(DEMO_INPUT);
+  /** Track 13 as the fan sees it. */
+  const inStory = (nickname: number) => renderToStaticMarkup(
+    <StoryContext value={{ data, nickname, reduced: true, reroll: nothing } as unknown as Story}><IdWidget active /></StoryContext>,
+  );
+  const inProfile = (profile: string, sync: HistorySync = 'ready') => renderToStaticMarkup(
+    <ProfileView
+      account={alex} v2 avatarUrl={null} history={loadHistory(profile)} sync={sync} rarity={{ status: 'loading' }} photoError={null} photoBusy={false}
+      onChangePhoto={nothing} onRemovePhoto={nothing} onBack={nothing} onMakeRecap={nothing} onRetry={nothing} onLogin={nothing}
+    />,
+  );
+  /** From the header to the last stat bar, without the ids each drawing makes for itself. */
+  const card = (html: string) => {
+    const from = html.indexOf('<div class="v-rtop">');
+    return html.slice(from, html.indexOf('</ul>', from)).replace(/(id="|url\(#|href="#)[^")]+/g, '$1');
+  };
+
+  it.each([0, 1, 2, 3])('is the same in My Profile, after %i rerolls', (reroll) => {
+    recordRecap('story', mockRecap);
+    recordCard('story', mockRecap.id, cardOf(data.festivalId!, reroll, data.rawStats));
+    expect(card(inStory(reroll))).toContain('AKA');
+    expect(card(inProfile('story'))).toBe(card(inStory(reroll)));
+    const page = readable(inProfile('story'));
+    expect(page).toContain(data.festivalId!.nicknames[reroll].name);
+    expect(page).not.toContain(mockRecap.persona.name);
+    expect(page.match(/Earned \d/g)).toHaveLength(2);   // the card and one line in its year
+  });
+
+  it('never falls back to a Persona the story does not have', () => {
+    recordRecap('no-card', mockRecap);
+    for (const sync of ['loading', 'ready', 'failed'] as HistorySync[]) {
+      const page = inProfile('no-card', sync);
+      expect(page).not.toContain(mockRecap.persona.name);
+      expect(page.includes('role="progressbar"')).toBe(sync === 'loading');
+    }
   });
 });

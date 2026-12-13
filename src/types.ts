@@ -1,6 +1,8 @@
 // The data contract: tasks/00-reguli-comune.md. Owned by C; changes only with everyone's agreement.
 // The backend DTOs (Java records) use exactly these field names.
 
+import type { Animal, Rank, Stat, StatKey } from './recap-v2/types';
+
 // Un loc de pe harta festivalului (M1). ACTIVITY: roata, photo booth, standuri; dă tokeni BP la check-in (M4).
 export type StageType = 'STAGE' | 'SPONSOR_ZONE' | 'ACTIVITY';
 export type Stage = { id: number; name: string; type: StageType; lat: number; lng: number; radiusMeters: number; sponsor?: string | null;
@@ -45,9 +47,14 @@ export type Recap = {
 };
 
 // My Profile: ce se păstrează dintr-un recap, pe cont (GET /api/recaps/mine) și pe telefon. Nimic citit din poze, nici ora lor.
-// startsAt: ora setului, din program. earnedAt: createdAt-ul recapului.
+// startsAt: ora setului, din program. earnedAt: createdAt-ul recapului. card: null până îl trimite telefonul care l-a arătat.
 export type ConcertSnapshot = { artist: string; stage: string; startsAt: string; minutes: number };
-export type RecapSnapshot = { recapId: string; earnedAt: string; year: number; festival: string; persona: Persona; concerts: ConcertSnapshot[] };
+export type RecapSnapshot = { recapId: string; earnedAt: string; year: number; festival: string; persona: Persona; concerts: ConcertSnapshot[];
+  card: FestivalCard | null };
+// Festival ID-ul, exact cum l-a văzut fanul în poveste (PUT /api/recaps/{id}/card). nickname: a câta poreclă (Reroll).
+// raw: statisticile măsurate pe telefon, ca alt telefon să arate același card; null dacă nu au fost clipuri.
+export type FestivalCard = { name: string; animal: Animal; from: string; stats: Stat[]; rank: Rank | null; nickname: number;
+  raw: Partial<Record<StatKey, number>> | null };
 
 export type CreateRecapRequest = {
   photos: PhotoPoint[];
