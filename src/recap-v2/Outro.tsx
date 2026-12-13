@@ -159,17 +159,22 @@ function Deck({ onShared }: { onShared: () => void }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [near, key]);
 
+  // Screen rects, not offsetLeft: that one counts from the outro section, so on a wide screen it lit a neighbour
+  function fromMiddle(slide: Element) {
+    const box = slide.getBoundingClientRect();
+    const view = rail.current!.getBoundingClientRect();
+    return box.left + box.width / 2 - (view.left + view.width / 2);
+  }
   function mark() {
     const el = rail.current;
     if (!el) return;
-    const middle = el.scrollLeft + el.clientWidth / 2;
-    const distances = [...el.children].map((c) => Math.abs((c as HTMLElement).offsetLeft + (c as HTMLElement).offsetWidth / 2 - middle));
+    const distances = [...el.children].map((c) => Math.abs(fromMiddle(c)));
     setCurrent(distances.indexOf(Math.min(...distances)));
   }
   function go(step: -1 | 1) {
     const el = rail.current;
-    const slide = el?.children[Math.max(0, Math.min(cards.length - 1, current + step))] as HTMLElement | undefined;
-    if (el && slide) el.scrollTo({ left: slide.offsetLeft - (el.clientWidth - slide.offsetWidth) / 2, behavior: 'smooth' });
+    const slide = el?.children[Math.max(0, Math.min(cards.length - 1, current + step))];
+    if (el && slide) el.scrollBy({ left: fromMiddle(slide), behavior: 'smooth' });
   }
   function keys(e: KeyboardEvent) {
     if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
