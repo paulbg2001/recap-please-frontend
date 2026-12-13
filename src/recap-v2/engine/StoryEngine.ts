@@ -1,6 +1,7 @@
 // Ties the scroll position to the shader and to the track overlays (prototype: update, loop).
 // It writes opacity, transforms and the shown/hidden classes itself: React only hears when a track opens or closes.
 import { buzz } from '../../ui/buzz';
+import { AutoResume } from './autoResume';
 import { Background } from './Background';
 import { Beat, BPM } from './Beat';
 import type { LookAround } from './LookAround';
@@ -42,6 +43,8 @@ export class StoryEngine {
   private beat: Beat | null = null;
   private auto = false;
   private autoY = 0;
+  // Not in the outro: there the fan swipes the cards, and the page must not move by itself
+  private readonly resume = new AutoResume(() => { if (window.scrollY < this.outro.offsetTop - 80) this.setAuto(true); });
   private touched = false;
   private track = -2;
   private shown = -1;
@@ -70,20 +73,27 @@ export class StoryEngine {
 
     const on = (target: EventTarget, type: string, fn: (e: Event) => void) =>
       target.addEventListener(type, fn, { signal: this.off.signal, passive: true });
-    on(window, 'scroll', () => this.update());
+    on(window, 'scroll', () => {
+      this.update();
+      if (!this.auto) this.resume.scrolled(window.scrollY);
+    });
     on(window, 'resize', () => this.update());
-    on(window, 'wheel', () => this.setAuto(false));
+    on(window, 'wheel', () => this.interrupt());
     on(window, 'touchstart', (e) => {
       this.touched = true;
       // Its own button toggles it: stopping here too would start it again on the click
-      if (!(e.target as Element).closest('[data-auto]')) this.setAuto(false);
+      if (!(e.target as Element).closest('[data-auto]')) this.interrupt();
+      this.resume.finger(true);
     });
+    const lifted = (e: Event) => this.resume.finger((e as TouchEvent).touches.length > 0);
+    on(window, 'touchend', lifted);
+    on(window, 'touchcancel', lifted);
     on(window, 'pointermove', (e) => {
       const { clientX, clientY, pointerType } = e as PointerEvent;
       if (pointerType === 'mouse') this.pointer = [clientX / window.innerWidth - .5, .5 - clientY / window.innerHeight];
     });
     on(window, 'keydown', (e) => {
-      if (['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End', ' '].includes((e as KeyboardEvent).key)) this.setAuto(false);
+      if (['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End', ' '].includes((e as KeyboardEvent).key)) this.interrupt();
     });
     on(document, 'visibilitychange', () => {
       if (document.hidden) {
@@ -98,12 +108,25 @@ export class StoryEngine {
 
   dispose(): void {
     this.off.abort();
+    this.resume.cancel();
     cancelAnimationFrame(this.raf);
     this.background.dispose();
     void this.beat?.close();
   }
 
+  /** A gesture of the fan's: autoplay stops, and comes back after the next scroll. */
+  private interrupt(): void {
+    this.resume.interrupt(window.scrollY, this.auto);
+    this.switchAuto(false);
+  }
+
+  /** On or off for good: the button, the navigation, a hidden tab. */
   setAuto(on: boolean): void {
+    this.resume.cancel();
+    this.switchAuto(on);
+  }
+
+  private switchAuto(on: boolean): void {
     if (on === this.auto) return;
     this.auto = on;
     this.autoY = window.scrollY;
