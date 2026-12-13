@@ -20,7 +20,7 @@ import { Home } from './home/Home';
 import { mockRecap, mockShots } from './mockRecap';
 import { TopNav, type Section } from './nav/TopNav';
 import { PointsSoon } from './points/PointsSoon';
-import { hasRecap, loadHistory, recordRecap } from './profile/history';
+import { cardIn, hasRecap, loadHistory, recordCard, recordRecap, syncHistory } from './profile/history';
 import { Profile } from './profile/Profile';
 import { profileId } from './profile/profileId';
 import { rarestCard } from './profile/rarity';
@@ -168,7 +168,8 @@ function FanApp() {
         const own = mine.then(async (yes) => {
           if (yes) {
             recordRecap(owner, opened);
-            await stats;
+            // Made on another phone: its card is on the account
+            await Promise.all([stats, saved?.account && syncHistory(owner, () => run.current === current).catch(() => { /* the story makes one */ })]);
           }
           return yes;
         });
@@ -405,6 +406,8 @@ function FanApp() {
         scannedNights={account?.nights ?? null}
         shareStats={shareStats}
         onAnswer={onStoryAnswer}
+        savedCard={screen.own ? cardIn(profile, recap.id) : null}
+        onCard={(card) => recordCard(profile, recap.id, card)}
         place={screen.place}
         avatarUrl={avatar.url}
         onProfile={(place) => openProfile({ ...screen, place })}
@@ -471,6 +474,7 @@ function FanApp() {
           key={profile}
           profile={profile}
           account={account}
+          v2={v2}
           avatar={avatar}
           onBack={() => setScreen(screen.from)}
           onMakeRecap={backToIntro}

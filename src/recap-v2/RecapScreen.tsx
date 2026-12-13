@@ -2,14 +2,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import { getFestivalMap, getLineup, getMyVote, getSetlists, getStages, getTwin, getVoteOptions, rankStats, sendEvent, sendVote, waveAtTwin } from '../api';
 import { Prep } from '../story/screens/Prep';
-import { read, write } from '../profile/localStore';
-import type { FestivalMap, PhotoPoint, Recap, Shot, Slot, Stage, TwinSearch } from '../types';
+import type { FestivalCard, FestivalMap, PhotoPoint, Recap, Shot, Slot, Stage, TwinSearch } from '../types';
 import { AppFrame } from '../ui/AppFrame';
 import { topArtists } from '../story/recapViews';
 import { computeRecap } from './compute';
 import { DEMO_INPUT, DEMO_SHOTS } from './data/demo';
 import { toItems, toThumbs, turnUpright } from './prepare';
 import { RecapStory, type StoryPlace } from './RecapStory';
+import { savedStats, saveStats } from './saved';
 import { useSquad } from './squad';
 import type { Aggregates, RecapInput, StatKey, VoteOption } from './types';
 
@@ -29,6 +29,9 @@ type Props = {
   shareStats: boolean;
   /** An answer from inside the story, to save with the recap. */
   onAnswer: (clipId: string, slotId: number) => void;
+  /** The card their profile has for this recap, from this phone or another. */
+  savedCard: FestivalCard | null;
+  onCard: (card: FestivalCard) => void;
   place?: StoryPlace;
   avatarUrl: string | null;
   onProfile: (place: StoryPlace) => void;
@@ -38,11 +41,9 @@ type Props = {
 
 type Program = { stages: Stage[]; lineup: Slot[]; vote: string | null; setlists: RecapInput['setlists']; voteOptions: VoteOption[] };
 const VOTE_ARTISTS = 5;
-type RawStats = Partial<Record<StatKey, number>>;
 
 /** How long the story waits for the twin. */
 const TWIN_MS = 2500;
-const statsKey = (recapId: string) => `recap:stats:${recapId}`;
 
 /** Null when it can't be known, or not in time: the track then says how twins are found. */
 function loadTwin(recapId: string): Promise<TwinSearch | null> {
@@ -50,14 +51,6 @@ function loadTwin(recapId: string): Promise<TwinSearch | null> {
     getTwin(recapId).catch(() => null),
     new Promise<null>((resolve) => { setTimeout(() => resolve(null), TWIN_MS); }),
   ]);
-}
-
-function savedStats(recapId: string): RawStats | undefined {
-  try {
-    return JSON.parse(read(statsKey(recapId)) ?? 'null') as RawStats | null ?? undefined;
-  } catch {
-    return undefined;
-  }
 }
 
 /** Without the program, the story still tells what the saved recap holds. */
@@ -76,13 +69,16 @@ async function loadProgram(recap: Recap): Promise<Program | null> {
   }
 }
 
-export function RecapScreen({ recap, demo, own, points, shots: readShots, files: picked, choices, question, scannedNights, shareStats, onAnswer, place, avatarUrl, onProfile, onHome, onAgain }: Props) {
+export function RecapScreen({ recap, demo, own, points, shots: readShots, files: picked, choices, question, scannedNights, shareStats, onAnswer, savedCard, onCard, place, avatarUrl, onProfile, onHome, onAgain }: Props) {
   const [program, setProgram] = useState<Program | null | 'loading'>(demo ? null : 'loading');
   const [twin, setTwin] = useState<TwinSearch | null>(null);
   const { squad, add: addFriend } = useSquad(recap);
   const [answers, setAnswers] = useState<Record<string, number>>(place?.answers ?? {});
   const [upright, setUpright] = useState<ReadonlyMap<string, string>>(new Map());
-  const [percentiles, setPercentiles] = useState<Aggregates['percentiles']>(undefined);
+  const [percentiles, setPercentiles] = useState<Aggregates['percentiles']>(() => (
+    // With a rank, the values on the card are the percentiles: the same card at once, offline too
+    own && savedCard?.rank ? Object.fromEntries(savedCard.stats.map((s) => [s.key, s.value])) : undefined
+  ));
   const [festivalMap, setFestivalMap] = useState<FestivalMap | null>(null);
   const shots = demo ? DEMO_SHOTS : readShots;
 
@@ -129,7 +125,7 @@ export function RecapScreen({ recap, demo, own, points, shots: readShots, files:
       aggregates: { percentiles, twin: twin?.nearest ?? undefined, fansCompared: twin?.compared ?? undefined, voteOptions: program?.voteOptions },
       setlists: program?.setlists,
       fronts: Object.fromEntries((program?.stages ?? []).flatMap((s) => (s.front?.length ? [[s.name, s.front]] : []))),
-      savedStats: own ? savedStats(recap.id) : undefined,
+      savedStats: own ? savedStats(recap.id) ?? savedCard?.raw ?? undefined : undefined,
     });
     // Clips the fan has already skipped are not asked about again
     return computed.unplacedClip?.id === question ? computed : { ...computed, unplacedClip: undefined };
@@ -139,7 +135,7 @@ export function RecapScreen({ recap, demo, own, points, shots: readShots, files:
 
   // Measured from the clips: kept on this phone, so that the festival ID is the same when the recap opens without them
   const measured = own && !demo && points.length && data?.rawStats ? JSON.stringify(data.rawStats) : null;
-  useEffect(() => { if (measured) write(statsKey(recap.id), measured); }, [measured, recap.id]);
+  useEffect(() => { if (measured) saveStats(recap.id, measured); }, [measured, recap.id]);
 
   // The rank comes while the story plays: without it, the ID shows the plain numbers
   const ranked = own && !demo && shareStats && data?.festivalId ? JSON.stringify(data.rawStats) : null;
@@ -177,6 +173,8 @@ export function RecapScreen({ recap, demo, own, points, shots: readShots, files:
         setAnswers((all) => ({ ...all, [clipId]: slotId }));
         if (own && !demo) onAnswer(clipId, slotId);
       }}
+      onCard={own && !demo ? onCard : undefined}
+      nicknameFrom={own && !demo ? savedCard?.nickname : undefined}
       onVote={(artist) => (demo ? Promise.resolve() : sendVote(artist))}
       savedVote={program?.vote ?? null}
       onShared={() => { if (own && !demo) void sendEvent(recap.id, 'SHARE'); }}

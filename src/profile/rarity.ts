@@ -22,6 +22,13 @@ export function rarestCard(history: RecapSnapshot[], stats: PersonaStats | null)
   return cards.sort((a, b) => (a.percent ?? 0) - (b.percent ?? 0))[0] ?? null;
 }
 
+/** The festival ID that ranks highest among all fans, the newest on a tie. null until every card has its rank: one without could be rarer. */
+export function topRanked(history: RecapSnapshot[]): RecapSnapshot | null {
+  const ranked = history.flatMap((recap) => (recap.card?.rank ? [{ recap, top: recap.card.rank.topPercent }] : []));
+  if (!ranked.length || ranked.length < history.length) return null;
+  return ranked.sort((a, b) => a.top - b.top || b.recap.earnedAt.localeCompare(a.recap.earnedAt))[0].recap;
+}
+
 export function rarityLine(percent: number | null): string {
   if (percent === null) return 'Fewer than 10 recaps have it.';
   return percent === 0 ? 'Under 1% of recaps have it.' : `${percent}% of recaps have it.`;

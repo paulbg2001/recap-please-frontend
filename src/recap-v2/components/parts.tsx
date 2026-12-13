@@ -1,5 +1,7 @@
 // Small pieces used by several tracks and cards.
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
+import type { FestivalCard } from '../../types';
+import { cardOf } from '../compute/festivalId';
 import { useStory, type Thumb } from '../story';
 import type { Animal, RecapData, Stat, Tier } from '../types';
 import { animalSvg } from './animalArt';
@@ -70,8 +72,7 @@ export function Pick({ label, title, options, value, reply, two = false, onPick 
   );
 }
 
-function Avatar({ animal }: { animal: Animal }) {
-  const { reduced } = useStory();
+function Avatar({ animal, reduced }: { animal: Animal; reduced: boolean }) {
   const svg = useMemo(() => animalSvg(animal, reduced), [animal, reduced]);
   // Our own drawing, with nothing from the fan in it
   return <div className="v-av2" aria-hidden="true" dangerouslySetInnerHTML={{ __html: svg }} />;
@@ -89,27 +90,32 @@ export function StatBars({ stats, full }: { stats: Stat[]; full: boolean }) {
   );
 }
 
-/** Avatar, nickname, rank and stats: the same on track 13 and on the outro's card. */
-export function IdCard({ id, year, full }: { id: NonNullable<RecapData['festivalId']>; year: number; full: boolean }) {
-  const { nickname } = useStory();
-  const { name, animal, from } = id.nicknames[nickname % id.nicknames.length];
+/** Avatar, nickname, rank and stats: the same on track 13, on the outro's card and in My Profile, which is outside the story. */
+export function CardFace({ card: { name, animal, from, stats, rank }, year, full, reduced }: {
+  card: FestivalCard; year: number; full: boolean; reduced: boolean;
+}) {
   return (
     <>
       <div className="v-idh">
-        <Avatar animal={animal} />
+        <Avatar animal={animal} reduced={reduced} />
         <div className="v-nk">
           <small>AKA</small>
           <b>{name}</b>
-          <span>{from.map((s) => `${s.label} ${s.text}`).join(' + ')}</span>
+          <span>{from}</span>
         </div>
       </div>
-      {id.rank && (
-        <div className={`v-stamp2 ${METAL[id.rank.tier]}`} role="img" aria-label={`Rank: ${id.rank.tier}, top ${id.rank.topPercent}%`}>
-          <b>{id.rank.tier.toUpperCase()}</b>
-          <span>TOP {id.rank.topPercent}% · BP {year}</span>
+      {rank && (
+        <div className={`v-stamp2 ${METAL[rank.tier]}`} role="img" aria-label={`Rank: ${rank.tier}, top ${rank.topPercent}%`}>
+          <b>{rank.tier.toUpperCase()}</b>
+          <span>TOP {rank.topPercent}% · BP {year}</span>
         </div>
       )}
-      <StatBars stats={id.stats} full={full} />
+      <StatBars stats={stats} full={full} />
     </>
   );
+}
+
+export function IdCard({ id, year, full }: { id: NonNullable<RecapData['festivalId']>; year: number; full: boolean }) {
+  const { data, nickname, reduced } = useStory();
+  return <CardFace card={cardOf(id, nickname, data.rawStats)} year={year} full={full} reduced={reduced} />;
 }

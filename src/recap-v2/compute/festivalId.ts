@@ -1,6 +1,6 @@
 // Rules 13–15: the stats, the nickname made from the strongest two, and the rank among everyone.
 import { distanceMeters } from '../../map/mapTransform';
-import type { Slot, Stage } from '../../types';
+import type { FestivalCard, Slot, Stage } from '../../types';
 import type { Aggregates, Animal, Nickname, AnyStatKey, Rank, RecapData, Stat, StatKey, Tier } from '../types';
 import type { Placed } from './placement';
 import { clockMinutes, MINUTE } from './time';
@@ -107,4 +107,11 @@ export function festivalId(raw: Partial<Record<StatKey, number>>, percentiles: A
   }
   const rank = complete ? rankOf(ranked) : undefined;
   return { stats: telling, nicknames: nicknames(telling, rank?.tier), rank };
+}
+
+/** The card on screen: in the story, on its share card and in My Profile. index: how many times the nickname was rerolled. */
+export function cardOf(id: NonNullable<RecapData['festivalId']>, index: number, raw: RecapData['rawStats']): FestivalCard {
+  const nickname = index % id.nicknames.length;
+  const { name, animal, from } = id.nicknames[nickname];
+  return { name, animal, from: from.map((s) => `${s.label} ${s.text}`).join(' + '), stats: id.stats, rank: id.rank ?? null, nickname, raw: raw ?? null };
 }

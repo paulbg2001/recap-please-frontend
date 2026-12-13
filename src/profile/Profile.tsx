@@ -1,4 +1,4 @@
-// My Profile: the photo, the rarest Persona card, the fan's numbers and their years. The photo never leaves this device.
+// My Profile: the photo, the rarest card, as the recap showed it, the fan's numbers and their years. The photo never leaves this device.
 import { useCallback, useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { getPersonaStats } from '../api';
 import type { DemoAccount } from '../types';
@@ -16,6 +16,8 @@ type ProfileProps = {
   /** From profileId(). */
   profile: string;
   account: DemoAccount | null;
+  /** The scroll story: its card is the festival ID. In the tap-through one it is the Persona. */
+  v2: boolean;
   avatar: AvatarState;
   onBack: () => void;
   onMakeRecap: () => void;
@@ -28,8 +30,8 @@ const focusQuietly = (el: HTMLElement | null) => el?.focus({ preventScroll: true
 
 const CANT_STORE = "This browser won't let us save it. Private mode, maybe?";
 
-export function Profile({ profile, account, avatar, onBack, onMakeRecap, onLogin }: ProfileProps) {
-  const { history, sync, retry } = useHistory(profile, account !== null);
+export function Profile({ profile, account, v2, avatar, onBack, onMakeRecap, onLogin }: ProfileProps) {
+  const { history, sync, retry } = useHistory(profile, account !== null, v2);
   const [rarity, setRarity] = useState<Rarity>({ status: 'loading' });
   const [picked, setPicked] = useState<Blob | null>(null);
   const [busy, setBusy] = useState(false);
@@ -37,17 +39,17 @@ export function Profile({ profile, account, avatar, onBack, onMakeRecap, onLogin
   const input = useRef<HTMLInputElement>(null);
   const preview = useBlobUrl(picked);
   const closePreview = useCallback(() => setPicked(null), []);
-  const hasCards = history.length > 0;
+  const needsRarity = !v2 && history.length > 0;
 
   useEffect(() => {
-    if (!hasCards) return;
+    if (!needsRarity) return;
     let cancelled = false;
     getPersonaStats().then(
       (stats) => { if (!cancelled) setRarity({ status: 'ready', stats }); },
       () => { if (!cancelled) setRarity({ status: 'failed' }); },
     );
     return () => { cancelled = true; };
-  }, [hasCards]);
+  }, [needsRarity]);
 
   const onFile = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -85,6 +87,7 @@ export function Profile({ profile, account, avatar, onBack, onMakeRecap, onLogin
       <input ref={input} type="file" accept={AVATAR_TYPES.join(',')} hidden onChange={(e) => void onFile(e)} />
       <ProfileView
         account={account}
+        v2={v2}
         avatarUrl={avatar.url}
         history={history}
         sync={sync}

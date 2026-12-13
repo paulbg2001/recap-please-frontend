@@ -88,7 +88,7 @@ Of section 8, rules 8 and 11 are simplified as above, and rules 12 and 16 are co
 - The shader is one program per world, drawn in two passes. As a single program it took 165 s to link on Windows (Direct3D).
 - The plan of Night rewind does not use an affine fit: the three stages lie almost on one line, so GPS error exploded.
 - The 360° world has no colour split during transitions: it is too heavy to draw three times.
-- The old Persona screen is not in this story (the brief replaces it). The card is still in My Profile.
+- The old Persona screen is not in this story (the brief replaces it). My Profile shows the festival ID, the same card as the story; the Persona only with `recap.v2` off.
 - Cards can be hidden from the outro's deck, on that phone. Single tracks can't.
 - The sound is made in the browser, not played from a file. The playlist is copied or opened in Spotify, not saved there.
 

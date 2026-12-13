@@ -1,10 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearSession, setSession } from '../session';
-import type { DemoAccount, PersonaKey, PersonaStats, RecapSnapshot } from '../types';
+import { computeRecap } from '../recap-v2/compute';
+import { cardOf } from '../recap-v2/compute/festivalId';
+import { DEMO_INPUT, DEMO_LINEUP, DEMO_STAGES } from '../recap-v2/data/demo';
+import type { DemoAccount, FestivalCard, PersonaKey, PersonaStats, RecapSnapshot } from '../types';
 import { SLIDES, withRarest } from '../story/slides';
-import { hasRecap, loadHistory, onHistoryChange, recordRecap, savedHistory, syncHistory } from './history';
+import { fillCards } from './fillCards';
+import { cardIn, hasRecap, loadHistory, onHistoryChange, recordCard, recordRecap, savedHistory, syncHistory } from './history';
 import { profileId } from './profileId';
-import { rarestCard, rarityLine } from './rarity';
+import { rarestCard, rarityLine, topRanked } from './rarity';
 import { seasons, summarize } from './summary';
 import { recapOf } from './testRecaps';
 
@@ -78,7 +82,7 @@ describe('history', () => {
   it('saves nothing that was read from a photo', () => {
     recordRecap(someone(), first);
     const [text] = disk.values();
-    expect(Object.keys(JSON.parse(text)[0]).sort()).toEqual(['concerts', 'earnedAt', 'festival', 'persona', 'recapId', 'year']);
+    expect(Object.keys(JSON.parse(text)[0]).sort()).toEqual(['card', 'concerts', 'earnedAt', 'festival', 'persona', 'recapId', 'year']);
     expect(Object.keys(JSON.parse(text)[0].concerts[0]).sort()).toEqual(['artist', 'minutes', 'stage', 'startsAt']);
     expect(text).not.toMatch(/07:31|41:09|photo|lat|lng/i);
   });
@@ -180,6 +184,129 @@ describe('syncHistory', () => {
     vi.stubGlobal('fetch', () => Promise.reject(new TypeError('offline')));
     await expect(syncHistory(profile, always)).rejects.toMatchObject({ code: 'NETWORK' });
     expect(ids(profile)).toEqual(['aaaaaaaa']);
+  });
+});
+
+describe('the festival ID of a recap', () => {
+  const story = computeRecap(DEMO_INPUT);
+  const shown = (reroll = 0): FestivalCard => cardOf(story.festivalId!, reroll, story.rawStats);
+  /** Keeps the cards it gets, like the real one. gate: what a PUT waits for. */
+  const backend = (gate: () => Promise<unknown> = () => Promise.resolve()) => {
+    const server = { cards: {} as Record<string, FestivalCard>, recaps: [] as RecapSnapshot[], puts: [] as string[] };
+    vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
+      const path = new URL(url).pathname;
+      const id = /recaps\/(\w+)\/card/.exec(path)?.[1];
+      if (id) {
+        const card = JSON.parse(init.body as string) as FestivalCard;
+        server.puts.push(card.name);
+        await gate();
+        server.cards[id] = card;
+        return new Response(null, { status: 204 });
+      }
+      if (path === '/api/recaps/mine') return new Response(JSON.stringify(server.recaps.map((r) => ({ ...r, card: server.cards[r.recapId] ?? null }))));
+      if (path === '/api/stages') return new Response(JSON.stringify(DEMO_STAGES));
+      if (path === '/api/lineup') return new Response(JSON.stringify(DEMO_LINEUP));
+      if (path === `/api/recaps/${DEMO_INPUT.recap.id}`) return new Response(JSON.stringify(DEMO_INPUT.recap));
+      return new Response('{"error":"Recap not found"}', { status: 404 });
+    });
+    return server;
+  };
+  const unsent = (profile: string) => loadHistory(profile).filter((r) => r.unsent).length;
+  const me = 'account:demo-alex';
+  beforeEach(() => {
+    setSession({ token: 'alex-token', role: 'FAN', account: alex });
+    disk.set(`profile:history:${me}`, '[]');
+  });
+  afterEach(() => clearSession('FAN'));
+
+  it('is in the profile at once, and on the account after', async () => {
+    const server = backend();
+    recordRecap(me, first);
+    recordCard(me, first.id, shown());
+    expect(cardIn(me, first.id)).toEqual(shown());
+    await vi.waitFor(() => expect(unsent(me)).toBe(0));
+    expect(server.cards[first.id]).toEqual(shown());
+  });
+
+  it('follows every reroll: the last one stays, also when the first is still being saved', async () => {
+    let open = () => {};
+    const gate = new Promise<void>((resolve) => { open = resolve; });
+    const server = backend(() => gate);
+    recordRecap(me, first);
+    for (const reroll of [0, 1, 2]) recordCard(me, first.id, shown(reroll));
+    expect(cardIn(me, first.id)?.name).toBe(shown(2).name);
+    open();
+    await vi.waitFor(() => expect(unsent(me)).toBe(0));
+    expect(server.puts).toEqual([shown(0).name, shown(2).name]);
+    expect(server.cards[first.id].nickname).toBe(2);
+    expect(loadHistory(me)).toHaveLength(1);
+  });
+
+  it('stays when the recap is computed again, and is not sent twice', async () => {
+    const server = backend();
+    recordRecap(me, first);
+    recordCard(me, first.id, shown());
+    await vi.waitFor(() => expect(unsent(me)).toBe(0));
+    recordRecap(me, { ...first, concerts: second.concerts });
+    recordCard(me, first.id, shown());
+    expect(loadHistory(me)[0]).toMatchObject({ card: { name: shown().name }, concerts: [{ artist: 'Yeat', minutes: 70 }, { minutes: 30 }] });
+    expect(server.puts).toHaveLength(1);
+  });
+
+  it('comes with the account to another phone, but never over one not sent yet', async () => {
+    const server = backend();
+    const [{ ...bare }] = saved(first);
+    server.recaps = [bare];
+    server.cards[first.id] = shown(1);
+    await syncHistory(me, () => true);
+    expect(cardIn(me, first.id)).toEqual(shown(1));
+
+    vi.stubGlobal('fetch', () => Promise.reject(new TypeError('offline')));
+    recordCard(me, first.id, shown(3));
+    await new Promise((resolve) => { setTimeout(resolve); });
+    expect(unsent(me)).toBe(1);
+    const back = backend();
+    back.recaps = [bare];
+    back.cards[first.id] = shown(1);
+    await syncHistory(me, () => true);
+    expect(cardIn(me, first.id)).toEqual(shown(3));
+  });
+
+  it('is never sent as somebody else', async () => {
+    const server = backend();
+    recordRecap(me, first);
+    setSession({ token: 'maria-token', role: 'FAN', account: maria });
+    recordCard(me, first.id, shown());
+    await new Promise((resolve) => { setTimeout(resolve); });
+    expect(server.puts).toEqual([]);
+    expect(unsent(me)).toBe(1);
+  });
+
+  it('looks the same on a phone without the clips', () => {
+    const { raw, nickname } = shown(2);
+    const elsewhere = computeRecap({ ...DEMO_INPUT, items: [], savedStats: raw! });
+    expect(cardOf(elsewhere.festivalId!, nickname, elsewhere.rawStats)).toEqual(shown(2));
+  });
+
+  it('is made for an older recap, as the story opens it; a lost recap stays without', async () => {
+    backend();
+    recordRecap(me, DEMO_INPUT.recap);
+    recordRecap(me, first);
+    await fillCards(me, () => true);
+    const opened = computeRecap({ recap: DEMO_INPUT.recap, items: [], stages: DEMO_STAGES, lineup: DEMO_LINEUP });
+    expect(cardIn(me, DEMO_INPUT.recap.id)).toEqual(cardOf(opened.festivalId!, 0, opened.rawStats));
+    expect(cardIn(me, first.id)).toBeNull();
+  });
+
+  it('is the rarest by its rank, once every card has one', () => {
+    const ranked = (id: string, earnedAt: string, topPercent: number | null): RecapSnapshot => ({
+      ...saved(first)[0], recapId: id, earnedAt, card: { ...shown(), rank: topPercent === null ? null : { tier: 'Gold', topPercent } },
+    });
+    const [a, b, c] = [ranked('a', '2026-07-11', 20), ranked('b', '2026-07-12', 5), ranked('c', '2026-07-13', 5)];
+    expect(topRanked([a, b, c])?.recapId).toBe('c');
+    expect(topRanked([a, b])?.recapId).toBe('b');
+    expect(topRanked([a, ranked('d', '2026-07-14', null)])).toBeNull();
+    expect(topRanked([])).toBeNull();
   });
 });
 
