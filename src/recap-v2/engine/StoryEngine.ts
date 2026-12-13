@@ -82,7 +82,7 @@ export class StoryEngine {
     on(window, 'touchstart', (e) => {
       this.touched = true;
       // Its own button toggles it: stopping here too would start it again on the click
-      if (!(e.target as Element).closest('[data-auto]')) this.interrupt();
+      if (!(e.target as Element).closest('[data-auto]')) this.interrupt(true);
       this.resume.finger(true);
     });
     const lifted = (e: Event) => this.resume.finger((e as TouchEvent).touches.length > 0);
@@ -97,7 +97,7 @@ export class StoryEngine {
     });
     on(document, 'visibilitychange', () => {
       if (document.hidden) {
-        this.setAuto(false);
+        this.interrupt(true);
         if (this.beat?.playing) this.mute();
       }
     });
@@ -114,13 +114,13 @@ export class StoryEngine {
     void this.beat?.close();
   }
 
-  /** A gesture of the fan's: autoplay stops, and comes back after the next scroll. */
-  private interrupt(): void {
-    this.resume.interrupt(window.scrollY, this.auto);
+  /** Something the fan did: autoplay stops, and comes back after the next scroll. */
+  private interrupt(fresh = false): void {
+    this.resume.interrupt(window.scrollY, this.auto, fresh);
     this.switchAuto(false);
   }
 
-  /** On or off for good: the button, the navigation, a hidden tab. */
+  /** On or off for good: the button, the end of the page. */
   setAuto(on: boolean): void {
     this.resume.cancel();
     this.switchAuto(on);
@@ -162,7 +162,7 @@ export class StoryEngine {
   }
 
   scrollTo(top: number): void {
-    this.setAuto(false);
+    this.interrupt(true);
     window.scrollTo({ top, behavior: this.options.reduced ? 'auto' : 'smooth' });
   }
 

@@ -17,12 +17,17 @@ export class AutoResume {
     this.resume = resume;
   }
 
-  /** A gesture at scroll position y. playing: autoplay was still running. */
-  interrupt(y: number, playing: boolean): void {
+  /**
+   * A gesture at scroll position y. playing: autoplay was still running. fresh: it has to scroll anew (a new touch
+   * may be just a tap). A wheel or touchpad sends many in a row, the last ones barely moving: those keep what was scrolled.
+   */
+  interrupt(y: number, playing: boolean, fresh = false): void {
     if (!playing && this.from === null) return;
-    clearTimeout(this.timer);
-    this.from = y;
-    this.moved = false;
+    if (playing || fresh) {
+      this.from = y;
+      this.moved = false;
+    }
+    this.wait();
   }
 
   scrolled(y: number): void {
