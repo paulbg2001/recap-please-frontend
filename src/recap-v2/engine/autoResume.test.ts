@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { AutoResume, RESUME_AFTER_MS } from './autoResume';
+import { AutoResume, HOLD_MS, RESUME_AFTER_MS } from './autoResume';
 
 describe('AutoResume', () => {
   const resume = vi.fn();
@@ -31,9 +31,35 @@ describe('AutoResume', () => {
   it('stays paused after a tap that follows a scroll', () => {
     auto.interrupt(100, true);
     auto.scrolled(300);
-    auto.interrupt(300, false, true);
-    auto.finger(true);
-    auto.finger(false);
+    auto.press(300, false, false);
+    auto.release();
+    wait();
+    expect(resume).not.toHaveBeenCalled();
+  });
+
+  const touch = (ms: number, { playing = true, control = false, slid = false } = {}) => {
+    auto.press(100, playing, control);
+    vi.advanceTimersByTime(ms);
+    if (slid) auto.drag();
+    auto.release();
+  };
+
+  it('resumes as soon as a hold is let go', () => {
+    touch(HOLD_MS);
+    expect(resume).toHaveBeenCalledOnce();
+  });
+
+  it('stays paused after a short touch, a held control or a drag', () => {
+    touch(HOLD_MS - 1);
+    touch(HOLD_MS, { control: true });
+    touch(HOLD_MS, { slid: true });
+    wait();
+    expect(resume).not.toHaveBeenCalled();
+  });
+
+  it('is not restarted by a hold when a tap had stopped it', () => {
+    touch(50);
+    touch(HOLD_MS, { playing: false });
     wait();
     expect(resume).not.toHaveBeenCalled();
   });
@@ -46,12 +72,12 @@ describe('AutoResume', () => {
   });
 
   it('waits for the finger to lift', () => {
-    auto.interrupt(100, true);
-    auto.finger(true);
+    auto.press(100, true, false);
+    auto.drag();
     auto.scrolled(300);
     wait();
     expect(resume).not.toHaveBeenCalled();
-    auto.finger(false);
+    auto.release();
     wait();
     expect(resume).toHaveBeenCalledOnce();
   });

@@ -10,6 +10,10 @@ import { clamp01, isBodyShown, isReading, isWidgetShown, isWordShown, OVERLAY_EN
 /** The 360° main stage: the only world that follows the beat. */
 const PANO_WORLD = 13;
 const MAX_FRAME_S = .05;
+/** Touching these is an interaction: holding one doesn't bring autoplay back when let go. */
+const CONTROLS = 'button, a, input, label, video, .v-pano, .v-sv';
+/** A resting finger wobbles this much. */
+const HOLD_SLOP_PX = 10;
 /** Autoplay speeds, in screens per second. */
 const READ_SPEED = .2;
 const TRAVEL_SPEED = .55;
@@ -79,13 +83,22 @@ export class StoryEngine {
     });
     on(window, 'resize', () => this.update());
     on(window, 'wheel', () => this.interrupt());
+    let touchAt: [number, number] = [0, 0];
     on(window, 'touchstart', (e) => {
       this.touched = true;
+      const target = e.target as Element;
+      const { clientX, clientY } = (e as TouchEvent).touches[0];
+      touchAt = [clientX, clientY];
       // Its own button toggles it: stopping here too would start it again on the click
-      if (!(e.target as Element).closest('[data-auto]')) this.interrupt(true);
-      this.resume.finger(true);
+      if (target.closest('[data-auto]')) return;
+      this.resume.press(window.scrollY, this.auto, !!target.closest(CONTROLS));
+      this.switchAuto(false);
     });
-    const lifted = (e: Event) => this.resume.finger((e as TouchEvent).touches.length > 0);
+    on(window, 'touchmove', (e) => {
+      const { clientX, clientY } = (e as TouchEvent).touches[0];
+      if (Math.hypot(clientX - touchAt[0], clientY - touchAt[1]) > HOLD_SLOP_PX) this.resume.drag();
+    });
+    const lifted = (e: Event) => { if (!(e as TouchEvent).touches.length) this.resume.release(); };
     on(window, 'touchend', lifted);
     on(window, 'touchcancel', lifted);
     on(window, 'pointermove', (e) => {
