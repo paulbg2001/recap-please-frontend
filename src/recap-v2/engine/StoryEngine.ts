@@ -2,10 +2,11 @@
 // It writes opacity, transforms and the shown/hidden classes itself: React only hears when a track opens or closes.
 import { buzz } from '../../ui/buzz';
 import { AutoResume } from './autoResume';
+import { SnapTimer } from './snapTimer';
 import { Background } from './Background';
 import { Beat, BPM } from './Beat';
 import type { LookAround } from './LookAround';
-import { clamp01, isBodyShown, isReading, isWidgetShown, isWordShown, OVERLAY_END, overlayOpacity, sceneAt, stepCalm, storySpeed, trackAt, trackTop, worldsAt, type Calm, type Layout } from './scroll';
+import { clamp01, isBodyShown, isReading, isWidgetShown, isWordShown, OVERLAY_END, overlayOpacity, sceneAt, snapTop, stepCalm, storySpeed, trackAt, trackTop, worldsAt, type Calm, type Layout } from './scroll';
 
 /** The 360° main stage: the only world that follows the beat. */
 const PANO_WORLD = 13;
@@ -49,6 +50,10 @@ export class StoryEngine {
   private autoY = 0;
   // Not in the outro: there the fan swipes the cards, and the page must not move by itself
   private readonly resume = new AutoResume(() => { if (window.scrollY < this.outro.offsetTop - 80) this.setAuto(true); });
+  private readonly snap = new SnapTimer((y, down) => {
+    const top = snapTop(y, down, this.layout());
+    if (top !== null) window.scrollTo({ top, behavior: this.options.reduced ? 'auto' : 'smooth' });
+  });
   private touched = false;
   private track = -2;
   private shown = -1;
@@ -79,16 +84,22 @@ export class StoryEngine {
       target.addEventListener(type, fn, { signal: this.off.signal, passive: true });
     on(window, 'scroll', () => {
       this.update();
-      if (!this.auto) this.resume.scrolled(window.scrollY);
+      if (this.auto) return;
+      this.resume.scrolled(window.scrollY);
+      this.snap.scrolled(window.scrollY);
     });
     on(window, 'resize', () => this.update());
-    on(window, 'wheel', () => this.interrupt());
+    on(window, 'wheel', () => {
+      this.interrupt();
+      this.snap.gesture(window.scrollY);
+    });
     let touchAt: [number, number] = [0, 0];
     on(window, 'touchstart', (e) => {
       this.touched = true;
       const target = e.target as Element;
       const { clientX, clientY } = (e as TouchEvent).touches[0];
       touchAt = [clientX, clientY];
+      this.snap.press(window.scrollY);
       // Its own button toggles it: stopping here too would start it again on the click
       if (target.closest('[data-auto]')) return;
       this.resume.press(window.scrollY, this.auto, !!target.closest(CONTROLS));
@@ -98,7 +109,11 @@ export class StoryEngine {
       const { clientX, clientY } = (e as TouchEvent).touches[0];
       if (Math.hypot(clientX - touchAt[0], clientY - touchAt[1]) > HOLD_SLOP_PX) this.resume.drag();
     });
-    const lifted = (e: Event) => { if (!(e as TouchEvent).touches.length) this.resume.release(); };
+    const lifted = (e: Event) => {
+      if ((e as TouchEvent).touches.length) return;
+      this.snap.release();
+      this.resume.release();
+    };
     on(window, 'touchend', lifted);
     on(window, 'touchcancel', lifted);
     on(window, 'pointermove', (e) => {
@@ -106,11 +121,15 @@ export class StoryEngine {
       if (pointerType === 'mouse') this.pointer = [clientX / window.innerWidth - .5, .5 - clientY / window.innerHeight];
     });
     on(window, 'keydown', (e) => {
-      if (['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End', ' '].includes((e as KeyboardEvent).key)) this.interrupt();
+      if (['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End', ' '].includes((e as KeyboardEvent).key)) {
+        this.interrupt();
+        this.snap.gesture(window.scrollY);
+      }
     });
     on(document, 'visibilitychange', () => {
       if (document.hidden) {
         this.interrupt(true);
+        this.snap.cancel();
         if (this.beat?.playing) this.mute();
       }
     });
@@ -122,6 +141,7 @@ export class StoryEngine {
   dispose(): void {
     this.off.abort();
     this.resume.cancel();
+    this.snap.cancel();
     cancelAnimationFrame(this.raf);
     this.background.dispose();
     void this.beat?.close();
@@ -142,6 +162,7 @@ export class StoryEngine {
   private switchAuto(on: boolean): void {
     if (on === this.auto) return;
     this.auto = on;
+    if (on) this.snap.cancel();
     this.autoY = window.scrollY;
     this.options.onAuto(on);
   }
@@ -176,6 +197,7 @@ export class StoryEngine {
 
   scrollTo(top: number): void {
     this.interrupt(true);
+    this.snap.cancel();
     window.scrollTo({ top, behavior: this.options.reduced ? 'auto' : 'smooth' });
   }
 

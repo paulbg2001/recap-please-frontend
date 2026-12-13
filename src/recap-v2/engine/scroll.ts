@@ -58,3 +58,27 @@ export function worldsAt(scene: number, worlds: number[]): { from: number; to: n
 
 /** Where to scroll for track i to be open and readable. */
 export const trackTop = (i: number, { heroH, chapterH }: Layout) => heroH + chapterH * (i + .3);
+
+/** From the middle of a track to here everything on it is shown: a scroll that ends in between is left alone. */
+const SETTLED_END = .6;
+const SETTLED_START = .3;
+
+/**
+ * Where a scroll that ended at y should glide to, so it never rests between two slides; null = stay.
+ * down: the way the fan was scrolling. The outro is an ordinary page and is left alone.
+ */
+export function snapTop(y: number, down: boolean, layout: Layout): number | null {
+  const { heroH, chapterH, tracks } = layout;
+  if (tracks === 0 || y >= heroH + chapterH * tracks) return null;
+  if (y < heroH) {
+    if (y <= heroH * .25) return null;
+    return down ? trackTop(0, layout) : 0;
+  }
+  const { index, local } = trackAt(y, layout);
+  // Half a percent of give: the page's position is rounded
+  if (local >= SETTLED_START - .005 && local <= SETTLED_END) return null;
+  const past = local > SETTLED_END;
+  const next = down ? index + (past ? 1 : 0) : index - (past ? 0 : 1);
+  if (next < 0) return 0;
+  return next >= tracks ? heroH + chapterH * tracks : trackTop(next, layout);
+}
