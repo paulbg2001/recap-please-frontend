@@ -3,9 +3,9 @@
 // Routes and bodies: the API table in tasks/00-reguli-comune.md.
 import { clearSession, getSession, setSession } from './session';
 import type {
-  ActivationStat, ActivationTotals, AdminPrize, ArtistVotes, CheckinRequest, CheckinResult, ConcertStat, CreateRecapRequest, FestivalMap,
+  ActivationStat, ActivationTotals, AdminPrize, ArtistVotes, CheckinRequest, CheckinResult, ConcertStat, CreateRecapRequest, FanProfile, FestivalMap,
   Heatmap, MatchResult, PersonaStats, PhotoPoint, PriorityAccess, PrizeInput, Raffle, RaffleDraw, Reach, Recap, RecapEventType, RecapSettings, RecapSnapshot, Session, Setlist, Slot,
-  Stage, TwinSearch, VoteCandidate, VoteCandidates, VoteSuggestion, Wallet,
+  Stage, TwinInbox, TwinSearch, VoteCandidate, VoteCandidates, VoteSuggestion, Wallet,
 } from './types';
 
 export const API_URL = import.meta.env.VITE_API_URL ?? 'http://127.0.0.1:8080';
@@ -150,6 +150,25 @@ export function getTwin(recapId: string): Promise<TwinSearch> {
 
 export function getRecap(id: string): Promise<Recap> {
   return getJson(`/api/recaps/${encodeURIComponent(id)}`);
+}
+
+/** The fan's favourite artist and where to find them, from the token. */
+export function getMyProfile(): Promise<FanProfile> {
+  return getJson('/api/profile/me');
+}
+
+/** Saves the whole profile; empty fields are removed. Also marks the first-login questions as seen. */
+export function saveMyProfile(profile: Omit<FanProfile, 'completed'>): Promise<FanProfile> {
+  return getJson('/api/profile/me', { method: 'PUT', json: profile });
+}
+
+/** Twins who said hi and wait for an answer, and the ones the fan is connected with. */
+export function getTwinInbox(): Promise<TwinInbox> {
+  return getJson('/api/twins/inbox');
+}
+
+export function answerTwin(id: number, accept: boolean): Promise<TwinInbox> {
+  return getJson(`/api/twins/inbox/${id}`, { method: 'POST', json: { accept } });
 }
 
 /** Every recap of whoever is logged in, oldest first, as My Profile keeps them. */

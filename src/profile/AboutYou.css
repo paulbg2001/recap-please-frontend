@@ -1,0 +1,51 @@
+/* The favourite artist and the handles: Welcome and My Profile. */
+.about-you { display: flex; flex-direction: column; gap: 5cqw; text-align: left; }
+.about-you fieldset { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2.4cqw; }
+.about-you legend { padding: 0; font: 800 3cqw/1.2 var(--font-sans); letter-spacing: .14em; text-transform: uppercase; color: var(--color-ink); }
+.about-hint { margin-top: 1.4cqw; font: 600 3.3cqw/1.35 var(--font-sans); color: var(--color-mute); }
+.about-artists { display: flex; flex-wrap: wrap; gap: 2cqw; }
+.about-chip { appearance: none; border: 0; cursor: pointer; padding: 2.2cqw 3.6cqw; border-radius: 999px; font: 700 3.4cqw/1.1 var(--font-sans);
+  background: var(--color-surface); color: var(--color-ink); box-shadow: inset 0 0 0 1px var(--color-edge);
+  transition: transform .15s var(--ease-pop), background .15s; }
+.about-chip:active { transform: scale(.94); }
+.about-chip.on { background: var(--color-green); color: #000; box-shadow: 0 8px 24px -8px #00ff00b0; }
+.about-chip:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }
+.about-field { display: flex; align-items: center; gap: 3cqw; height: 13cqw; padding: 0 5cqw; border-radius: 999px; background: var(--color-surface);
+  box-shadow: inset 0 0 0 1px var(--color-edge); }
+.about-field span { flex: none; width: 18cqw; font: 700 3.3cqw/1 var(--font-sans); color: var(--color-mute); }
+/* 16px at least: below that, iOS zooms into the field */
+.about-field input { flex: 1; min-width: 0; height: 100%; border: 0; background: none; color: var(--color-ink); font: 600 max(16px, 4cqw)/1 var(--font-sans);
+  user-select: text; -webkit-user-select: text; }
+.about-field input::placeholder { color: var(--color-mute); opacity: 1; }
+.about-field input:focus { outline: none; }
+.about-field:focus-within { box-shadow: inset 0 0 0 2px var(--color-green); }
+.about-field:has(input[aria-invalid="true"]) { box-shadow: inset 0 0 0 2px #ff8a8a; }
+.about-error { padding: 3cqw 4cqw; border-radius: 4cqw; background: #2a1414; color: #ff8a8a; font: 600 3.4cqw/1.35 var(--font-sans); }
+.about-you .btn:disabled { opacity: .45; cursor: default; }
+
+/* The first login: a scrolling page over the world */
+.welcome { position: absolute; inset: 0; z-index: 2; overflow-y: auto; display: flex; flex-direction: column; gap: 5cqw;
+  padding: calc(5cqh + env(safe-area-inset-top)) 7cqw calc(5cqh + env(safe-area-inset-bottom)); }
+.welcome h1 { font-size: 16cqw; }
+.welcome-lead { font: 600 3.8cqw/1.4 var(--font-sans); color: var(--color-mute); }
+.welcome-skip { align-self: center; }
+
+/* Twins in My Profile, and the note on Home */
+.twin-list { display: flex; flex-direction: column; gap: 3cqw; }
+.twin-row { display: flex; flex-direction: column; gap: 2.4cqw; }
+.twin-row h3 { font-size: 7cqw; }
+.twin-actions { display: flex; gap: 2.4cqw; }
+.twin-actions .btn { flex: 1; font-size: 3.4cqw; padding: 0; }
+.twin-links { display: flex; flex-wrap: wrap; gap: 2cqw; }
+.twin-link { display: inline-flex; align-items: center; padding: 2cqw 3.6cqw; border-radius: 999px; font: 700 3.3cqw/1.1 var(--font-sans);
+  background: var(--color-green); color: #000; text-decoration: none; }
+.twin-link.tiktok { background: var(--color-ink); }
+.home-twin { appearance: none; border: 0; cursor: pointer; width: 100%; display: flex; align-items: center; gap: 3cqw; padding: 3cqw 4cqw; border-radius: 4cqw;
+  text-align: left; background: color-mix(in srgb, var(--color-green) 14%, var(--color-surface)); color: var(--color-ink);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-green) 50%, transparent); font: 700 3.5cqw/1.3 var(--font-sans);
+  animation: home-pop .45s .8s var(--ease-pop) backwards; }
+.home-twin b { color: var(--color-green); }
+.home-twin i { flex: none; width: 3cqw; height: 3cqw; border-radius: 50%; background: var(--color-green); box-shadow: 0 0 14px var(--color-green);
+  animation: twin-ping 1.4s ease-in-out infinite; }
+@keyframes twin-ping { 50% { box-shadow: 0 0 0 2cqw #00ff0000, 0 0 14px var(--color-green); } }
+@media (prefers-reduced-motion: reduce) { .home-twin i { animation: none; } }

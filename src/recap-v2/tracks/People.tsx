@@ -3,6 +3,7 @@ import { useState, type CSSProperties, type FormEvent } from 'react';
 import { formatClock, plural } from '../../lib/format';
 import { copyText } from '../components/copy';
 import { IdCard, Pick, Polaroid } from '../components/parts';
+import { contactLinks } from '../../profile/handles';
 import { MAX_FRIEND_NAME } from '../squad';
 import { useStory, type WidgetProps } from '../story';
 
@@ -115,8 +116,9 @@ export function TwinWidget() {
   }
 
   const reply = failed ? "That didn't get through. Try again later."
-    : answer === 'hi' ? (fan?.wavedBack ? 'You both waved. Same festival, same vibe.' : 'Wave sent. They see it next time they open their recap.')
-      : answer === 'nah' ? 'Mystery kept.' : fan?.wavedBack ? 'They waved at you!' : '';
+    : answer === 'hi' ? (fan?.connected || fan?.wavedBack ? 'You both waved. Same festival, same vibe.' : "Wave sent. If they wave back, you both see each other's Instagram or TikTok.")
+      : answer === 'nah' ? 'Mystery kept.' : fan?.wavedBack ? 'They waved at you! Wave back to swap Instagram or TikTok.' : '';
+  const links = contactLinks(fan?.contact);
   return (
     <div className="v-tw">
       <div className="v-twc v-glass">
@@ -132,7 +134,10 @@ export function TwinWidget() {
         reply={reply}
         onPick={(value) => void choose(value)}
       />}
-      {waves > 0 && !fan?.wavedBack && <small>{plural(waves, 'fan')} waved at you.</small>}
+      {fan?.connected && (links.length
+        ? <div className="v-twl">{links.map((l) => <a key={l.app} className="v-pill" href={l.url} target="_blank" rel="noreferrer">{l.label}</a>)}</div>
+        : <small>Connected. They haven't added Instagram or TikTok yet.</small>)}
+      {waves > 0 && !fan?.wavedBack && <small>{plural(waves, 'fan')} waved at you. Answer them in My Profile.</small>}
     </div>
   );
 }

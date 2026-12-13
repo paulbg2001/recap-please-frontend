@@ -280,6 +280,8 @@
   .v-lft .v-mid b { color:var(--neon);font-size:40px }
   .v-tw { display:flex;flex-direction:column;align-items:center;gap:8px;width:min(360px,100%) }
   .v-twc { display:flex;align-items:center;justify-content:space-between;gap:8px;padding:16px;width:100% }
+  .v-twl { display:flex;flex-wrap:wrap;justify-content:center;gap:8px;width:100% }
+  .v-twl .v-pill { background:var(--neon);color:#050505;border-color:var(--neon);font-weight:800;text-decoration:none }
   .v-av { width:72px;height:72px;border-radius:50%;display:grid;place-items:center;font:400 16px/1 var(--d);background:var(--neon);color:#050505;box-shadow:0 0 30px rgba(98,255,59,.5) }
   .v-av.v-alt { background:transparent;color:var(--ink);border:2px dashed rgba(244,244,239,.6);box-shadow:none;font-size:13px }
   .v-twc .v-m { text-align:center }

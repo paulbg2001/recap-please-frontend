@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { accountLabel } from '../account/accounts';
 import { formatDate, formatDuration, plural } from '../lib/format';
 import { PersonaCard } from '../story/PersonaCard';
@@ -32,10 +33,12 @@ type ProfileViewProps = {
   onMakeRecap: () => void;
   onRetry: () => void;
   onLogin: () => void;
+  /** Under the photo: the fan's favourite artist, handles and twins. */
+  children?: ReactNode;
 };
 
 export function ProfileView({
-  account, avatarUrl, history, sync, rarity, photoError, photoBusy, onChangePhoto, onRemovePhoto, onBack, onMakeRecap, onRetry, onLogin,
+  account, avatarUrl, history, sync, rarity, photoError, photoBusy, onChangePhoto, onRemovePhoto, onBack, onMakeRecap, onRetry, onLogin, children,
 }: ProfileViewProps) {
   return (
     <section className="profile" aria-label="My Profile">
@@ -52,6 +55,7 @@ export function ProfileView({
         {avatarUrl && <Button variant="glass" onClick={onRemovePhoto} disabled={photoBusy}>Remove photo</Button>}
       </div>
       {photoError && <p role="alert" className="profile-error">{photoError}</p>}
+      {children}
 
       {(sync === 'failed' || sync === 'expired') && (
         <div role="alert" className="profile-error profile-sync">

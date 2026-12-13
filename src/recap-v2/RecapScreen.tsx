@@ -26,6 +26,8 @@ type Props = {
   /** The clip left for the story to ask about. */
   question: string | null;
   scannedNights: number[] | null;
+  /** From the fan's profile: track 03 compares it with who they filmed the most. */
+  favourite?: string | null;
   shareStats: boolean;
   /** An answer from inside the story, to save with the recap. */
   onAnswer: (clipId: string, slotId: number) => void;
@@ -76,7 +78,7 @@ async function loadProgram(recap: Recap): Promise<Program | null> {
   }
 }
 
-export function RecapScreen({ recap, demo, own, points, shots: readShots, files: picked, choices, question, scannedNights, shareStats, onAnswer, place, avatarUrl, onProfile, onHome, onAgain }: Props) {
+export function RecapScreen({ recap, demo, own, points, shots: readShots, files: picked, choices, question, scannedNights, favourite, shareStats, onAnswer, place, avatarUrl, onProfile, onHome, onAgain }: Props) {
   const [program, setProgram] = useState<Program | null | 'loading'>(demo ? null : 'loading');
   const [twin, setTwin] = useState<TwinSearch | null>(null);
   const { squad, add: addFriend } = useSquad(recap);
@@ -126,6 +128,7 @@ export function RecapScreen({ recap, demo, own, points, shots: readShots, files:
       lineup: program?.lineup ?? recap.concerts.map((c) => c.slot),
       choices: { ...choices, ...answers },
       scannedNights,
+      favourites: own && favourite ? [favourite] : undefined,
       aggregates: { percentiles, twin: twin?.nearest ?? undefined, fansCompared: twin?.compared ?? undefined, voteOptions: program?.voteOptions },
       setlists: program?.setlists,
       fronts: Object.fromEntries((program?.stages ?? []).flatMap((s) => (s.front?.length ? [[s.name, s.front]] : []))),
@@ -135,7 +138,7 @@ export function RecapScreen({ recap, demo, own, points, shots: readShots, files:
     return computed.unplacedClip?.id === question ? computed : { ...computed, unplacedClip: undefined };
     // The larger copies change readShots, never what is computed from it
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [program, demo, recap, points, choices, answers, question, scannedNights, percentiles, twin, own]);
+  }, [program, demo, recap, points, choices, answers, question, scannedNights, favourite, percentiles, twin, own]);
 
   // Measured from the clips: kept on this phone, so that the festival ID is the same when the recap opens without them
   const measured = own && !demo && points.length && data?.rawStats ? JSON.stringify(data.rawStats) : null;
@@ -186,7 +189,12 @@ export function RecapScreen({ recap, demo, own, points, shots: readShots, files:
       onPickClips={onAgain}
       squad={demo ? [] : squad}
       waves={twin?.waves ?? 0}
-      onWave={twin?.nearest && !demo ? () => waveAtTwin(recap.id, twin.nearest!.anonId) : undefined}
+      onWave={twin?.nearest && !demo ? async () => {
+        await waveAtTwin(recap.id, twin.nearest!.anonId);
+        // Waving back is a yes: the contact comes with the twin
+        const again = await getTwin(recap.id).catch(() => null);
+        if (again) setTwin(again);
+      } : undefined}
       onAddFriend={own && !demo ? addFriend : undefined}
     />
   );

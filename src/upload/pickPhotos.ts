@@ -5,12 +5,14 @@ import { mark, resetTiming } from './timing';
 
 /** Only wildcards: listing types (image/jpeg) makes iOS convert the photos. No `capture`: a new camera shot isn't from the festival. */
 export const PICKER_ACCEPT = 'image/*,video/*';
+/** The most a recap reads: the backend takes up to 200 per request. */
+export const MAX_SHOTS = 200;
 
 /** Shown on Prep while the phone hands the photos and videos over, one every PREP_LINE_MS. */
 export const PREP_LINES = [
-  'Pick your best 20 festival shots…',
+  'Pick every shot from the festival days…',
   'Your phone is handing them over…',
-  'Fewer shots, faster recap. Hang tight.',
+  'More shots, a sharper story. Hang tight.',
   'Big festival, big camera roll…',
 ];
 export const PREP_LINE_MS = 2600;
@@ -44,7 +46,7 @@ export function pickPhotos(): Picking {
 
   input.addEventListener('change', () => {
     mark('change');
-    const picked = [...(input.files ?? [])].filter(isMedia);
+    const picked = [...(input.files ?? [])].filter(isMedia).slice(0, MAX_SHOTS);
     finish(picked.length ? picked : null);
   }, { once: true });
   input.addEventListener('cancel', () => finish(null), { once: true });

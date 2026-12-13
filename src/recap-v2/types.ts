@@ -1,6 +1,6 @@
 // What the scroll story shows. Every number on screen comes from here, made by computeRecap() (docs/RECAP_PLEASE_UPGRADE.md, section 8).
 import type { Footage } from './data/footage';
-import type { Recap, Slot, Stage } from '../types';
+import type { Recap, Slot, Stage, TwinContact } from '../types';
 
 /** One photo or video, read on the phone. t is festival-local time, like everywhere else. */
 export type Item = { id: string; kind: 'photo' | 'video'; t: string; durationSec?: number; lat?: number; lng?: number; picked: boolean };
@@ -20,7 +20,9 @@ export type Rank = { tier: Tier; topPercent: number };
 
 export type SongWindow = { title: string; startsAt: string; endsAt: string };
 export type SquadMate = { name: string; setsTogether: number; closestMeters?: number; note?: string };
-export type Twin = { anonId: string; overlap: number; sharedSets: number; waved?: boolean; wavedBack?: boolean };
+/** connected: both said hi; contact: then, where to find the other one (null if they gave nothing). */
+export type Twin = { anonId: string; overlap: number; sharedSets: number; waved?: boolean; wavedBack?: boolean; connected?: boolean;
+  contact?: TwinContact | null };
 export type VoteOption = { name: string; percent?: number };
 
 /** A place on the stylised 300 × 200 festival plan. */

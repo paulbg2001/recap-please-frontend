@@ -15,8 +15,8 @@ export function Intro({ artists, onPick, onDemo, shareStats, onShareStatsChange 
   return (
     <Hero names={artists} words={['Recap,', 'Please!']} tag={<Tag>Beach, Please! 2026 · Costinești</Tag>}>
       <p className="sub">
-        Your photos and videos already know where you were. Pick your <b className="text-green">best 20 shots</b> and we
-        rebuild your festival, set by set.
+        Your photos and videos already know where you were. Add <b className="text-green">as many as you can</b> from the
+        festival days: the more you pick, the more accurate (and funnier) your story gets.
       </p>
       <Button onClick={onPick}>Drop your shots</Button>
       <small>

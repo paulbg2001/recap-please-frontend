@@ -54,7 +54,7 @@ export function DevPage() {
           onShareStatsChange={setShareStats}
         />
       ) : screen === 'prep' ? (
-        <Prep message="Pick your best 20 festival shots…" progress={null} onCancel={() => toast('onCancel')} />
+        <Prep message="Pick every shot from the festival days…" progress={null} onCancel={() => toast('onCancel')} />
       ) : (
         <StoryPlayer slides={DEV_SLIDES} recap={mockRecap} shots={mockShots} initialSlide={Number(params.get('slide') ?? 1) - 1} />
       )}

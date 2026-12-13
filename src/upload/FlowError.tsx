@@ -23,7 +23,7 @@ const COPY: Record<FlowErrorKind, { title: [string, string]; text: string; actio
   },
   MISSING: {
     title: ['This recap', 'is gone'],
-    text: "We can't find this recap. Make your own: it takes 20 shots and a few seconds.",
+    text: "We can't find this recap. Make your own: pick your festival shots, it takes a few seconds.",
     action: 'Make mine',
   },
   SESSION: {

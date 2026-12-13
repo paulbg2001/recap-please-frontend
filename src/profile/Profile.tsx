@@ -1,16 +1,19 @@
 // My Profile: the photo, the rarest Persona card, the fan's numbers and their years. The photo never leaves this device.
 import { useCallback, useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { getPersonaStats } from '../api';
-import type { DemoAccount } from '../types';
+import type { DemoAccount, FanProfile } from '../types';
 import { Button } from '../ui/Button';
 import { Display } from '../ui/Display';
 import { Sheet } from '../ui/Sheet';
 import { toast } from '../ui/toastStore';
+import { AboutYou } from './AboutYou';
 import { Avatar } from './Avatar';
 import { AVATAR_TYPES, avatarProblem, shrinkAvatar } from './avatarStore';
 import { ProfileView, type Rarity } from './ProfileView';
 import { useBlobUrl, type AvatarState } from './useAvatar';
+import { Twins } from './Twins';
 import { useHistory } from './useHistory';
+import { useTwinInbox } from './useTwinInbox';
 
 type ProfileProps = {
   /** From profileId(). */
@@ -21,6 +24,11 @@ type ProfileProps = {
   onMakeRecap: () => void;
   /** The session ended. */
   onLogin: () => void;
+  /** The favourite artist and handles; null while it loads, or when it can't. */
+  fanProfile: FanProfile | null;
+  onFanProfile: (profile: FanProfile) => void;
+  /** The lineup, to pick the favourite from. */
+  artists: string[];
 };
 
 /** Keyboards continue from the sheet. Not autoFocus: that scrolls the whole app to where the sheet slides in from. */
@@ -28,7 +36,8 @@ const focusQuietly = (el: HTMLElement | null) => el?.focus({ preventScroll: true
 
 const CANT_STORE = "This browser won't let us save it. Private mode, maybe?";
 
-export function Profile({ profile, account, avatar, onBack, onMakeRecap, onLogin }: ProfileProps) {
+export function Profile({ profile, account, avatar, onBack, onMakeRecap, onLogin, fanProfile, onFanProfile, artists }: ProfileProps) {
+  const twins = useTwinInbox(true);
   const { history, sync, retry } = useHistory(profile, account !== null);
   const [rarity, setRarity] = useState<Rarity>({ status: 'loading' });
   const [picked, setPicked] = useState<Blob | null>(null);
@@ -97,7 +106,10 @@ export function Profile({ profile, account, avatar, onBack, onMakeRecap, onLogin
         onMakeRecap={onMakeRecap}
         onRetry={retry}
         onLogin={onLogin}
-      />
+      >
+        <AboutYou profile={fanProfile} artists={artists} onSaved={onFanProfile} />
+        {twins.inbox && <Twins inbox={twins.inbox} noHandles={!fanProfile?.instagram && !fanProfile?.tiktok} onAnswer={twins.answer} />}
+      </ProfileView>
       {picked && (
         <Sheet label="Preview your profile photo" onClose={closePreview}>
           <div className="profile-preview" tabIndex={-1} ref={focusQuietly}>

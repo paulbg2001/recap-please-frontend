@@ -81,8 +81,20 @@ export type CheckinResult = { status: CheckinStatus; tokens: number; distanceMet
 
 // Geamănul de festival, anonim. compared: null dacă fanul nu împarte statistici. overlap: 0–1.
 // waved / wavedBack: cine a salutat pe cine. waves: câți fani l-au salutat pe acesta.
+// connected: amândoi au spus da; abia atunci contact: Instagram/TikTok-ul celuilalt (null dacă n-a dat niciunul).
 export type TwinSearch = { compared: number | null; waves: number;
-  nearest: { anonId: string; overlap: number; sharedSets: number; waved: boolean; wavedBack: boolean } | null };
+  nearest: { anonId: string; overlap: number; sharedSets: number; waved: boolean; wavedBack: boolean; connected: boolean;
+    contact: TwinContact | null } | null };
+// Unde îl găsești pe un twin cu care v-ați salutat amândoi. Fără @.
+export type TwinContact = { instagram: string | null; tiktok: string | null };
+// Notificările de twin: cine te-a salutat (aștepți răspunsul tău) și cu cine ești conectat.
+export type TwinInbox = {
+  requests: { id: number; anonId: string; sharedSets: number | null; at: string }[];
+  connections: { anonId: string; sharedSets: number | null; contact: TwinContact | null; at: string }[];
+};
+// Profilul fanului (din token): întrebat la primul login, schimbat din My Profile.
+// completed: a văzut întrebările (a răspuns sau a sărit peste ele). Handle-urile vin fără @, cu litere mici.
+export type FanProfile = { favouriteArtist: string | null; instagram: string | null; tiktok: string | null; completed: boolean };
 // Melodiile unui concert, cu ore estimate. Doar concertele cu setlist importat.
 export type Setlist = { slotId: number; songs: { title: string; startsAt: string; endsAt: string }[] };
 // Propuneri la vot. percent: null până sunt destule voturi.

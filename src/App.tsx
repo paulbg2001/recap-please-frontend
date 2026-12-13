@@ -5,15 +5,16 @@
 //     └────────────┴──────────────┴──────▶ error ◀──────────┘
 //   intro ─demo─▶ loading (no photos) ─▶ story on mockRecap
 //   /recap/{id} or /r/{id} (share link; preview bots get the backend page) ─▶ getRecap ─▶ story, on the last slide
-//   login (demo accounts, N6) or guest ─▶ home ─▶ intro (the recap) or points (PointsSoon, the start page of tokens and raffle); the top menu links these three
+//   login (demo accounts, N6) ─▶ [welcome, the first time: favourite artist, Instagram, TikTok] ─▶ home; or guest ─▶ home ─▶ intro (the recap) or points (PointsSoon, the start page of tokens and raffle); the top menu links these three
 //   My Profile opens from the home, the top menu and the story, and goes back to that same screen
 //   The story is the scroll one (src/recap-v2), outside the phone frame; with the flag recap.v2 off, the tap-through one
 //   ?check: after loading, the C1 check screen (what was read + timings) instead of the story
 //   /tokens (M5): BP tokens, the map and "snap to earn"; /tokens/raffle (M8). Both open from points
 //   /admin, /admin/map, /admin/program… (M2): the organizer dashboard; an organizer who logs in on the first page lands there too
 import { useEffect, useRef, useState } from 'react';
-import { ApiError, createRecap, getLineup, getPersonaStats, getRecap, getStages, isMyRecap, match, sendEvent, updateRecap } from './api';
+import { ApiError, createRecap, getLineup, getMyProfile, getPersonaStats, getRecap, getStages, isMyRecap, match, sendEvent, updateRecap } from './api';
 import { Login } from './account/Login';
+import { Welcome } from './account/Welcome';
 import { AdminApp } from './admin/AdminApp';
 import { isAdminPath } from './admin/routes';
 import { Home } from './home/Home';
@@ -25,6 +26,7 @@ import { Profile } from './profile/Profile';
 import { profileId } from './profile/profileId';
 import { rarestCard } from './profile/rarity';
 import { useAvatar } from './profile/useAvatar';
+import { useTwinInbox } from './profile/useTwinInbox';
 import { recapV2 } from './recap-v2/flags';
 import { RecapScreen } from './recap-v2/RecapScreen';
 import type { StoryPlace } from './recap-v2/RecapStory';
@@ -35,7 +37,7 @@ import { TokensHub } from './tokens/TokensHub';
 import { clearSession, getSession } from './session';
 import { SLIDES, withRarest } from './story/slides';
 import { StoryPlayer, type SlideDef } from './story/StoryPlayer';
-import type { DemoAccount, PersonaStats, PhotoMatch, PhotoPoint, Recap, Session, Shot } from './types';
+import type { DemoAccount, FanProfile, PersonaStats, PhotoMatch, PhotoPoint, Recap, Session, Shot } from './types';
 import { AppFrame } from './ui/AppFrame';
 import { toast } from './ui/toastStore';
 import { Ambiguous } from './upload/Ambiguous';
@@ -50,6 +52,7 @@ import { getLastReport } from './upload/timing';
 type Screen =
   | { name: 'intro' }
   | { name: 'login' }
+  | { name: 'welcome' }
   | { name: 'home' }
   | { name: 'points' }
   | { name: 'prep' }
@@ -71,7 +74,7 @@ const EXTRAS_MS = 1500;
 const SECTION_SCREENS: Record<Exclude<Section, 'profile'>, Screen> = { home: { name: 'home' }, recap: { name: 'intro' }, points: { name: 'points' } };
 /** The story's world behind each screen (recap-v2/engine/worlds.frag.ts). */
 const WORLDS: Record<Screen['name'], number> = {
-  login: 2, home: 0, intro: 10, points: 12, profile: 14, prep: 3, loading: 1, ambiguous: 11, building: 3, opening: 3, story: 8, check: 8, error: 6,
+  login: 2, welcome: 2, home: 0, intro: 10, points: 12, profile: 14, prep: 3, loading: 1, ambiguous: 11, building: 3, opening: 3, story: 8, check: 8, error: 6,
 };
 const DEMO_ARTISTS = [...new Set(mockRecap.concerts.map((c) => c.slot.artist))];
 
@@ -117,6 +120,8 @@ function FanApp() {
   const [account, setAccount] = useState<DemoAccount | null>(saved?.account ?? null);
   const profile = profileId(account);
   const avatar = useAvatar(profile);
+  // The favourite artist and handles: null until loaded, for guests only once they open My Profile
+  const [fanProfile, setFanProfile] = useState<FanProfile | null>(null);
   const [prepLine, setPrepLine] = useState(0);
   const [files, setFiles] = useState<File[]>([]);
   const [points, setPoints] = useState<PhotoPoint[]>([]);
@@ -146,6 +151,18 @@ function FanApp() {
   const slidesFor = (owner: string) => (
     ownRecap.current ? withRarest(SLIDES, rarestCard(loadHistory(owner), personaStats.current)) : SLIDES
   );
+
+  // A session from before (or a guest): the profile comes later, for the recap and My Profile
+  useEffect(() => {
+    if (!entered || fanProfile) return;
+    let cancelled = false;
+    getMyProfile().then((loaded) => { if (!cancelled) setFanProfile(loaded); }, () => { /* without a favourite */ });
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [entered, account]);
+
+  // A twin who said hi shows on Home, every time Home opens
+  const homeTwins = useTwinInbox(entered && screen.name === 'home');
 
   useEffect(() => {
     if (!entered) return;   // not before the login: it would start a guest session
@@ -355,13 +372,15 @@ function FanApp() {
     } else backToIntro();
   };
 
-  /** null: a guest, whose token comes with the first request. */
-  const enter = (session: Session | null) => {
+  /** null: a guest, whose token comes with the first request. An account's first login asks Welcome's questions. */
+  const enter = async (session: Session | null) => {
     if (session?.role === 'ORGANIZER') return location.assign('/admin');
     if (!session) clearSession('FAN');
+    const known = session?.account ? await getMyProfile().catch(() => null) : null;
+    setFanProfile(known);
     setAccount(session?.account ?? null);
     setEntered(true);
-    setScreen({ name: 'home' });
+    setScreen(session?.account && known && !known.completed ? { name: 'welcome' } : { name: 'home' });
   };
   const leave = () => {
     run.current++;
@@ -373,6 +392,7 @@ function FanApp() {
     setShots([]);
     setRecap(null);
     setAccount(null);
+    setFanProfile(null);
     setEntered(false);
     if (location.pathname !== '/') history.replaceState(null, '', '/');
     setScreen({ name: 'login' });
@@ -403,6 +423,7 @@ function FanApp() {
         choices={choices}
         question={storyQuestion}
         scannedNights={account?.nights ?? null}
+        favourite={fanProfile?.favouriteArtist ?? null}
         shareStats={shareStats}
         onAnswer={onStoryAnswer}
         place={screen.place}
@@ -429,7 +450,10 @@ function FanApp() {
           onOpen={open}
         />
       )}
-      {screen.name === 'login' && <Login names={artists} onLogin={enter} onGuest={() => enter(null)} />}
+      {screen.name === 'login' && <Login names={artists} onLogin={(session) => void enter(session)} onGuest={() => void enter(null)} />}
+      {screen.name === 'welcome' && account && (
+        <Welcome account={account} artists={artists} onDone={(saved) => { if (saved) setFanProfile(saved); setScreen({ name: 'home' }); }} />
+      )}
       {screen.name === 'home' && (
         <Home
           account={account}
@@ -439,6 +463,7 @@ function FanApp() {
           onProfile={() => open('profile')}
           onLeave={leave}
           onResume={leftStory ? resumeStory : undefined}
+          twinRequests={homeTwins.inbox?.requests.length ?? 0}
         />
       )}
       {screen.name === 'intro' && (
@@ -475,6 +500,9 @@ function FanApp() {
           onBack={() => setScreen(screen.from)}
           onMakeRecap={backToIntro}
           onLogin={leave}
+          fanProfile={fanProfile}
+          onFanProfile={setFanProfile}
+          artists={artists}
         />
       )}
       {screen.name === 'check' && <ShotsCheck points={points} shots={shots} timing={getLastReport()} onRestart={backToIntro} />}

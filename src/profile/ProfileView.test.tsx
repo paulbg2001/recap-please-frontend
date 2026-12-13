@@ -89,8 +89,14 @@ describe('Profile', () => {
     <Profile
       profile={profile} account={account} avatar={{ url: null, save: async () => {}, remove: async () => {} }}
       onBack={nothing} onMakeRecap={nothing} onLogin={nothing}
+      fanProfile={fanProfile} onFanProfile={nothing} artists={['Yeat', 'Tyla']}
     />,
   ));
+  const fanProfile = { favouriteArtist: 'Tyla', instagram: 'alex.bp', tiktok: null, completed: true };
+
+  it('shows the favourite artist and where twins find the fan', () => {
+    expect(page('guest:me', null)).toContain('Favourite artist: Tyla Your twins find you on Instagram @alex.bp Edit');
+  });
 
   it('opens on the recaps of its own profile, as they were last saved', () => {
     expect(page('guest:me', null)).toContain('No cards yet');
